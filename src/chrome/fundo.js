@@ -5,14 +5,15 @@
  *      no modo noturno);
  *   2. Abre o painel lateral (Side Panel) persistente entre abas e janelas;
  *   3. Injeta `marcar.js` em todos os frames acessíveis da aba (`allFrames: true`),
- *      cobrindo sites comuns, campos `<textarea>`, Word Online (que roda em
- *      iframe `officeapps.live.com`), Google Docs (`<canvas>` com camada de
- *      overlay + exportação opcional do texto completo) e visualizadores web
- *      de PDF;
- *   4. Extrai texto/OCR de PDFs abertos no PDFium do Chrome (`pdf.js`) e
- *      oferece visualização com marcas e tooltips em `leitor/leitor-pdf.html`;
- *   5. Consulta Crossref, DataCite, mEDRA, JaLC e KISTI (via `nucleo/crossref.js`)
- *      e versões em acesso aberto no Unpaywall (`api.unpaywall.org`).
+ *      cobrindo sites comuns, campos `<textarea>`, Word Online (`officeapps.live.com`),
+ *      Google Docs (`<canvas>` com camada de overlay) e visualizadores web;
+ *   4. Extrai texto/OCR diretamente de PDFs abertos em abas do navegador
+ *      (inclusive PDFs servidos em rotas dinâmicas sem `.pdf` na URL ou no
+ *      visualizador interno PDFium do Chrome);
+ *   5. Executa em UM ÚNICO PASSO a extração de DOIs, a consulta nas bases de
+ *      referência habilitadas pelo usuário (Crossref, DataCite, mEDRA, JaLC,
+ *      KISTI) e, quando habilitado nas configurações, a busca de PDFs em
+ *      acesso aberto no Unpaywall (`api.unpaywall.org`).
  */
 
 "use strict";
@@ -67,7 +68,40 @@ async function iniciarObservadorTema() {
 iniciarObservadorTema();
 chrome.runtime.onStartup.addListener(iniciarObservadorTema);
 
-/* ─────────────────────────── 2. Sessões por aba e painel lateral ── */
+/* ─────────────────────────── 2. Configurações salvas e sessões por aba ── */
+
+async function lerOpcoesSalvas() {
+  let mailto = "";
+  let fontes = {
+    crossref: true,
+    datacite: true,
+    medra: true,
+    jalc: true,
+    kisti: true,
+    unpaywall: false,
+  };
+  try {
+    if (chrome.storage && chrome.storage.sync) {
+      const s = await chrome.storage.sync.get(["mailto", "fontes"]);
+      if (s && s.mailto) mailto = String(s.mailto).trim();
+      if (s && s.fontes && typeof s.fontes === "object") {
+        fontes = Object.assign({}, fontes, s.fontes);
+      }
+    }
+  } catch (e) {}
+  try {
+    const l = await chrome.storage.local.get(["mailto", "fontes"]);
+    if (!mailto && l && l.mailto) mailto = String(l.mailto).trim();
+    if (l && l.fontes && typeof l.fontes === "object") {
+      fontes = Object.assign({}, fontes, l.fontes);
+    }
+  } catch (e) {}
+
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mailto)) {
+    fontes.unpaywall = false;
+  }
+  return { mailto: mailto || undefined, fontes };
+}
 
 function obterSessao(abaId, url) {
   let s = sessoesPorAba.get(abaId);
@@ -76,6 +110,7 @@ function obterSessao(abaId, url) {
       url: url || (s && s.url) || "",
       docs: false,
       pdf: false,
+      pdfStatus: "",
       leitorId: "",
       n: 0,
       dois: [],
@@ -98,10 +133,11 @@ function serializarSessao(abaId, s) {
   if (!s) return { abaId, vazia: true };
   return {
     abaId,
-    vazia: !s.dois.length && !s.docs && !s.pdf && !s.consultando && !s.aviso,
+    vazia: !s.dois.length && !s.docs && !s.pdf && !s.consultando && !s.aviso && !s.pdfStatus,
     url: s.url,
     docs: s.docs,
     pdf: s.pdf,
+    pdfStatus: s.pdfStatus || "",
     leitorId: s.leitorId || "",
     n: s.n,
     dois: s.dois,
@@ -144,7 +180,8 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.contextMenus.onClicked.addListener(async (info, aba) => {
   if (info.menuItemId !== "validar-doi" || !aba) return;
   try { await chrome.sidePanel.open({ tabId: aba.id }); } catch (e) {}
-  const r = await executarVarredura(aba.id, aba.url);
+  const op = await lerOpcoesSalvas();
+  const r = await validarCompleto(aba.id, aba.url, op);
   avisarPainel({ tipo: "sessao-atualizada", abaId: aba.id, sessao: r });
 });
 
@@ -153,12 +190,9 @@ chrome.contextMenus.onClicked.addListener(async (info, aba) => {
 function pareceUrlPdf(url) {
   if (!url) return false;
   return /\.pdf(?:$|[?#&])/i.test(url) ||
-    /\/(?:pdf|epdf)\//i.test(url) && !/html/i.test(url);
+    (/\/(?:pdf|epdf|article-pdf)\b/i.test(url) && !/\.html?(?:$|[?#])/i.test(url));
 }
 
-/* Lista os frames da aba onde nosso script está vivo (ou injeta em todos os
- * frames permitidos pela permissão activeTab, alcançando inclusive o iframe
- * `officeapps.live.com` do Word Online!). */
 async function prepararFrames(abaId) {
   try {
     await chrome.scripting.insertCSS({
@@ -174,7 +208,6 @@ async function prepararFrames(abaId) {
       .filter(f => f !== null);
     return { ok: true, frameIds: frameIds.length ? frameIds : [0] };
   } catch (e) {
-    /* Tenta ao menos o frame principal (0) */
     try {
       await chrome.scripting.insertCSS({ target: { tabId: abaId }, files: ESTILO });
       await chrome.scripting.executeScript({ target: { tabId: abaId }, files: ARQUIVOS });
@@ -195,36 +228,75 @@ function falarFrame(abaId, frameId, msg) {
 }
 
 async function difundirParaAba(abaId, msg) {
-  /* Manda para o frame 0 e, se webNavigation/executeScript tiver subframes,
-   * broadcast via tabs.sendMessage sem frameId entrega a todos os ouvintes da aba! */
   return chrome.tabs.sendMessage(abaId, msg);
 }
 
-/* ─────────────────────────── 4. Leitura de PDFs com OCR / camada de texto ── */
+/* ─────────────────────────── 4. Extração de PDFs abertos em aba ── */
 
-async function analisarPdfPorUrl(abaId, urlPdf) {
-  /* Tenta ler os bytes do PDF diretamente da URL da aba ativa (funciona para
-   * PDFs `https://` públicos ou autenticados na sessão, e para `file://` se o
-   * usuário habilitou "Permitir acesso a URLs de arquivo" em chrome://extensions). */
+/* Verifica se a aba atual contém um `<embed type="application/pdf">` ou
+ * `contentType === "application/pdf"` (padrão do Chrome quando um servidor
+ * entrega um PDF em qualquer URL, mesmo sem `.pdf` no endereço!), e retorna
+ * o `src` real do PDF se houver. */
+async function detectarPdfEmbutidoNaAba(abaId) {
+  try {
+    const res = await chrome.scripting.executeScript({
+      target: { tabId: abaId },
+      func: () => {
+        const ct = String(document.contentType || "").toLowerCase();
+        const emb = document.querySelector(
+          "embed[type='application/pdf'], iframe[src*='.pdf'], object[type='application/pdf']"
+        );
+        if (ct.includes("pdf")) {
+          return { ehPdf: true, url: location.href };
+        }
+        if (emb) {
+          const src = emb.getAttribute("src") || emb.getAttribute("data") || "";
+          /* No Chrome PDF Viewer wrapper, o `<embed>` interno usa `about:blank` ou
+           * `chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/...`, caso em que
+           * o PDF real está na própria `location.href` da aba! */
+          if (!src || src === "about:blank" || src.startsWith("chrome-extension://")) {
+            return { ehPdf: true, url: location.href };
+          }
+          try {
+            return { ehPdf: true, url: new URL(src, location.href).href };
+          } catch (e) {
+            return { ehPdf: true, url: location.href };
+          }
+        }
+        return { ehPdf: false, url: "" };
+      },
+    });
+    return (res && res[0] && res[0].result) || { ehPdf: false, url: "" };
+  } catch (e) {
+    return { ehPdf: false, url: "" };
+  }
+}
+
+async function analisarPdfAbertoNaAba(abaId, urlPdf, urlSessao) {
+  if (!urlPdf || /^(?:chrome|edge|about|chrome-extension):/i.test(urlPdf)) {
+    return null;
+  }
   try {
     const resp = await fetch(urlPdf, { credentials: "include", cache: "force-cache" });
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     const ct = (resp.headers.get("content-type") || "").toLowerCase();
     const buf = await resp.arrayBuffer();
-    const u8 = new Uint8Array(buf, 0, Math.min(16, buf.byteLength));
+    const u8 = new Uint8Array(buf, 0, Math.min(32, buf.byteLength));
     const ass = String.fromCharCode.apply(null, u8);
     if (!ct.includes("pdf") && ass.indexOf("%PDF-") < 0) {
-      return null; /* Não era PDF binário */
+      return null; /* Não é um PDF */
     }
-    return processarBufferPdf(abaId, urlPdf, urlPdf.split("/").pop().split("?")[0] || "Documento PDF", buf);
+    const nomeTitulo = decodeURIComponent((urlPdf.split("/").pop() || "").split(/[?#]/)[0]) || "PDF";
+    return processarBufferPdf(abaId, urlSessao || urlPdf, nomeTitulo, buf);
   } catch (e) {
-    /* Exemplo: `file://` sem a chave "Permitir acesso a URLs de arquivo" marcada */
-    const s = obterSessao(abaId, urlPdf);
-    s.pdf = true;
-    s.aviso = "O Chrome bloqueou a leitura direta deste PDF pelo visualizador interno. " +
-      "Selecione o arquivo PDF no botão “Abrir PDF local com tooltips” abaixo (ou ative " +
-      "“Permitir acesso a URLs de arquivo” nas opções da extensão em chrome://extensions).";
-    return serializarSessao(abaId, s);
+    if (/^file:/i.test(urlPdf)) {
+      const s = obterSessao(abaId, urlSessao || urlPdf);
+      s.pdf = true;
+      s.pdfStatus = "file-bloqueado";
+      s.aviso = "";
+      return serializarSessao(abaId, s);
+    }
+    return null;
   }
 }
 
@@ -240,7 +312,6 @@ async function processarBufferPdf(abaId, urlRef, titulo, arrayBuffer) {
     texto: extraido.texto || "",
     abaOrigem: abaId,
   });
-  /* Limita o cache em memória aos últimos 10 PDFs abertos */
   if (textosLeitorPdf.size > 10) {
     const primeiro = textosLeitorPdf.keys().next().value;
     textosLeitorPdf.delete(primeiro);
@@ -248,17 +319,15 @@ async function processarBufferPdf(abaId, urlRef, titulo, arrayBuffer) {
 
   const s = obterSessao(abaId, urlRef);
   s.pdf = true;
+  s.pdfStatus = extraido.temTexto ? "lido" : "sem-texto";
   s.leitorId = leitorId;
   s.n = achados.length;
   s.dois = dois;
-  s.aviso = extraido.temTexto
-    ? "PDF lido (" + dois.length + " DOI(s) encontrado(s) na camada de texto/OCR). " +
-      "Clique em “Abrir visão com tooltips do PDF” para passar o cursor sobre os DOIs marcados no texto."
-    : "Este PDF parece conter apenas imagens digitalizadas sem camada de texto/OCR.";
+  s.aviso = "";
   return serializarSessao(abaId, s);
 }
 
-/* ─────────────────────────── 5. Execução da varredura ── */
+/* ─────────────────────────── 5. Execução da varredura da aba ── */
 
 async function executarVarredura(abaId, urlAba) {
   /* Página do próprio leitor-pdf da extensão: já tem `marcar.js` carregado */
@@ -268,25 +337,34 @@ async function executarVarredura(abaId, urlAba) {
       const s = obterSessao(abaId, urlAba);
       s.n = r.n || 0;
       s.dois = r.dois || [];
+      for (const res of r.resultados || []) {
+        s.resultados.set(I.DOI.chave(res.pedido || res.doi), res);
+      }
       return serializarSessao(abaId, s);
     }
   }
 
+  /* 1. Verifica primeiro se a aba é um PDF aberto no navegador (wrapper `<embed type="application/pdf">`) */
+  const detPdf = await detectarPdfEmbutidoNaAba(abaId);
+  if (detPdf.ehPdf) {
+    const viaPdf = await analisarPdfAbertoNaAba(abaId, detPdf.url || urlAba, urlAba);
+    if (viaPdf) return viaPdf;
+  }
+
+  /* 2. Injeta `marcar.js` nos frames da aba */
   const prep = await prepararFrames(abaId);
   if (!prep.ok) {
-    /* Se o Chrome recusou injeção (ex.: visualizador PDFium nativo de um .pdf),
-     * cai automaticamente no extrator de PDF com OCR/texto! */
-    if (pareceUrlPdf(urlAba) || /mhjfbmdgcfjbbpaeojofohoefgiehjai|pdf/i.test(prep.erro || "")) {
-      const viaPdf = await analisarPdfPorUrl(abaId, urlAba);
-      if (viaPdf) return viaPdf;
-    }
+    /* Se o Chrome recusou injeção (ex.: visualizador PDFium isolado ou URL direta de PDF),
+     * tenta ler diretamente os bytes da URL aberta na aba caso seja um PDF! */
+    const viaPdf = await analisarPdfAbertoNaAba(abaId, urlAba, urlAba);
+    if (viaPdf) return viaPdf;
+
     return {
-      erro: "nesta página o Chrome não deixa injetar scripts (" + prep.erro + "). " +
-        "Se for um arquivo PDF, use o botão “Abrir PDF com tooltips” abaixo.",
+      erro: "Nesta aba o navegador não permite ler o conteúdo (" + prep.erro + ").",
     };
   }
 
-  /* Varre todos os frames injetados (página principal + iframes como Word Online) */
+  /* 3. Varre todos os frames injetados (página principal + iframes como Word Online) */
   const porChave = new Map();
   let totalMarcas = 0;
   let achouDocs = false;
@@ -308,15 +386,16 @@ async function executarVarredura(abaId, urlAba) {
     for (const res of r.resultados || []) resultadosExistentes.push(res);
   }
 
-  /* Caso a aba seja um `<embed type="application/pdf">` num wrapper HTML sem DOIs no wrapper */
+  /* Caso nenhum DOI tenha saído do DOM e a URL da aba seja um PDF */
   if (porChave.size === 0 && pareceUrlPdf(urlAba)) {
-    const viaPdf = await analisarPdfPorUrl(abaId, urlAba);
+    const viaPdf = await analisarPdfAbertoNaAba(abaId, urlAba, urlAba);
     if (viaPdf) return viaPdf;
   }
 
   const s = obterSessao(abaId, enderecoReal);
   s.docs = achouDocs;
   s.pdf = false;
+  s.pdfStatus = "";
   s.n = totalMarcas;
   s.dois = Array.from(porChave.values());
   s.aviso = aviso;
@@ -357,49 +436,48 @@ async function consultarEstadoAba(abaId, urlAba) {
   return serializarSessao(abaId, s);
 }
 
-/* ─────────────────────────── 6. Conferência (Crossref + DataCite + mEDRA + JaLC + KISTI) ── */
+/* ─────────────────────────── 6. Bases de referência + Unpaywall em 1 passo ── */
 
-async function conferir(dois, op, abaId, urlAba) {
+async function conferirBases(dois, op, abaId, urlAba) {
+  const o = op || {};
+  const fontes = I.CROSSREF.normalizarFontes(o.fontes);
+  const temAlgumaBase = fontes.crossref || fontes.datacite || fontes.medra || fontes.jalc || fontes.kisti;
+  if (!temAlgumaBase || !dois || !dois.length) return [];
+
   const s = abaId != null ? obterSessao(abaId, urlAba) : null;
   if (s) {
     s.consultando = true;
     s.feitos = 0;
-    s.total = (dois || []).length;
+    s.total = dois.length;
     s.fase = "lote";
   }
 
-  try {
-    const lista = await I.CROSSREF.conferir(dois, {
-      mailto: op && op.mailto,
-      aoProgredir: (fase) => { if (s) s.fase = fase; },
-      aoResultado: (res, feitos, total) => {
-        const ch = I.DOI.chave(res.pedido || res.doi);
-        if (s) {
-          s.resultados.set(ch, res);
-          s.feitos = feitos;
-          s.total = total;
-        }
-        /* Atualiza os tooltips e marcas em todos os frames da aba (inclusive overlays do Google Docs / Word Online!) */
-        if (abaId != null) {
-          difundirParaAba(abaId, { tipo: "resultado", res }).catch(() => {});
-        }
-        avisarPainel({
-          tipo: "progresso-crossref",
-          abaId,
-          res,
-          feitos,
-          total,
-          fase: s ? s.fase : "lote",
-        });
-      },
-    });
-    return lista;
-  } finally {
-    if (s) s.consultando = false;
-  }
+  return I.CROSSREF.conferir(dois, {
+    mailto: o.mailto,
+    fontes,
+    aoProgredir: (fase) => { if (s) s.fase = fase; },
+    aoResultado: (res, feitos, total) => {
+      const ch = I.DOI.chave(res.pedido || res.doi);
+      if (s) {
+        s.resultados.set(ch, res);
+        s.feitos = feitos;
+        s.total = total;
+      }
+      if (abaId != null) {
+        difundirParaAba(abaId, { tipo: "resultado", res }).catch(() => {});
+      }
+      avisarPainel({
+        tipo: "progresso-crossref",
+        abaId,
+        dois: s ? s.dois : dois,
+        res,
+        feitos,
+        total,
+        fase: s ? s.fase : "lote",
+      });
+    },
+  });
 }
-
-/* ─────────────────────────── 7. Unpaywall ── */
 
 async function consultarUnpaywall(doi, email, abaId) {
   const mail = String(email || "").trim();
@@ -487,9 +565,94 @@ async function consultarUnpaywall(doi, email, abaId) {
   return info;
 }
 
-/* ─────────────────────────── 8. Google Docs (documento inteiro + overlay) ── */
+async function consultarUnpaywallLote(dois, email, abaId, urlAba) {
+  const mail = String(email || "").trim();
+  if (!dois || !dois.length || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return;
 
-async function lerDocs(url, abaId) {
+  const s = abaId != null ? obterSessao(abaId, urlAba) : null;
+  if (s) {
+    s.consultando = true;
+    s.fase = "unpaywall";
+    s.feitos = 0;
+    s.total = dois.length;
+  }
+
+  const CONCORRENCIA = 3;
+  let indice = 0;
+  let concluidos = 0;
+
+  async function trabalhador() {
+    while (indice < dois.length) {
+      const i = indice++;
+      const doi = dois[i];
+      const ch = I.DOI.chave(doi);
+      const info = await consultarUnpaywall(doi, mail, abaId);
+      concluidos++;
+      if (s) {
+        s.unpaywall.set(ch, info);
+        s.feitos = concluidos;
+        s.total = dois.length;
+      }
+      avisarPainel({
+        tipo: "progresso-crossref",
+        abaId,
+        dois: s ? s.dois : dois,
+        unpaywallPar: [ch, info],
+        feitos: concluidos,
+        total: dois.length,
+        fase: "unpaywall",
+      });
+    }
+  }
+
+  const workers = [];
+  for (let k = 0; k < Math.min(CONCORRENCIA, dois.length); k++) {
+    workers.push(trabalhador());
+  }
+  await Promise.all(workers);
+}
+
+/* Executa todo o fluxo em um único passo:
+ *   1. Acha os DOIs na página / editor / PDF aberto na aba;
+ *   2. Consulta as bases de referência habilitadas;
+ *   3. Se o Unpaywall estiver habilitado (com e-mail), consulta o Unpaywall. */
+async function validarCompleto(abaId, urlAba, op) {
+  const varredura = await executarVarredura(abaId, urlAba);
+  if (!varredura || varredura.erro) return varredura;
+
+  const s = abaId != null ? obterSessao(abaId, varredura.url || urlAba) : null;
+  const dois = (s && s.dois) || varredura.dois || [];
+  if (!dois.length) return serializarSessao(abaId, s);
+
+  /* Envia imediatamente a lista de DOIs achados para o painel já desenhar os cartões */
+  if (s) {
+    s.resultados.clear();
+    s.consultando = true;
+    avisarPainel({
+      tipo: "sessao-atualizada",
+      abaId,
+      sessao: serializarSessao(abaId, s),
+    });
+  }
+
+  const opEfetiva = op || (await lerOpcoesSalvas());
+  const fts = (opEfetiva && opEfetiva.fontes) || {};
+
+  try {
+    await conferirBases(dois, opEfetiva, abaId, varredura.url || urlAba);
+    if (fts.unpaywall && opEfetiva.mailto) {
+      await consultarUnpaywallLote(dois, opEfetiva.mailto, abaId, varredura.url || urlAba);
+    }
+  } finally {
+    if (s) s.consultando = false;
+  }
+
+  return serializarSessao(abaId, s);
+}
+
+/* ─────────────────────────── 7. Google Docs (documento inteiro + validação em 1 passo) ── */
+
+async function lerDocs(url, abaId, op) {
   const m = /\/document\/d\/([^/]+)/.exec(url || "");
   if (!m) return { erro: "este endereço não é um documento do Google Docs" };
 
@@ -523,7 +686,6 @@ async function lerDocs(url, abaId) {
   const dois = grupos.map(g => g.doi);
   const palavras = texto.trim() ? texto.trim().split(/\s+/).length : 0;
 
-  /* Ativa também as marcas e tooltips em overlay na página do Google Docs! */
   if (abaId != null) {
     await prepararFrames(abaId);
     await difundirParaAba(abaId, { tipo: "varrer", doisExtras: dois }).catch(() => {});
@@ -532,12 +694,25 @@ async function lerDocs(url, abaId) {
     s.n = achados.length;
     s.dois = dois;
     s.aviso = "";
+
+    if (dois.length) {
+      const opEfetiva = op || (await lerOpcoesSalvas());
+      const fts = (opEfetiva && opEfetiva.fontes) || {};
+      try {
+        await conferirBases(dois, opEfetiva, abaId, url);
+        if (fts.unpaywall && opEfetiva.mailto) {
+          await consultarUnpaywallLote(dois, opEfetiva.mailto, abaId, url);
+        }
+      } finally {
+        s.consultando = false;
+      }
+    }
   }
 
   return { docs: true, n: achados.length, dois, palavras };
 }
 
-/* ─────────────────────────── roteador de mensagens ── */
+/* ─────────────────────────── Roteador de mensagens ── */
 
 chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
   (async () => {
@@ -556,9 +731,14 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
       if (abaId != null) {
         const s = obterSessao(abaId, remetente.tab && remetente.tab.url);
         const set = new Set(s.dois.map(d => I.DOI.chave(d)));
+        const novos = [];
         for (const d of msg.dois || []) {
           const ch = I.DOI.chave(d);
-          if (!set.has(ch)) { s.dois.push(d); set.add(ch); }
+          if (!set.has(ch)) {
+            s.dois.push(d);
+            set.add(ch);
+            novos.push(d);
+          }
         }
         s.n = Math.max(s.n || 0, msg.n || 0);
         avisarPainel({
@@ -566,6 +746,23 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
           abaId,
           sessao: serializarSessao(abaId, s),
         });
+        /* Se surgiram DOIs novos durante a rolagem em Docs / Word Online, valida-os automaticamente! */
+        if (novos.length && !s.consultando) {
+          const opSalvas = await lerOpcoesSalvas();
+          try {
+            await conferirBases(novos, opSalvas, abaId, s.url);
+            if (opSalvas.fontes && opSalvas.fontes.unpaywall && opSalvas.mailto) {
+              await consultarUnpaywallLote(novos, opSalvas.mailto, abaId, s.url);
+            }
+          } finally {
+            s.consultando = false;
+            avisarPainel({
+              tipo: "sessao-atualizada",
+              abaId,
+              sessao: serializarSessao(abaId, s),
+            });
+          }
+        }
       }
       responder({ ok: true });
       return;
@@ -593,6 +790,9 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
         s.n = msg.n || 0;
         s.dois = msg.dois || [];
         s.pdf = false;
+        for (const r of msg.resultados || []) {
+          s.resultados.set(I.DOI.chave(r.pedido || r.doi), r);
+        }
         avisarPainel({
           tipo: "sessao-atualizada",
           abaId,
@@ -603,22 +803,9 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
       return;
     }
 
-    if (msg.tipo === "registrar-pdf-local") {
-      const leitorId = "pdf-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
-      textosLeitorPdf.set(leitorId, {
-        titulo: msg.titulo || "PDF local",
-        texto: msg.texto || "",
-        abaOrigem: abaId,
-      });
-      const urlLeitor = chrome.runtime.getURL("leitor/leitor-pdf.html?id=" + encodeURIComponent(leitorId));
-      const novaAba = await chrome.tabs.create({ url: urlLeitor });
-      responder({ ok: true, abaId: novaAba.id, leitorId });
-      return;
-    }
-
     if (msg.tipo === "abrir-leitor-pdf") {
       if (!msg.leitorId || !textosLeitorPdf.has(msg.leitorId)) {
-        responder({ ok: false, erro: "Reexecute a leitura do PDF primeiro." });
+        responder({ ok: false, erro: "Valide a aba do PDF primeiro." });
         return;
       }
       const urlLeitor = chrome.runtime.getURL("leitor/leitor-pdf.html?id=" + encodeURIComponent(msg.leitorId));
@@ -631,12 +818,21 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
       responder(await consultarEstadoAba(abaId, msg.url));
       return;
     }
+    if (msg.tipo === "validar-completo") {
+      responder(await validarCompleto(abaId, msg.url, msg.op));
+      return;
+    }
     if (msg.tipo === "varrer") {
       responder(await executarVarredura(abaId, msg.url));
       return;
     }
     if (msg.tipo === "conferir") {
-      responder(await conferir(msg.dois || [], msg.op || {}, abaId, msg.url));
+      try {
+        responder(await conferirBases(msg.dois || [], msg.op || {}, abaId, msg.url));
+      } finally {
+        const s = abaId != null ? sessoesPorAba.get(abaId) : null;
+        if (s) s.consultando = false;
+      }
       return;
     }
     if (msg.tipo === "unpaywall") {
@@ -644,7 +840,7 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
       return;
     }
     if (msg.tipo === "docs") {
-      responder(await lerDocs(msg.url, abaId));
+      responder(await lerDocs(msg.url, abaId, msg.op));
       return;
     }
     if (msg.tipo === "limpar") {

@@ -86,6 +86,7 @@ function detectarIdiomaInicial() {
 }
 
 let idiomaAtivo = detectarIdiomaInicial();
+let modoTemaAtivo = "auto";
 
 const ESTADOS = {
   pendente:    { sinal: "?", rotulo: DIC[idiomaAtivo].pendente },
@@ -104,15 +105,28 @@ function definirIdioma(cod) {
   ESTADOS.erro.rotulo = T.erro;
 }
 
+function definirTemaDica(modo) {
+  modoTemaAtivo = modo === "diurno" || modo === "noturno" ? modo : "auto";
+  const d = document.getElementById(ID);
+  if (d) {
+    if (modoTemaAtivo === "auto") delete d.dataset.vdTema;
+    else d.dataset.vdTema = modoTemaAtivo;
+  }
+}
+
 /* Sincroniza com a preferência salva pelo usuário no painel lateral */
 if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
-  chrome.storage.local.get("idioma", (g) => {
+  chrome.storage.local.get(["idioma", "modoTema"], (g) => {
     if (g && g.idioma) definirIdioma(g.idioma);
+    if (g && g.modoTema) definirTemaDica(g.modoTema);
   });
   if (chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((mudancas) => {
       if (mudancas.idioma && mudancas.idioma.newValue) {
         definirIdioma(mudancas.idioma.newValue);
+      }
+      if (mudancas.modoTema) {
+        definirTemaDica(mudancas.modoTema.newValue);
       }
     });
   }
@@ -163,6 +177,8 @@ function caixa() {
     d.hidden = true;
     document.body.appendChild(d);
   }
+  if (modoTemaAtivo === "auto") delete d.dataset.vdTema;
+  else d.dataset.vdTema = modoTemaAtivo;
   return d;
 }
 

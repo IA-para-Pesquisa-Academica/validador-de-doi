@@ -1,11 +1,15 @@
 /* popup.js — o painel lateral do Validador de DOI.
  *
- * Permanece aberto ao trocar de abas e janelas (Side Panel MV3), restaurando
- * a sessão de cada aba; suporta sites, Google Docs, Word Online, textareas e
- * leitura de PDFs com OCR/texto, conferência integrada (Crossref, DataCite,
- * mEDRA, JaLC, KISTI), busca de acesso aberto via Unpaywall (sem abrir aba
- * automaticamente — só quando o usuário clicar no link verde), FAQ integrado
- * no botão `i` e internacionalização em Português, Inglês e Espanhol.
+ *   - Permanece aberto ao trocar de abas e janelas (Side Panel MV3);
+ *   - Em UM ÚNICO PASSO ("Validar DOIs"), extrai os DOIs (de sites, Google Docs,
+ *     Word Online, textareas ou PDFs abertos em aba), consulta todas as bases
+ *     de referência habilitadas (Crossref, DataCite, mEDRA, JaLC, KISTI) e,
+ *     se o Unpaywall estiver habilitado, consulta também o Unpaywall;
+ *   - Aba de configurações na engrenagem (ao lado do botão `i` de FAQ) com
+ *     e-mail e toggles individuais para cada fonte e Unpaywall (por padrão
+ *     desabilitado e exigindo e-mail válido ao habilitar);
+ *   - Modo Diurno / Noturno / Automático (do sistema/navegador) via `<select>`;
+ *   - Internacionalização em Português, Inglês e Espanhol.
  */
 
 "use strict";
@@ -14,6 +18,15 @@
 
 const I = globalThis.VDOI;
 const $ = (id) => document.getElementById(id);
+
+const FONTES_PADRAO = {
+  crossref: true,
+  datacite: true,
+  medra: true,
+  jalc: true,
+  kisti: true,
+  unpaywall: false, /* Desabilitado por padrão; exige e-mail ao habilitar */
+};
 
 const E = {
   aba: null,
@@ -27,6 +40,8 @@ const E = {
   consultando: false,
   email: "",
   idioma: I.I18N.idiomaPadraoNavegador(),
+  modoTema: "auto",
+  fontes: Object.assign({}, FONTES_PADRAO),
   ultimaSessao: null,
 };
 
@@ -59,6 +74,21 @@ function emailValido(s) {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(s || "").trim());
 }
 
+function temFonteReferenciaAtiva() {
+  return !!(E.fontes.crossref || E.fontes.datacite || E.fontes.medra || E.fontes.jalc || E.fontes.kisti);
+}
+
+function listaNomesFontesAtivas() {
+  const l = [];
+  if (E.fontes.crossref) l.push("Crossref");
+  if (E.fontes.datacite) l.push("DataCite");
+  if (E.fontes.medra) l.push("mEDRA");
+  if (E.fontes.jalc) l.push("JaLC");
+  if (E.fontes.kisti) l.push("KISTI");
+  if (E.fontes.unpaywall) l.push("Unpaywall");
+  return l;
+}
+
 function obraEmUmaLinha(r) {
   const p = [];
   if (r.agencia) p.push(r.agencia);
@@ -85,7 +115,54 @@ function mostrarProgresso(texto, carregando) {
   p.textContent = texto || "";
 }
 
-/* ─────────────────────────── FAQ e i18n ── */
+/* ─────────────────────────── Modo Diurno / Noturno / Auto ── */
+
+function normalizarModoTema(v) {
+  return v === "diurno" || v === "noturno" ? v : "auto";
+}
+
+function aplicarTemaNaTela() {
+  const modo = normalizarModoTema(E.modoTema);
+  E.modoTema = modo;
+  $("seletor-tema").value = modo;
+  if (modo === "diurno" || modo === "noturno") {
+    document.documentElement.setAttribute("data-tema", modo);
+  } else {
+    document.documentElement.removeAttribute("data-tema");
+  }
+}
+
+async function definirModoTemaUsuario(novo) {
+  E.modoTema = normalizarModoTema(novo);
+  aplicarTemaNaTela();
+  try {
+    await chrome.storage.local.set({ modoTema: E.modoTema });
+    if (chrome.storage.sync) await chrome.storage.sync.set({ modoTema: E.modoTema });
+  } catch (e) {}
+}
+
+/* ─────────────────────────── Gavetas: Configurações (engrenagem) e FAQ (i) ── */
+
+function alternarConfig(forcar) {
+  const painelCfg = $("painel-config");
+  const btnCfg = $("btn-config");
+  const abrir = typeof forcar === "boolean" ? forcar : painelCfg.hidden;
+  if (abrir) alternarFaq(false);
+  painelCfg.hidden = !abrir;
+  btnCfg.setAttribute("aria-expanded", String(abrir));
+}
+
+function alternarFaq(forcar) {
+  const painel = $("painel-faq");
+  const btn = $("btn-faq");
+  const abrir = typeof forcar === "boolean" ? forcar : painel.hidden;
+  if (abrir) {
+    $("painel-config").hidden = true;
+    $("btn-config").setAttribute("aria-expanded", "false");
+  }
+  painel.hidden = !abrir;
+  btn.setAttribute("aria-expanded", String(abrir));
+}
 
 function renderizarFaq() {
   const t = T();
@@ -103,39 +180,51 @@ function renderizarFaq() {
   }
 }
 
-function alternarFaq(forcar) {
-  const painel = $("painel-faq");
-  const btn = $("btn-faq");
-  const abrir = typeof forcar === "boolean" ? forcar : painel.hidden;
-  painel.hidden = !abrir;
-  btn.setAttribute("aria-expanded", String(abrir));
-}
-
 function aplicarIdiomaNaTela() {
   const t = T();
   document.documentElement.lang = E.idioma === "en" ? "en" : (E.idioma === "es" ? "es" : "pt-BR");
   document.title = t.titulo;
   $("t-titulo").textContent = t.titulo;
   $("t-sub").textContent = t.sub;
+
+  $("seletor-tema").title = t.temaRotulo;
+  $("seletor-tema").setAttribute("aria-label", t.temaRotulo);
+  $("opt-tema-auto").textContent = t.temaAuto;
+  $("opt-tema-diurno").textContent = t.temaDiurno;
+  $("opt-tema-noturno").textContent = t.temaNoturno;
+
+  $("btn-config").title = t.btnConfigTitulo;
+  $("btn-config").setAttribute("aria-label", t.btnConfigTitulo);
+  $("t-config-titulo").textContent = t.configTitulo;
+  $("fechar-config").textContent = t.configFechar;
+  $("t-config-email-rotulo").textContent = t.configEmailRotulo;
+  $("t-config-ajuda").textContent = t.configAjuda;
+  $("mailto").placeholder = t.emailPlaceholder;
+  $("salvar-config").textContent = t.btnSalvar;
+
+  $("t-fontes-titulo").textContent = t.configFontesTitulo;
+  $("t-fontes-ajuda").textContent = t.configFontesAjuda;
+  $("t-desc-crossref").textContent = t.fonteCrossrefDesc;
+  $("t-desc-datacite").textContent = t.fonteDataciteDesc;
+  $("t-desc-medra").textContent = t.fonteMedraDesc;
+  $("t-desc-jalc").textContent = t.fonteJalcDesc;
+  $("t-desc-kisti").textContent = t.fonteKistiDesc;
+  $("t-desc-unpaywall").textContent = t.fonteUnpaywallDesc;
+
   $("btn-faq").title = t.btnFaqTitulo;
   $("btn-faq").setAttribute("aria-label", t.btnFaqTitulo);
   $("t-faq-titulo").textContent = t.faqTitulo;
   $("fechar-faq").textContent = t.faqFechar;
+
   $("t-privacidade").textContent = t.privacidade;
-  $("t-config-resumo").textContent = t.configResumo;
-  $("t-config-ajuda").textContent = t.configAjuda;
-  $("mailto").placeholder = t.emailPlaceholder;
-  $("salvar-config").textContent = t.btnSalvar;
-  $("varrer").textContent = t.btnVarrer;
+  $("varrer").textContent = t.btnValidarTudo;
   $("limpar").textContent = t.btnLimpar;
-  $("t-abrir-pdf").textContent = t.btnAbrirPdf;
-  $("rotulo-pdf-local").title = t.btnAbrirPdfTitulo;
   $("ler-docs").textContent = t.btnLerDocs;
   $("abrir-visao-pdf").textContent = t.btnVisaoPdf;
-  $("conferir").textContent = t.btnConferir;
   $("copiar").textContent = t.btnCopiar;
   $("t-rodape-fontes").textContent = t.rodapeFontes;
   $("t-projeto-autor").textContent = t.projetoAutor;
+
   atualizarBadgeEmail(E.email);
   renderizarFaq();
   aplicarSessaoNaTela(E.ultimaSessao);
@@ -151,7 +240,19 @@ async function definirIdiomaUsuario(novo) {
   aplicarIdiomaNaTela();
 }
 
-/* ─────────────────────────── configurações do usuário ── */
+/* ─────────────────────────── Configurações (e-mail e toggles de fontes) ── */
+
+function mostrarStatusConfig(msg, ehErro) {
+  const st = $("config-status");
+  if (!msg) {
+    st.hidden = true;
+    st.textContent = "";
+    return;
+  }
+  st.hidden = false;
+  st.className = ehErro ? "config-status erro" : "config-status";
+  st.textContent = msg;
+}
 
 function atualizarBadgeEmail(mail) {
   const b = $("badge-email");
@@ -164,78 +265,138 @@ function atualizarBadgeEmail(mail) {
   }
 }
 
+function aplicarFontesNosInputs() {
+  $("chk-crossref").checked = !!E.fontes.crossref;
+  $("chk-datacite").checked = !!E.fontes.datacite;
+  $("chk-medra").checked = !!E.fontes.medra;
+  $("chk-jalc").checked = !!E.fontes.jalc;
+  $("chk-kisti").checked = !!E.fontes.kisti;
+  $("chk-unpaywall").checked = !!E.fontes.unpaywall;
+}
+
+async function persistirFontes() {
+  try {
+    await chrome.storage.local.set({ fontes: E.fontes });
+    if (chrome.storage.sync) await chrome.storage.sync.set({ fontes: E.fontes });
+  } catch (e) {}
+}
+
 async function carregarConfiguracoes() {
   let mail = "";
   let idm = "";
+  let tema = "";
+  let fts = null;
+  const chaves = ["mailto", "idioma", "modoTema", "fontes"];
+
   try {
     if (chrome.storage && chrome.storage.sync) {
-      const s = await chrome.storage.sync.get(["mailto", "idioma"]);
+      const s = await chrome.storage.sync.get(chaves);
       if (s && s.mailto) mail = s.mailto;
       if (s && s.idioma) idm = s.idioma;
+      if (s && s.modoTema) tema = s.modoTema;
+      if (s && s.fontes && typeof s.fontes === "object") fts = s.fontes;
     }
   } catch (e) {}
   try {
-    const l = await chrome.storage.local.get(["mailto", "idioma"]);
+    const l = await chrome.storage.local.get(chaves);
     if (!mail && l && l.mailto) mail = l.mailto;
     if (!idm && l && l.idioma) idm = l.idioma;
+    if (!tema && l && l.modoTema) tema = l.modoTema;
+    if (!fts && l && l.fontes && typeof l.fontes === "object") fts = l.fontes;
   } catch (e) {}
 
   E.email = String(mail || "").trim();
   E.idioma = idm ? I.I18N.normalizarCodigoIdioma(idm) : I.I18N.idiomaPadraoNavegador();
+  E.modoTema = normalizarModoTema(tema);
+
+  E.fontes = {
+    crossref: !fts || fts.crossref !== false,
+    datacite: !fts || fts.datacite !== false,
+    medra: !fts || fts.medra !== false,
+    jalc: !fts || fts.jalc !== false,
+    kisti: !fts || fts.kisti !== false,
+    /* Unpaywall: desabilitado por padrão e nunca ativo sem e-mail válido */
+    unpaywall: !!(fts && fts.unpaywall === true && emailValido(E.email)),
+  };
+
   $("mailto").value = E.email;
   $("seletor-idioma").value = E.idioma;
+  aplicarTemaNaTela();
+  aplicarFontesNosInputs();
 }
 
-async function salvarConfiguracoes(silencioso) {
+async function salvarEmailConfig(silencioso) {
   const t = T();
   const bruto = ($("mailto").value || "").trim();
-  const st = $("config-status");
   if (bruto && !emailValido(bruto)) {
-    if (!silencioso) {
-      st.hidden = false;
-      st.className = "config-status erro";
-      st.textContent = t.emailInvalido;
-    }
+    $("mailto").classList.add("campo-erro");
+    if (!silencioso) mostrarStatusConfig(t.emailInvalido, true);
     return false;
   }
+  $("mailto").classList.remove("campo-erro");
   E.email = bruto;
   atualizarBadgeEmail(E.email);
+
+  /* Se o usuário apagou o e-mail, o Unpaywall é obrigatoriamente desabilitado */
+  if (!E.email && E.fontes.unpaywall) {
+    E.fontes.unpaywall = false;
+    $("chk-unpaywall").checked = false;
+    await persistirFontes();
+  }
+
   try {
     await chrome.storage.local.set({ mailto: E.email });
     if (chrome.storage.sync) await chrome.storage.sync.set({ mailto: E.email });
   } catch (e) {}
 
   if (!silencioso) {
-    st.hidden = false;
-    st.className = "config-status";
-    st.textContent = E.email ? t.emailSalvo : t.emailRemovido;
-    setTimeout(() => { st.hidden = true; }, 3000);
+    mostrarStatusConfig(E.email ? t.emailSalvo : t.emailRemovido, false);
+    setTimeout(() => mostrarStatusConfig("", false), 3200);
   }
   return true;
 }
 
-/* ─────────────────────────── Unpaywall ── */
+async function aoAlternarFonte(chave, marcado) {
+  const t = T();
 
-async function buscarUnpaywall(doi) {
+  if (chave === "unpaywall" && marcado) {
+    /* Valida o e-mail digitado no campo (mesmo que o usuário ainda não tenha clicado em Salvar) */
+    const digitado = ($("mailto").value || "").trim();
+    if (digitado && emailValido(digitado) && digitado !== E.email) {
+      await salvarEmailConfig(true);
+    }
+    if (!E.email || !emailValido(E.email)) {
+      $("chk-unpaywall").checked = false;
+      E.fontes.unpaywall = false;
+      alternarConfig(true);
+      $("mailto").classList.add("campo-erro");
+      $("mailto").focus();
+      mostrarStatusConfig(t.unpaywallExigeEmail, true);
+      return;
+    }
+    $("mailto").classList.remove("campo-erro");
+  }
+
+  E.fontes[chave] = !!marcado;
+  await persistirFontes();
+  desenhar();
+}
+
+/* ─────────────────────────── Unpaywall (individual ou em lote) ── */
+
+async function buscarUnpaywallIndividual(doi) {
   const t = T();
   const ch = I.DOI.chave(doi);
   const digitado = ($("mailto").value || "").trim();
   if (digitado && emailValido(digitado) && digitado !== E.email) {
-    await salvarConfiguracoes(true);
+    await salvarEmailConfig(true);
   }
 
   if (!E.email || !emailValido(E.email)) {
-    $("bloco-config").open = true;
+    alternarConfig(true);
+    $("mailto").classList.add("campo-erro");
     $("mailto").focus();
-    const st = $("config-status");
-    st.hidden = false;
-    st.className = "config-status erro";
-    st.textContent = t.unpaywallExigeEmail;
-    E.unpaywall.set(ch, {
-      estado: "sem-email",
-      detalhe: t.unpaywallConfigTopo,
-    });
-    desenhar();
+    mostrarStatusConfig(t.unpaywallExigeEmail, true);
     return;
   }
 
@@ -249,17 +410,22 @@ async function buscarUnpaywall(doi) {
     abaId: E.aba,
   });
 
-  /* Não abre aba automaticamente! Apenas exibe o botão verde de link
-   * ("Abrir PDF aberto (Unpaywall)") para o usuário abrir se e quando clicar. */
   E.unpaywall.set(ch, info || { estado: "erro", detalhe: t.semRespUnpaywall });
   desenhar();
 }
 
 function montarBlocoUnpaywall(doi, ch) {
   const t = T();
+  const info = E.unpaywall.get(ch);
+
+  /* Se o Unpaywall está desabilitado nas configurações e ainda não há resultado
+   * consultado para este DOI, não polui o cartão com botão extra. */
+  if (!E.fontes.unpaywall && !info) {
+    return null;
+  }
+
   const barra = document.createElement("div");
   barra.className = "item-acoes";
-  const info = E.unpaywall.get(ch);
 
   if (!info) {
     const btn = document.createElement("button");
@@ -267,7 +433,7 @@ function montarBlocoUnpaywall(doi, ch) {
     btn.className = "btn-unpaywall";
     btn.textContent = t.btnBuscarUnpaywall;
     btn.title = t.btnBuscarUnpaywallTit;
-    btn.addEventListener("click", () => buscarUnpaywall(doi));
+    btn.addEventListener("click", () => buscarUnpaywallIndividual(doi));
     barra.appendChild(btn);
     return barra;
   }
@@ -286,6 +452,7 @@ function montarBlocoUnpaywall(doi, ch) {
   }
 
   if (info.estado === "aberto" && info.url) {
+    /* Não abre aba automaticamente! Só abre outra aba quando o usuário clicar. */
     const link = document.createElement("a");
     link.className = "btn-unpaywall oa-aberto";
     link.href = info.url;
@@ -315,7 +482,7 @@ function montarBlocoUnpaywall(doi, ch) {
   btn.type = "button";
   btn.className = "btn-unpaywall";
   btn.textContent = t.btnBuscarUnpaywall;
-  btn.addEventListener("click", () => buscarUnpaywall(doi));
+  btn.addEventListener("click", () => buscarUnpaywallIndividual(doi));
   barra.appendChild(btn);
 
   if (info.detalhe) {
@@ -327,7 +494,7 @@ function montarBlocoUnpaywall(doi, ch) {
   return barra;
 }
 
-/* ─────────────────────────── desenho da lista ── */
+/* ─────────────────────────── Desenho da lista e resumo ── */
 
 function desenhar() {
   const t = T();
@@ -374,24 +541,44 @@ function desenhar() {
       div.appendChild(m);
     }
 
-    div.appendChild(montarBlocoUnpaywall(doi, ch));
+    const blocoOa = montarBlocoUnpaywall(doi, ch);
+    if (blocoOa) div.appendChild(blocoOa);
     lista.appendChild(div);
   }
-  $("bloco-copiar").hidden = E.resultado.size === 0;
+  $("bloco-copiar").hidden = E.dois.length === 0 || (E.resultado.size === 0 && E.unpaywall.size === 0);
 }
 
 function resumirResultados() {
   const t = T();
-  const n = { ok: 0, inexistente: 0, erro: 0, pendente: 0 };
+  const n = { ok: 0, inexistente: 0, erro: 0, pendente: 0, oa: 0 };
   for (const d of E.dois) {
-    const r = E.resultado.get(I.DOI.chave(d));
+    const ch = I.DOI.chave(d);
+    const r = E.resultado.get(ch);
     const est = r ? r.estado : "pendente";
     n[est] = (n[est] || 0) + 1;
+    const oa = E.unpaywall.get(ch);
+    if (oa && oa.estado === "aberto") n.oa++;
   }
-  if (n.ok + n.inexistente + n.erro === 0) return "";
-  return plural(n.ok, t.confereUm, t.conferemMuitos) +
-    (n.inexistente ? "; " + n.inexistente + " " + t.naoEncontradoSuf : "") +
-    (n.erro ? "; " + n.erro + " " + t.semRespostaSuf : "") + ".";
+  const partes = [];
+  if (n.ok + n.inexistente + n.erro > 0) {
+    partes.push(plural(n.ok, t.confereUm, t.conferemMuitos));
+    if (n.inexistente) partes.push(n.inexistente + " " + t.naoEncontradoSuf);
+    if (n.erro) partes.push(n.erro + " " + t.semRespostaSuf);
+  }
+  if (n.oa > 0) {
+    partes.push(n.oa + " " + t.oaEncontradoSuf);
+  }
+  return partes.length ? partes.join("; ") + "." : "";
+}
+
+function textoAvisoPdf(sessao) {
+  const t = T();
+  if (sessao.pdfStatus === "file-bloqueado") return t.pdfFileBloqueado;
+  if (sessao.pdfStatus === "sem-texto") return t.pdfSemTexto;
+  if (sessao.pdfStatus === "lido") {
+    return t.pdfLidoResumo.replace("{n}", String((sessao.dois || []).length));
+  }
+  return sessao.aviso || "";
 }
 
 function aplicarSessaoNaTela(sessao) {
@@ -408,10 +595,11 @@ function aplicarSessaoNaTela(sessao) {
     E.consultando = false;
     $("aviso-docs").hidden = true;
     $("aviso-pdf").hidden = true;
+    $("acoes-visao-pdf").hidden = true;
     $("bloco-conferir").hidden = true;
     mostrarProgresso("", false);
     $("estado").textContent = t.estadoInicial;
-    $("conferir").disabled = false;
+    $("varrer").disabled = false;
     return;
   }
 
@@ -436,29 +624,32 @@ function aplicarSessaoNaTela(sessao) {
   }
 
   if (E.pdf) {
-    $("aviso-pdf").hidden = false;
-    $("aviso-pdf-txt").textContent = sessao.aviso || "PDF";
-    $("abrir-visao-pdf").hidden = !E.leitorId;
+    const msgPdf = textoAvisoPdf(sessao);
+    $("aviso-pdf").hidden = !msgPdf && !E.leitorId;
+    $("aviso-pdf-txt").textContent = msgPdf;
+    $("acoes-visao-pdf").hidden = !(E.leitorId && E.dois.length > 0);
   } else {
     $("aviso-pdf").hidden = true;
+    $("acoes-visao-pdf").hidden = true;
   }
+
+  $("varrer").disabled = E.consultando;
 
   if (!E.dois.length) {
     $("estado").textContent = E.docs || E.pdf ? "" : t.nenhumDoi;
     $("bloco-conferir").hidden = true;
-    mostrarProgresso("", false);
+    if (!E.consultando) mostrarProgresso("", false);
     return;
   }
 
   $("estado").textContent = plural(E.dois.length, t.doiDistinto, t.doisDistintos) +
-    (sessao.n ? ", " + plural(sessao.n, t.marcaAtiva, t.marcasAtivas) : "") +
-    (E.resultado.size ? "." : t.nadaConsultado);
+    (sessao.n ? ", " + plural(sessao.n, t.marcaAtiva, t.marcasAtivas) : "") + ".";
   $("bloco-conferir").hidden = false;
-  $("conferir").disabled = E.consultando;
 
   if (E.consultando) {
+    const rotuloFase = sessao.fase === "unpaywall" ? t.buscandoUnpaywallLote : t.buscandoRefs;
     mostrarProgresso(
-      t.buscandoRefs + " (" + (sessao.feitos || 0) +
+      rotuloFase + " (" + (sessao.feitos || 0) +
       " / " + (sessao.total || E.dois.length) + ")\u2026",
       true
     );
@@ -483,49 +674,67 @@ async function sincronizarAbaAtiva() {
   aplicarSessaoNaTela(sessao);
 }
 
-/* ─────────────────────────── ações principais ── */
+/* ─────────────────────────── Fluxo único: Achar + Bases + Unpaywall ── */
 
-async function varrer() {
+async function validarTudoEmUmPasso() {
   const t = T();
+
+  /* Salva automaticamente qualquer e-mail digitado no campo */
+  const digitado = ($("mailto").value || "").trim();
+  if (digitado !== E.email) {
+    const ok = await salvarEmailConfig(false);
+    if (!ok) {
+      alternarConfig(true);
+      return;
+    }
+  }
+
+  /* Se Unpaywall estiver habilitado, garante que existe e-mail válido */
+  if (E.fontes.unpaywall && (!E.email || !emailValido(E.email))) {
+    alternarConfig(true);
+    $("mailto").classList.add("campo-erro");
+    $("mailto").focus();
+    mostrarStatusConfig(t.unpaywallExigeEmail, true);
+    return;
+  }
+
+  if (!temFonteReferenciaAtiva() && !E.fontes.unpaywall) {
+    alternarConfig(true);
+    mostrarStatusConfig(t.nenhumaFonteAviso, true);
+    return;
+  }
+
   $("varrer").disabled = true;
   mostrarProgresso(t.procurandoDois, true);
 
   const aba = await abaAtual();
-  E.aba = aba ? aba.id : null;
+  const abaRef = aba ? aba.id : null;
+  E.aba = abaRef;
   E.urlAba = aba ? (aba.url || "") : "";
-  const r = await enviar({ tipo: "varrer", abaId: E.aba, url: E.urlAba });
-  $("varrer").disabled = false;
-  mostrarProgresso("", false);
 
-  if (!r || r.erro) {
-    $("estado").textContent = (r && r.erro) || "Erro";
-    $("bloco-conferir").hidden = true;
-    return;
-  }
-  aplicarSessaoNaTela(r);
-}
+  const r = await enviar({
+    tipo: "validar-completo",
+    abaId: abaRef,
+    url: E.urlAba,
+    op: {
+      mailto: E.email || undefined,
+      fontes: E.fontes,
+    },
+  });
 
-async function abrirPdfLocal(arquivo) {
-  if (!arquivo) return;
-  const t = T();
-  mostrarProgresso(t.extraindoPdf + arquivo.name + "\u2026", true);
-  try {
-    const buf = await arquivo.arrayBuffer();
-    const extraido = await I.PDF.extrairTextoPdf(buf);
-    await enviar({
-      tipo: "registrar-pdf-local",
-      titulo: arquivo.name,
-      texto: extraido.texto || "",
-      abaId: E.aba,
-    });
-    mostrarProgresso("", false);
-  } catch (e) {
-    mostrarProgresso("", false);
-    $("estado").textContent = (e && e.message) ? e.message : String(e);
+  if (E.aba === abaRef) {
+    $("varrer").disabled = false;
+    if (!r || r.erro) {
+      mostrarProgresso("", false);
+      $("estado").textContent = (r && r.erro) || "Erro";
+      $("bloco-conferir").hidden = true;
+      return;
+    }
+    aplicarSessaoNaTela(r);
   }
 }
 
-async function lerDocs() {
+async function lerDocsCompleto() {
   const t = T();
   const aba = await abaAtual();
   let concedida = true;
@@ -543,59 +752,36 @@ async function lerDocs() {
     $("estado").textContent = t.semPermissaoDocs;
     return;
   }
+
   $("ler-docs").disabled = true;
   mostrarProgresso(t.lendoDocs, true);
+  const abaRef = aba ? aba.id : null;
   const r = await enviar({
     tipo: "docs",
-    abaId: aba ? aba.id : null,
+    abaId: abaRef,
     url: aba ? aba.url : "",
+    op: {
+      mailto: E.email || undefined,
+      fontes: E.fontes,
+    },
   });
   $("ler-docs").disabled = false;
-  mostrarProgresso("", false);
 
   if (!r || r.erro) {
+    mostrarProgresso("", false);
     $("estado").textContent = (r && r.erro) || "Erro";
     return;
   }
   await sincronizarAbaAtiva();
 }
 
-async function conferir() {
-  const t = T();
-  const digitado = ($("mailto").value || "").trim();
-  if (digitado !== E.email) {
-    const ok = await salvarConfiguracoes(false);
-    if (!ok) return;
-  }
-
-  E.consultando = true;
-  $("conferir").disabled = true;
-  mostrarProgresso(t.buscandoRefs + " (0 / " + E.dois.length + ")\u2026", true);
-
-  const abaRef = E.aba;
-  const res = await enviar({
-    tipo: "conferir",
-    dois: E.dois,
-    abaId: abaRef,
-    url: E.urlAba,
-    op: { mailto: E.email || undefined },
-  });
-
-  if (E.aba === abaRef) {
-    E.consultando = false;
-    for (const r of res || []) E.resultado.set(I.DOI.chave(r.pedido || r.doi), r);
-    desenhar();
-    mostrarProgresso(resumirResultados(), false);
-    $("conferir").disabled = false;
-  }
-}
-
 function relatorio() {
   const t = T();
   const EST = estados();
   const localeData = E.idioma === "en" ? "en-US" : (E.idioma === "es" ? "es-ES" : "pt-BR");
+  const ativas = listaNomesFontesAtivas();
   const L = [t.relCabecalho, new Date().toLocaleString(localeData), ""];
-  L.push(t.relAgencias);
+  L.push(t.relAgencias + (ativas.length ? ativas.join(", ") : "\u2014") + ".");
   L.push("");
   for (const doi of E.dois) {
     const ch = I.DOI.chave(doi);
@@ -624,26 +810,36 @@ async function ligar() {
   await carregarConfiguracoes();
   aplicarIdiomaNaTela();
 
+  $("btn-config").addEventListener("click", () => alternarConfig());
+  $("fechar-config").addEventListener("click", () => alternarConfig(false));
+
   $("btn-faq").addEventListener("click", () => alternarFaq());
   $("fechar-faq").addEventListener("click", () => alternarFaq(false));
+
+  $("seletor-tema").addEventListener("change", (ev) => definirModoTemaUsuario(ev.target.value));
   $("seletor-idioma").addEventListener("change", (ev) => definirIdiomaUsuario(ev.target.value));
 
-  $("salvar-config").addEventListener("click", () => salvarConfiguracoes(false));
-  $("mailto").addEventListener("change", () => salvarConfiguracoes(false));
+  $("salvar-config").addEventListener("click", () => salvarEmailConfig(false));
+  $("mailto").addEventListener("change", () => salvarEmailConfig(false));
   $("mailto").addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter") { ev.preventDefault(); salvarConfiguracoes(false); }
+    if (ev.key === "Enter") { ev.preventDefault(); salvarEmailConfig(false); }
   });
 
-  $("varrer").addEventListener("click", varrer);
-  $("conferir").addEventListener("click", conferir);
-  $("ler-docs").addEventListener("click", lerDocs);
+  for (const [id, chave] of [
+    ["chk-crossref", "crossref"],
+    ["chk-datacite", "datacite"],
+    ["chk-medra", "medra"],
+    ["chk-jalc", "jalc"],
+    ["chk-kisti", "kisti"],
+    ["chk-unpaywall", "unpaywall"],
+  ]) {
+    $(id).addEventListener("change", (ev) => aoAlternarFonte(chave, ev.target.checked));
+  }
+
+  $("varrer").addEventListener("click", validarTudoEmUmPasso);
+  $("ler-docs").addEventListener("click", lerDocsCompleto);
   $("abrir-visao-pdf").addEventListener("click", () => {
     if (E.leitorId) enviar({ tipo: "abrir-leitor-pdf", leitorId: E.leitorId });
-  });
-  $("arquivo-pdf-local").addEventListener("change", (ev) => {
-    const arq = ev.target.files && ev.target.files[0];
-    if (arq) abrirPdfLocal(arq);
-    ev.target.value = "";
   });
 
   $("limpar").addEventListener("click", async () => {
@@ -654,9 +850,11 @@ async function ligar() {
     $("bloco-conferir").hidden = true;
     $("aviso-docs").hidden = true;
     $("aviso-pdf").hidden = true;
+    $("acoes-visao-pdf").hidden = true;
     mostrarProgresso("", false);
     $("estado").textContent = T().marcasRetiradas;
   });
+
   $("copiar").addEventListener("click", async () => {
     await navigator.clipboard.writeText(relatorio());
     mostrarProgresso(T().relatorioCopiado, false);
@@ -666,15 +864,30 @@ async function ligar() {
     if (!msg || !msg.tipo) return;
     if (msg.tipo === "progresso-crossref" && msg.abaId === E.aba) {
       const t = T();
+      if (msg.dois && Array.isArray(msg.dois) && !E.dois.length) {
+        E.dois = msg.dois;
+        $("bloco-conferir").hidden = !E.dois.length;
+      }
       if (msg.res) {
         E.resultado.set(I.DOI.chave(msg.res.pedido || msg.res.doi), msg.res);
         desenhar();
       }
-      const sufixo = msg.fase === "conferindo" ? t.consultandoOutrasRa : "";
-      mostrarProgresso(
-        t.buscandoRefs + " (" + msg.feitos + " / " + msg.total + ")" + sufixo + "\u2026",
-        msg.feitos < msg.total
-      );
+      if (msg.unpaywallPar && Array.isArray(msg.unpaywallPar)) {
+        E.unpaywall.set(msg.unpaywallPar[0], msg.unpaywallPar[1]);
+        desenhar();
+      }
+      if (msg.fase === "unpaywall") {
+        mostrarProgresso(
+          t.buscandoUnpaywallLote + " (" + msg.feitos + " / " + msg.total + ")\u2026",
+          msg.feitos < msg.total
+        );
+      } else {
+        const sufixo = msg.fase === "conferindo" ? t.consultandoOutrasRa : "";
+        mostrarProgresso(
+          t.buscandoRefs + " (" + msg.feitos + " / " + msg.total + ")" + sufixo + "\u2026",
+          msg.feitos < msg.total
+        );
+      }
     } else if (msg.tipo === "sessao-atualizada" && msg.abaId === E.aba) {
       aplicarSessaoNaTela(msg.sessao);
     }

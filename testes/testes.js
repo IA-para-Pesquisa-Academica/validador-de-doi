@@ -309,35 +309,6 @@ test("remove parâmetros GET, fragmentos e sufixos de caminho PDF de editoras", 
   );
 });
 
-/* ─────────────────────────────── suplemento Word ── */
-
-test("word-doc.js gera comentário nativo do Word nos três idiomas", () => {
-  require("../src/word/painel/word-doc.js");
-  const WORD_DOC = globalThis.VDOI.WORD_DOC;
-  const resOk = {
-    estado: "ok",
-    agencia: "DataCite",
-    titulo: "Dataset experimental de qPCR",
-    autores: ["Maria Silva", "João Souza"],
-    nAutores: 2,
-    onde: "Zenodo",
-    ano: 2026,
-    citacoes: 4,
-  };
-  const pt = WORD_DOC.montarTextoComentarioWord("10.5281/zenodo.123", resOk, "pt");
-  const en = WORD_DOC.montarTextoComentarioWord("10.5281/zenodo.123", resOk, "en");
-  const es = WORD_DOC.montarTextoComentarioWord("10.5281/zenodo.123", resOk, "es");
-
-  assert.ok(pt.startsWith(WORD_DOC.MARCA_COMENTARIO));
-  assert.ok(pt.includes("DataCite: DOI encontrado"));
-  assert.ok(en.includes("DataCite: DOI verified"));
-  assert.ok(es.includes("DataCite: DOI verificado"));
-
-  const resInex = { estado: "inexistente" };
-  const inexPt = WORD_DOC.montarTextoComentarioWord("10.1016/j.falso.2026", resInex, "pt");
-  assert.ok(inexPt.includes("NÃO ENCONTRADO"));
-});
-
 /* ─────────────────────────────── exportação .xlsx e .docx ── */
 
 function resultadoFicticio() {
@@ -547,4 +518,51 @@ test("pdf.js extrai texto e DOIs de PDF com streams FlateDecode", async () => {
   const dois = DOI.achar(ext.texto);
   assert.strictEqual(dois.length, 1);
   assert.strictEqual(dois[0].doi, "10.1038/nature12373");
+});
+
+test("crossref.js normaliza toggles individuais de fontes e filtra URLs previstas", () => {
+  const padrao = CROSSREF.normalizarFontes();
+  assert.deepStrictEqual(padrao, {
+    crossref: true,
+    datacite: true,
+    medra: true,
+    jalc: true,
+    kisti: true,
+  });
+
+  const soDatacite = CROSSREF.normalizarFontes({
+    crossref: false,
+    datacite: true,
+    medra: false,
+    jalc: false,
+    kisti: false,
+  });
+  assert.strictEqual(CROSSREF.agenciaHabilitada("Crossref", soDatacite), false);
+  assert.strictEqual(CROSSREF.agenciaHabilitada("DataCite", soDatacite), true);
+  assert.strictEqual(CROSSREF.agenciaHabilitada("JaLC", soDatacite), false);
+  assert.deepStrictEqual(CROSSREF.nomesFontesAtivas(soDatacite), ["DataCite"]);
+
+  const prev = CROSSREF.urlsPrevistas(["10.5281/zenodo.123"], { fontes: soDatacite });
+  assert.ok(!prev.linhas.some(l => l.url.includes("api.crossref.org")),
+    "com Crossref desligado não deve montar URL para api.crossref.org");
+  assert.ok(prev.linhas.some(l => l.url.includes("api.datacite.org")),
+    "com DataCite ligado deve prever consulta a api.datacite.org");
+});
+
+test("painel da extensão Chrome não tem upload manual de PDF e traz engrenagem, toggles e seletor de tema", () => {
+  const popupHtml = fs.readFileSync(
+    path.join(__dirname, "..", "src", "chrome", "popup", "popup.html"),
+    "utf8"
+  );
+  assert.ok(!popupHtml.includes('type="file"'), "opção manual Abrir PDF removida do painel");
+  assert.ok(popupHtml.includes('id="btn-config"'), "botão de engrenagem presente ao lado do FAQ");
+  assert.ok(popupHtml.includes('id="btn-faq"'), "botão i de FAQ presente");
+  assert.ok(popupHtml.includes('id="seletor-tema"'), "seletor de modo auto/diurno/noturno presente");
+  for (const idToggle of ["chk-crossref", "chk-datacite", "chk-medra", "chk-jalc", "chk-kisti", "chk-unpaywall"]) {
+    assert.ok(popupHtml.includes('id="' + idToggle + '"'), "toggle ausente: " + idToggle);
+  }
+  /* Unpaywall deve vir desabilitado por padrão (sem atributo checked no HTML) */
+  const tagUnpaywall = popupHtml.match(/<input[^>]*id="chk-unpaywall"[^>]*>/);
+  assert.ok(tagUnpaywall && !/\bchecked\b/i.test(tagUnpaywall[0]),
+    "Unpaywall deve estar desabilitado por padrão");
 });

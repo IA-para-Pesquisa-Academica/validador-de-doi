@@ -1,18 +1,29 @@
-/* popup.css — o painel lateral do Validador de DOI. Paleta igual à da ferramenta web. */
+/* popup.css — o painel lateral do Validador de DOI.
+ * Suporta modo Diurno, Noturno e Automático (do sistema / navegador). */
 
-:root {
+:root,
+:root[data-tema="diurno"] {
+  color-scheme: light;
   --tinta: #0F1823; --forte: #0A0F18; --marinho: #15365C; --cinza: #56606E;
   --linha: #D8DEE6; --fundo: #FFFFFF; --papel: #F6F8FA; --grave: #8C2B21;
   --verde: #1B6B3A; --verde-fundo: rgba(27, 107, 58, .10);
   --btn-tinta: #FFFFFF;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema="diurno"]) {
+    color-scheme: dark;
     --tinta: #E6ECF3; --forte: #F2F5F9; --marinho: #4E86BE; --cinza: #9FB0C6;
     --linha: #22303F; --fundo: #0B111A; --papel: #111A26; --grave: #E58C7E;
     --verde: #6ECF93; --verde-fundo: rgba(110, 207, 147, .14);
     --btn-tinta: #0B111A;
   }
+}
+:root[data-tema="noturno"] {
+  color-scheme: dark;
+  --tinta: #E6ECF3; --forte: #F2F5F9; --marinho: #4E86BE; --cinza: #9FB0C6;
+  --linha: #22303F; --fundo: #0B111A; --papel: #111A26; --grave: #E58C7E;
+  --verde: #6ECF93; --verde-fundo: rgba(110, 207, 147, .14);
+  --btn-tinta: #0B111A;
 }
 
 * { box-sizing: border-box; }
@@ -34,72 +45,234 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: .5rem;
+  gap: .4rem;
+  flex-wrap: wrap;
 }
 .topo-controles {
   display: flex;
   align-items: center;
-  gap: .35rem;
+  gap: .3rem;
   flex: none;
 }
-.seletor-idioma {
+.seletor-topo {
   font: inherit;
   font-size: 11px;
   font-weight: 600;
-  padding: .18rem .35rem;
+  padding: .18rem .32rem;
   border-radius: 5px;
   border: 1px solid var(--linha);
   background: var(--papel);
   color: var(--tinta);
   cursor: pointer;
 }
-.seletor-idioma:hover { border-color: var(--marinho); }
+.seletor-topo:hover { border-color: var(--marinho); }
 
-.btn-info {
-  width: 22px;
-  height: 22px;
+.btn-icone-topo {
+  width: 23px;
+  height: 23px;
   border-radius: 50%;
   border: 1.5px solid var(--marinho);
   background: var(--papel);
   color: var(--marinho);
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 700;
-  font-size: 13px;
-  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
+  position: relative;
 }
-.btn-info:hover,
-.btn-info[aria-expanded="true"] {
+.btn-info {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+}
+.btn-icone-topo:hover,
+.btn-icone-topo[aria-expanded="true"] {
   background: var(--marinho);
   color: var(--btn-tinta);
 }
 
-.painel-faq {
+/* Gavetas do topo: Configurações (engrenagem) e FAQ ("i") */
+.painel-gaveta {
   margin: 0 0 .75rem;
-  padding: .65rem .7rem;
+  padding: .68rem .72rem;
   border: 1px solid var(--marinho);
   border-radius: 7px;
   background: var(--papel);
   font-size: 12px;
 }
-.painel-faq[hidden] { display: none !important; }
-.faq-cab {
+.painel-gaveta[hidden] { display: none !important; }
+
+.gaveta-cab {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: .5rem;
-  margin-bottom: .45rem;
+  margin-bottom: .5rem;
 }
-.faq-cab h2 {
+.gaveta-cab h2 {
   margin: 0;
   font-size: 13px;
   color: var(--forte);
 }
+
+.config-bloco {
+  border-top: 1px solid var(--linha);
+  padding-top: .55rem;
+  margin-top: .55rem;
+}
+.config-bloco:first-of-type {
+  margin-top: .2rem;
+}
+.config-rotulo-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+.config-rotulo,
+.config-subtitulo {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--forte);
+}
+.config-ajuda {
+  margin: .25rem 0 .45rem;
+  font-size: 11.3px;
+  color: var(--cinza);
+  line-height: 1.4;
+}
+
+.badge-email {
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: .1rem .42rem;
+  border-radius: 999px;
+  border: 1px solid var(--linha);
+  background: var(--fundo);
+  color: var(--cinza);
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge-email.ok {
+  border-color: var(--marinho);
+  color: var(--marinho);
+}
+
+.config-linha {
+  display: flex;
+  gap: .35rem;
+  align-items: center;
+}
+.config-linha input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: .36rem .5rem;
+  border: 1px solid var(--linha);
+  border-radius: 5px;
+  background: var(--fundo);
+  color: var(--tinta);
+}
+.config-linha input.campo-erro {
+  border-color: var(--grave);
+}
+.config-status {
+  margin: .35rem 0 0;
+  font-size: 11px;
+  color: var(--marinho);
+}
+.config-status.erro { color: var(--grave); font-weight: 600; }
+
+/* Toggles (switches) de fontes de busca e Unpaywall */
+.lista-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: .32rem;
+}
+.linha-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+  padding: .36rem .48rem;
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  background: var(--fundo);
+  cursor: pointer;
+}
+.linha-toggle:hover {
+  border-color: var(--marinho);
+}
+.linha-toggle-destaque {
+  border-style: dashed;
+}
+.toggle-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.toggle-texto strong {
+  font-size: 12px;
+  color: var(--forte);
+  line-height: 1.25;
+}
+.toggle-texto small {
+  font-size: 10.8px;
+  color: var(--cinza);
+  line-height: 1.3;
+}
+
+.chave-switch {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 19px;
+  flex: none;
+}
+.chave-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+.trilho-switch {
+  position: absolute;
+  inset: 0;
+  background: var(--linha);
+  border-radius: 999px;
+  transition: background-color .16s ease;
+}
+.trilho-switch::before {
+  content: "";
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: var(--fundo);
+  box-shadow: 0 1px 2px rgba(0,0,0,.22);
+  transition: transform .16s ease;
+}
+.chave-switch input:checked + .trilho-switch {
+  background: var(--marinho);
+}
+.chave-switch input:checked + .trilho-switch::before {
+  transform: translateX(15px);
+  background: var(--btn-tinta);
+}
+.chave-switch input:focus-visible + .trilho-switch {
+  outline: 2px solid var(--marinho);
+  outline-offset: 2px;
+}
+
+/* FAQ */
 .faq-lista details {
   border-top: 1px solid var(--linha);
   padding: .4rem 0;
@@ -277,64 +450,6 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
 .item.e-inexistente .sinal { color: var(--grave); }
 .item.e-erro { border-left-color: var(--cinza); }
 .item.e-erro .sinal { color: var(--cinza); }
-
-.config {
-  margin: 0 0 .7rem;
-  padding: .5rem .6rem;
-  border: 1px solid var(--linha);
-  border-radius: 6px;
-  background: var(--papel);
-  font-size: 12px;
-  color: var(--cinza);
-}
-.config summary {
-  cursor: pointer;
-  color: var(--forte);
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .4rem;
-}
-.badge-email {
-  font-size: 10.5px;
-  font-weight: 500;
-  padding: .1rem .4rem;
-  border-radius: 999px;
-  border: 1px solid var(--linha);
-  background: var(--fundo);
-  color: var(--cinza);
-  max-width: 11rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.badge-email.ok {
-  border-color: var(--marinho);
-  color: var(--marinho);
-}
-.config p { margin: .45rem 0; }
-.config-linha {
-  display: flex;
-  gap: .35rem;
-  align-items: center;
-}
-.config input {
-  flex: 1;
-  min-width: 0;
-  font: inherit;
-  padding: .38rem .5rem;
-  border: 1px solid var(--linha);
-  border-radius: 5px;
-  background: var(--fundo);
-  color: var(--tinta);
-}
-.config-status {
-  margin: .35rem 0 0 !important;
-  font-size: 11px;
-  color: var(--marinho);
-}
-.config-status.erro { color: var(--grave); }
 
 footer {
   margin: .9rem 0 0;

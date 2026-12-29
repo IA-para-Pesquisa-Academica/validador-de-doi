@@ -241,96 +241,186 @@ async function consultarCslDoiOrg(doi, agencia, sinal) {
   }
 }
 
-/* Confere UM DOI quando o lote do Crossref não o trouxe:
- *   1º tenta `/works/{doi}` no Crossref;
- *   2º se o Crossref responder 404, consulta `doi.org/doiRA/{doi}` para
- *      verificar se pertence a DataCite, mEDRA, JaLC, KISTI ou outra RA:
- *        - se for DataCite -> busca metadados completos em `api.datacite.org`;
- *        - se for mEDRA, JaLC, KISTI ou outra RA -> busca CSL-JSON via
- *          `doi.org` e, mesmo que a agência regional bloqueie CORS dos
- *          metadados no navegador, confirma o DOI como VÁLIDO naquela RA!
- *        - só declara `inexistente` quando nem o Crossref nem o `doiRA`
- *          conhecem o identificador. */
+/* Normaliza o mapa de fontes habilitadas (todas ligadas por padrão quando
+ * `op.fontes` não é passado, mantendo 100% de compatibilidade com o site,
+ * a extensão e a suíte de testes). */
+function normalizarFontes(fontes) {
+  const f = fontes || {};
+  return {
+    crossref: f.crossref !== false,
+    datacite: f.datacite !== false,
+    medra: f.medra !== false,
+    jalc: f.jalc !== false,
+    kisti: f.kisti !== false,
+  };
+}
+
+function agenciaHabilitada(ra, fontes) {
+  const s = String(ra || "").toLowerCase();
+  if (s.includes("crossref")) return fontes.crossref;
+  if (s.includes("datacite")) return fontes.datacite;
+  if (s.includes("medra")) return fontes.medra;
+  if (s.includes("jalc")) return fontes.jalc;
+  if (s.includes("kisti")) return fontes.kisti;
+  /* Outras RAs oficiais da IDF (ex.: Airiti, ISTIC, OP) seguem habilitadas
+   * desde que ao menos uma fonte de consulta a doi.org esteja ativa. */
+  return fontes.medra || fontes.jalc || fontes.kisti || fontes.datacite || fontes.crossref;
+}
+
+function assinaturaFontes(fontes) {
+  return [
+    fontes.crossref ? "C1" : "C0",
+    fontes.datacite ? "D1" : "D0",
+    fontes.medra ? "M1" : "M0",
+    fontes.jalc ? "J1" : "J0",
+    fontes.kisti ? "K1" : "K0",
+  ].join("");
+}
+
+function nomesFontesAtivas(fontes) {
+  const l = [];
+  if (fontes.crossref) l.push("Crossref");
+  if (fontes.datacite) l.push("DataCite");
+  if (fontes.medra) l.push("mEDRA");
+  if (fontes.jalc) l.push("JaLC");
+  if (fontes.kisti) l.push("KISTI");
+  return l;
+}
+
+/* Confere UM DOI nas fontes habilitadas:
+ *   1º se `fontes.crossref` estiver ativo, tenta `/works/{doi}` no Crossref;
+ *   2º se não estiver no Crossref (ou Crossref estiver desligado) e houver
+ *      outra fonte ativa (DataCite, mEDRA, JaLC, KISTI), consulta
+ *      `doi.org/doiRA/{doi}` (ou DataCite direto se só DataCite estiver ativo):
+ *        - se a RA pertencer a uma fonte habilitada -> busca metadados na API
+ *          do DataCite ou via CSL-JSON (`doi.org`);
+ *        - se a RA existir mas estiver desabilitada pelo usuário nas
+ *          configurações, informa explicitamente no detalhe;
+ *        - só declara `inexistente` nas fontes selecionadas quando nenhuma das
+ *          fontes habilitadas reconhece o identificador. */
 async function conferirUm(doi, op) {
   const o = op || {};
-  const url = urlUm(doi, o);
+  const fontes = normalizarFontes(o.fontes);
+  const ativas = nomesFontesAtivas(fontes);
 
-  let resposta;
-  try {
-    resposta = await buscar(url, o.sinal);
-  } catch (e) {
-    if (o.sinal && o.sinal.aborted) throw e;
-    return { doi, estado: "erro", detalhe: "não foi possível consultar — rede " +
-      "fora do ar, bloqueio de CORS, extensão de privacidade ou tempo " +
-      "esgotado: " + (e && e.message ? e.message : String(e)) };
+  if (!ativas.length) {
+    return {
+      doi,
+      estado: "erro",
+      detalhe: "nenhuma fonte de referência está habilitada nas configurações",
+    };
   }
 
-  if (resposta.status === 404) {
-    /* Não está no Crossref: confere nas demais agências (DataCite, mEDRA, JaLC, KISTI…) */
-    const infoRa = await descobrirAgencia(doi, o.sinal);
-    if (infoRa && infoRa.existe && infoRa.ra) {
-      const ra = infoRa.ra;
-      if (/datacite/i.test(ra)) {
-        const dc = await consultarDataCite(doi, o.sinal);
-        if (dc) return dc;
-      }
-      if (!/crossref/i.test(ra)) {
-        const csl = await consultarCslDoiOrg(doi, ra, o.sinal);
-        if (csl) return csl;
-        /* A agência (ex.: JaLC / KISTI / mEDRA) confirmou a existência do DOI
-         * no sistema Handle/IDF, mas não entregou CSL-JSON via CORS: ainda
-         * assim o DOI EXISTE e não pode ser marcado como falso! */
-        return {
-          estado: "ok",
-          pedido: doi,
-          doi,
-          agencia: ra,
-          titulo: "(DOI válido registrado na agência " + ra + ")",
-          autores: [],
-          nAutores: 0,
-          onde: "Agência de registro: " + ra,
-          editora: "",
-          ano: null,
-          tipo: "",
-          volume: "",
-          numero: "",
-          paginas: "",
-          issn: "",
-          isbn: "",
-          citacoes: null,
-        };
-      }
+  let erroRedeCrossref = null;
+
+  if (fontes.crossref) {
+    const url = urlUm(doi, o);
+    let resposta = null;
+    try {
+      resposta = await buscar(url, o.sinal);
+    } catch (e) {
+      if (o.sinal && o.sinal.aborted) throw e;
+      erroRedeCrossref = "não foi possível consultar — rede fora do ar, bloqueio de CORS, extensão de privacidade ou tempo esgotado: " +
+        (e && e.message ? e.message : String(e));
     }
 
+    if (resposta) {
+      if (resposta.status === 429) {
+        return { doi, estado: "erro",
+          detalhe: "o Crossref pediu para desacelerar (429). Espere alguns minutos e confira de novo." };
+      }
+      if (resposta.ok) {
+        let corpo;
+        try {
+          corpo = await resposta.json();
+        } catch (e) {
+          return { doi, estado: "erro", detalhe: "resposta ilegível do Crossref" };
+        }
+        const m = corpo && corpo.message;
+        if (!m || !m.DOI) {
+          return { doi, estado: "erro", detalhe: "resposta sem registro" };
+        }
+        return Object.assign({ estado: "ok", pedido: doi }, dados(m, "Crossref"));
+      }
+      if (resposta.status !== 404) {
+        erroRedeCrossref = "o Crossref respondeu " + resposta.status;
+      }
+    }
+  }
+
+  const temOutrasFontes = fontes.datacite || fontes.medra || fontes.jalc || fontes.kisti;
+  if (!temOutrasFontes) {
+    if (erroRedeCrossref) {
+      return { doi, estado: "erro", detalhe: erroRedeCrossref };
+    }
     return {
       doi,
       estado: "inexistente",
-      detalhe: infoRa && infoRa.existe === false
-        ? "nenhuma agência DOI (Crossref, DataCite, mEDRA, JaLC, KISTI) reconhece este identificador"
-        : "o Crossref respondeu que não conhece este DOI",
+      detalhe: "o Crossref respondeu que não conhece este DOI",
     };
   }
-  if (resposta.status === 429) {
-    return { doi, estado: "erro",
-      detalhe: "o Crossref pediu para desacelerar (429). Espere alguns " +
-               "minutos e confira de novo." };
-  }
-  if (!resposta.ok) {
-    return { doi, estado: "erro",
-      detalhe: "o Crossref respondeu " + resposta.status };
+
+  /* Consulta as demais fontes habilitadas (DataCite, mEDRA, JaLC, KISTI…) */
+  const infoRa = await descobrirAgencia(doi, o.sinal);
+  if (infoRa && infoRa.existe && infoRa.ra) {
+    const ra = infoRa.ra;
+    if (!agenciaHabilitada(ra, fontes)) {
+      return {
+        doi,
+        estado: "inexistente",
+        detalhe: "registrado na agência " + ra + " (fonte desabilitada nas configurações; fontes ativas: " + ativas.join(", ") + ")",
+      };
+    }
+    if (/datacite/i.test(ra) && fontes.datacite) {
+      const dc = await consultarDataCite(doi, o.sinal);
+      if (dc) return dc;
+    }
+    if (/crossref/i.test(ra) && fontes.crossref) {
+      const cslCr = await consultarCslDoiOrg(doi, "Crossref", o.sinal);
+      if (cslCr) return cslCr;
+    }
+    if (!/crossref/i.test(ra)) {
+      const csl = await consultarCslDoiOrg(doi, ra, o.sinal);
+      if (csl) return csl;
+      return {
+        estado: "ok",
+        pedido: doi,
+        doi,
+        agencia: ra,
+        titulo: "(DOI válido registrado na agência " + ra + ")",
+        autores: [],
+        nAutores: 0,
+        onde: "Agência de registro: " + ra,
+        editora: "",
+        ano: null,
+        tipo: "",
+        volume: "",
+        numero: "",
+        paginas: "",
+        issn: "",
+        isbn: "",
+        citacoes: null,
+      };
+    }
   }
 
-  let corpo;
-  try {
-    corpo = await resposta.json();
-  } catch (e) {
-    return { doi, estado: "erro", detalhe: "resposta ilegível do Crossref" };
+  /* Se doiRA falhou na rede mas DataCite está habilitado, tenta DataCite diretamente */
+  if (!infoRa && fontes.datacite) {
+    const dcDireto = await consultarDataCite(doi, o.sinal);
+    if (dcDireto) return dcDireto;
   }
-  const m = corpo && corpo.message;
-  if (!m || !m.DOI) {
-    return { doi, estado: "erro", detalhe: "resposta sem registro" };
+
+  if (erroRedeCrossref && !infoRa) {
+    return { doi, estado: "erro", detalhe: erroRedeCrossref };
   }
-  return Object.assign({ estado: "ok", pedido: doi }, dados(m, "Crossref"));
+
+  return {
+    doi,
+    estado: "inexistente",
+    detalhe: infoRa && infoRa.existe === false
+      ? "nenhuma agência DOI (" + ativas.join(", ") + ") reconhece este identificador"
+      : "não encontrado nas fontes habilitadas (" + ativas.join(", ") + ")",
+  };
 }
 
 function urlLote(chaves, op) {
@@ -357,11 +447,31 @@ async function lote(chaves, op) {
 
 async function conferir(dois, op) {
   const o = op || {};
+  const fontes = normalizarFontes(o.fontes);
+  const ativas = nomesFontesAtivas(fontes);
+  const sig = assinaturaFontes(fontes);
+
   const unicos = [];
   const vistos = new Set();
   for (const d of dois) {
     const c = String(d).toLowerCase();
-    if (!vistos.has(c)) { vistos.add(c); unicos.push({ doi: d, chave: c }); }
+    if (!vistos.has(c)) {
+      vistos.add(c);
+      unicos.push({ doi: d, chave: c, chaveCache: sig + ":" + c });
+    }
+  }
+
+  if (!ativas.length) {
+    return unicos.map(u => {
+      const r = {
+        doi: u.doi,
+        pedido: u.doi,
+        estado: "erro",
+        detalhe: "nenhuma fonte de referência está habilitada nas configurações",
+      };
+      if (o.aoResultado) o.aoResultado(r, 1, unicos.length);
+      return r;
+    });
   }
 
   const porChave = new Map();
@@ -369,7 +479,7 @@ async function conferir(dois, op) {
 
   const aPerguntar = [];
   for (const u of unicos) {
-    if (cache.has(u.chave)) porChave.set(u.chave, cache.get(u.chave));
+    if (cache.has(u.chaveCache)) porChave.set(u.chave, cache.get(u.chaveCache));
     else aPerguntar.push(u);
   }
 
@@ -382,31 +492,35 @@ async function conferir(dois, op) {
     if (porChave.has(u.chave)) avisar(porChave.get(u.chave));
   }
 
-  for (let i = 0; i < aPerguntar.length; i += POR_LOTE) {
-    if (o.sinal && o.sinal.aborted) break;
-    const pedaco = aPerguntar.slice(i, i + POR_LOTE);
-    if (o.aoProgredir) o.aoProgredir("lote", i, aPerguntar.length);
-
-    let achados = null;
-    try {
-      achados = await lote(pedaco.map(u => u.chave), o);
-    } catch (e) {
+  if (fontes.crossref) {
+    for (let i = 0; i < aPerguntar.length; i += POR_LOTE) {
       if (o.sinal && o.sinal.aborted) break;
-      achados = new Map();
-    }
+      const pedaco = aPerguntar.slice(i, i + POR_LOTE);
+      if (o.aoProgredir) o.aoProgredir("lote", i, aPerguntar.length);
 
-    for (const u of pedaco) {
-      const d = achados.get(u.chave);
-      if (d) {
-        const res = Object.assign({ estado: "ok", pedido: u.doi }, d);
-        cache.set(u.chave, res);
-        porChave.set(u.chave, res);
-        avisar(res);
-      } else {
-        faltam.push(u);
+      let achados = null;
+      try {
+        achados = await lote(pedaco.map(u => u.chave), o);
+      } catch (e) {
+        if (o.sinal && o.sinal.aborted) break;
+        achados = new Map();
       }
+
+      for (const u of pedaco) {
+        const d = achados.get(u.chave);
+        if (d) {
+          const res = Object.assign({ estado: "ok", pedido: u.doi }, d);
+          cache.set(u.chaveCache, res);
+          porChave.set(u.chave, res);
+          avisar(res);
+        } else {
+          faltam.push(u);
+        }
+      }
+      if (i + POR_LOTE < aPerguntar.length) await new Promise(r => setTimeout(r, 200));
     }
-    if (i + POR_LOTE < aPerguntar.length) await new Promise(r => setTimeout(r, 200));
+  } else {
+    for (const u of aPerguntar) faltam.push(u);
   }
 
   for (let i = 0; i < faltam.length; i++) {
@@ -420,7 +534,7 @@ async function conferir(dois, op) {
       if (o.sinal && o.sinal.aborted) break;
       res = { doi: u.doi, estado: "erro", detalhe: String((e && e.message) || e) };
     }
-    if (res.estado !== "erro") cache.set(u.chave, res);
+    if (res.estado !== "erro") cache.set(u.chaveCache, res);
     porChave.set(u.chave, res);
     avisar(res);
     if (i + 1 < faltam.length) await new Promise(r => setTimeout(r, 150));
@@ -433,27 +547,36 @@ async function conferir(dois, op) {
 
 function urlsPrevistas(dois, op) {
   const o = op || {};
+  const fontes = normalizarFontes(o.fontes);
+  const sig = assinaturaFontes(fontes);
   const unicos = [];
   const vistos = new Set();
   for (const d of dois) {
     const c = String(d).toLowerCase();
-    if (!vistos.has(c) && !cache.has(c)) { vistos.add(c); unicos.push(c); }
+    if (!vistos.has(c) && !cache.has(sig + ":" + c)) { vistos.add(c); unicos.push(c); }
   }
   const linhas = [];
-  for (let i = 0; i < unicos.length; i += POR_LOTE) {
-    linhas.push({ certa: true, url: urlLote(unicos.slice(i, i + POR_LOTE), o) });
+  if (fontes.crossref) {
+    for (let i = 0; i < unicos.length; i += POR_LOTE) {
+      linhas.push({ certa: true, url: urlLote(unicos.slice(i, i + POR_LOTE), o) });
+    }
   }
   if (unicos.length) {
-    linhas.push({ certa: false, url: urlUm(unicos[0], o) });
-    linhas.push({ certa: false, url: urlRa(unicos[0]) });
-    linhas.push({ certa: false, url: urlDataCite(unicos[0]) });
+    if (fontes.crossref) linhas.push({ certa: false, url: urlUm(unicos[0], o) });
+    if (fontes.datacite || fontes.medra || fontes.jalc || fontes.kisti) {
+      linhas.push({ certa: false, url: urlRa(unicos[0]) });
+    }
+    if (fontes.datacite) linhas.push({ certa: false, url: urlDataCite(unicos[0]) });
   }
   return { linhas, nUnicos: unicos.length,
            nCache: dois.length - unicos.length };
 }
 
 function limparCache() { cache.clear(); }
-function noCache(chave) { return cache.has(String(chave).toLowerCase()); }
+function noCache(chave, op) {
+  const sig = assinaturaFontes(normalizarFontes(op && op.fontes));
+  return cache.has(sig + ":" + String(chave).toLowerCase());
+}
 
 raiz.CROSSREF = {
   conferir,
@@ -461,6 +584,9 @@ raiz.CROSSREF = {
   dados,
   dadosDataCite,
   descobrirAgencia,
+  normalizarFontes,
+  agenciaHabilitada,
+  nomesFontesAtivas,
   urlsPrevistas,
   urlUm,
   urlLote,

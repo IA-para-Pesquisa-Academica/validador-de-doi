@@ -1,14 +1,22 @@
-/* leitor-pdf.css — visualização do texto extraído de PDFs com OCR / camada textual. */
+/* leitor-pdf.css — visualização do texto extraído de PDFs abertos em aba. */
 
-:root {
+:root,
+:root[data-tema="diurno"] {
+  color-scheme: light;
   --tinta: #0F1823; --forte: #0A0F18; --marinho: #15365C; --cinza: #56606E;
   --linha: #D8DEE6; --fundo: #F6F8FA; --folha: #FFFFFF;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema="diurno"]) {
+    color-scheme: dark;
     --tinta: #E6ECF3; --forte: #F2F5F9; --marinho: #4E86BE; --cinza: #9FB0C6;
     --linha: #22303F; --fundo: #060A11; --folha: #0F1722;
   }
+}
+:root[data-tema="noturno"] {
+  color-scheme: dark;
+  --tinta: #E6ECF3; --forte: #F2F5F9; --marinho: #4E86BE; --cinza: #9FB0C6;
+  --linha: #22303F; --fundo: #060A11; --folha: #0F1722;
 }
 
 * { box-sizing: border-box; }
@@ -42,21 +50,6 @@ body {
   margin: .2rem 0 0;
   font-size: 12.5px;
   color: var(--cinza);
-}
-
-.btn-arquivo {
-  display: inline-block;
-  padding: .45rem .85rem;
-  border-radius: 6px;
-  border: 1px solid var(--marinho);
-  background: var(--marinho);
-  color: #FFFFFF;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-@media (prefers-color-scheme: dark) {
-  .btn-arquivo { color: #0B111A; }
 }
 
 .folha-leitor {

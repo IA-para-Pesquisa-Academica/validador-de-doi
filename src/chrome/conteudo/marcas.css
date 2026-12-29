@@ -220,20 +220,31 @@ input.vd-campo-com-doi {
   color: #56606E !important;
 }
 
-/* A dica tem cor fixa, clara, mesmo em site escuro: ela é da extensão, e
- * acompanhar o tema da página exigiria adivinhar o tema da página. O que
- * se acompanha é a preferência do sistema, que é informação de verdade. */
+/* A dica acompanha a preferência de tema escolhida na extensão (diurno,
+ * noturno ou automático do sistema/navegador). */
 @media (prefers-color-scheme: dark) {
-  #validador-doi-dica {
+  #validador-doi-dica:not([data-vd-tema="diurno"]) {
     border-color: #22303F !important;
     background: #111A26 !important;
     color: #E6ECF3 !important;
   }
-  #validador-doi-dica h4 { color: #F2F5F9 !important; }
-  #validador-doi-dica p { color: #E6ECF3 !important; }
-  #validador-doi-dica .vd-doi,
-  #validador-doi-dica .vd-meta,
-  #validador-doi-dica .vd-confira { color: #9FB0C6 !important; }
-  #validador-doi-dica .vd-confira { border-top-color: #22303F !important; }
-  #validador-doi-dica .vd-grave { color: #E58C7E !important; }
+  #validador-doi-dica:not([data-vd-tema="diurno"]) h4 { color: #F2F5F9 !important; }
+  #validador-doi-dica:not([data-vd-tema="diurno"]) p { color: #E6ECF3 !important; }
+  #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-doi,
+  #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-meta,
+  #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-confira { color: #9FB0C6 !important; }
+  #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-confira { border-top-color: #22303F !important; }
+  #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-grave { color: #E58C7E !important; }
 }
+#validador-doi-dica[data-vd-tema="noturno"] {
+  border-color: #22303F !important;
+  background: #111A26 !important;
+  color: #E6ECF3 !important;
+}
+#validador-doi-dica[data-vd-tema="noturno"] h4 { color: #F2F5F9 !important; }
+#validador-doi-dica[data-vd-tema="noturno"] p { color: #E6ECF3 !important; }
+#validador-doi-dica[data-vd-tema="noturno"] .vd-doi,
+#validador-doi-dica[data-vd-tema="noturno"] .vd-meta,
+#validador-doi-dica[data-vd-tema="noturno"] .vd-confira { color: #9FB0C6 !important; }
+#validador-doi-dica[data-vd-tema="noturno"] .vd-confira { border-top-color: #22303F !important; }
+#validador-doi-dica[data-vd-tema="noturno"] .vd-grave { color: #E58C7E !important; }
