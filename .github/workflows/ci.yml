@@ -1,0 +1,66 @@
+name: CI / Release (Chrome & Word)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publicar_cws:
+        description: "Publicar na Chrome Web Store (requer secrets CWS_*)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Rodar suíte de testes e gerar pacotes .zip
+        run: make zip
+
+      - name: Anexar pacotes .zip aos Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: validador-doi-packages
+          path: |
+            dist/extensao-chrome-doi.zip
+            dist/extensao-word-doi.zip
+            dist/validador-doi-word-manifest.xml
+
+      - name: Criar GitHub Release em tags v*
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/extensao-chrome-doi.zip
+            dist/extensao-word-doi.zip
+            dist/validador-doi-word-manifest.xml
+
+      - name: Publicar automaticamente na Chrome Web Store (API v2)
+        if: >-
+          (startsWith(github.ref, 'refs/tags/v') || inputs.publicar_cws == true) &&
+          env.CWS_CLIENT_ID != '' && env.CWS_EXTENSION_ID != ''
+        env:
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+        run: |
+          TOKEN=$(curl -sS -X POST https://oauth2.googleapis.com/token             -d "client_id=${CWS_CLIENT_ID}"             -d "client_secret=${CWS_CLIENT_SECRET}"             -d "refresh_token=${CWS_REFRESH_TOKEN}"             -d "grant_type=refresh_token" | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+
+          ITEM="publishers/${CWS_PUBLISHER_ID}/items/${CWS_EXTENSION_ID}"
+
+          curl -sS -f -X POST             -H "Authorization: Bearer ${TOKEN}"             -H "Content-Type: application/zip"             --data-binary @dist/extensao-chrome-doi.zip             "https://chromewebstore.googleapis.com/upload/v2/${ITEM}:upload"
+
+          curl -sS -f -X POST             -H "Authorization: Bearer ${TOKEN}"             "https://chromewebstore.googleapis.com/v2/${ITEM}:publish"

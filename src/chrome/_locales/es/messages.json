@@ -1,0 +1,14 @@
+{
+  "appName": {
+    "message": "Validador de DOI"
+  },
+  "appDesc": {
+    "message": "Encuentra los DOI de cualquier página, editor o PDF y verifica cada uno en Crossref, DataCite, mEDRA, JaLC y KISTI con información sobre el propio DOI."
+  },
+  "actionTitle": {
+    "message": "Validar los DOI de esta página"
+  },
+  "menuValidar": {
+    "message": "Validar los DOI de esta página"
+  }
+}

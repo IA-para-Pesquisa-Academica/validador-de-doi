@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leitor de DOIs em PDF / Documento — Validador de DOI</title>
+<link rel="stylesheet" href="../conteudo/marcas.css">
+<link rel="stylesheet" href="leitor-pdf.css">
+</head>
+<body>
+
+<header class="topo-leitor">
+  <div>
+    <h1 id="titulo-doc">Leitor de texto com marcas e tooltips de DOI</h1>
+    <p class="sub-leitor" id="resumo-doc">Passe o cursor sobre qualquer DOI marcado para ver os metadados da obra (Crossref, DataCite, mEDRA, JaLC, KISTI). Use o painel lateral ao lado para conferir ou buscar no Unpaywall.</p>
+  </div>
+  <div class="acoes-leitor">
+    <label class="btn-arquivo">
+      Abrir outro PDF (.pdf)
+      <input type="file" id="abrir-pdf" accept=".pdf,application/pdf" hidden>
+    </label>
+  </div>
+</header>
+
+<main class="folha-leitor">
+  <div id="corpo-texto" class="corpo-texto">Carregando texto extraído…</div>
+</main>
+
+<script src="../nucleo/doi.js"></script>
+<script src="../conteudo/dica.js"></script>
+<script src="../conteudo/marcar.js"></script>
+<script src="../pdf.js"></script>
+<script src="leitor-pdf.js"></script>
+</body>
+</html>

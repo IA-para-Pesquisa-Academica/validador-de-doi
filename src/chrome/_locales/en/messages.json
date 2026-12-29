@@ -1,0 +1,14 @@
+{
+  "appName": {
+    "message": "DOI Validator"
+  },
+  "appDesc": {
+    "message": "Finds DOIs on any web page, online editor or PDF and checks each one against Crossref, DataCite, mEDRA, JaLC and KISTI with inline tooltips."
+  },
+  "actionTitle": {
+    "message": "Validate DOIs on this page"
+  },
+  "menuValidar": {
+    "message": "Validate DOIs on this page"
+  }
+}

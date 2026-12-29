@@ -1,0 +1,25 @@
+Licença do conteúdo e dos textos — CC BY 4.0
+=============================================
+
+Copyright (c) 2026 Frederico Schmitt Kremer
+
+Este repositório utiliza licenciamento duplo para separar código-fonte de
+conteúdo textual:
+
+1. Código-fonte (MIT)
+   Todos os scripts JavaScript, folhas de estilo CSS, marcação HTML, manifestos
+   e scripts de automação deste repositório são licenciados sob a Licença MIT
+   (texto integral em `LICENSE`).
+
+2. Textos, FAQ, interface e documentação (CC BY 4.0)
+   Os textos explicativos da interface, respostas do FAQ nos três idiomas
+   (português, inglês e espanhol) e arquivos de documentação (`README.md` e
+   `PRIVACY.md`) são licenciados sob Creative Commons Atribuição 4.0
+   Internacional (CC BY 4.0):
+     https://creativecommons.org/licenses/by/4.0/deed.pt-br
+
+Atribuição sugerida
+-------------------
+Validador de DOI — Projeto IA para Pesquisa Acadêmica (Frederico Schmitt Kremer),
+licenciado sob MIT (código) e CC BY 4.0 (textos):
+https://github.com/IA-para-Pesquisa-Academica/Validador-de-DOI

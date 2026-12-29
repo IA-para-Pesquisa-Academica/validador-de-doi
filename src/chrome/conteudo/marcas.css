@@ -1,0 +1,239 @@
+/* marcas.css — o que a extensão desenha dentro de página alheia.
+ *
+ * TODO seletor começa por .vd- ou por #validador-doi-, e todo valor é
+ * declarado por extenso com !important. Os dois juntos são a regra: a
+ * extensão entra numa página que ela não escreveu, com CSS que ela não
+ * controla, e qualquer propriedade herdada do site — um line-height
+ * apertado, um font-size em %, um color herdado — deformaria a marca. Sem
+ * !important, basta o site ter `a { text-decoration: underline }` para a
+ * marca mudar de cara.
+ *
+ * Nada aqui mexe em seletor da página. Nenhuma regra alcança elemento que
+ * a extensão não criou.
+ *
+ * As cores são as mesmas da ferramenta web, inclusive o vermelho de "não
+ * existe", e cada estado aparece de três formas ao mesmo tempo: cor,
+ * espessura do sublinhado e um símbolo em texto. Quem não distingue
+ * vermelho de azul lê o símbolo; quem imprime vê o traço.
+ */
+
+a.vd-marca {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: .92em !important;
+  text-decoration: none !important;
+  border-bottom: 2px solid #56606E !important;
+  border-radius: 2px !important;
+  padding: 0 .12em !important;
+  color: inherit !important;
+  background: transparent !important;
+  cursor: help !important;
+  box-shadow: none !important;
+}
+
+a.vd-marca::after {
+  content: attr(data-sinal) !important;
+  font-weight: 700 !important;
+  font-size: .85em !important;
+  margin-left: .2em !important;
+  vertical-align: .15em !important;
+}
+
+a.vd-marca.vd-e-pendente { border-bottom-style: dotted !important; }
+a.vd-marca.vd-e-pendente::after { color: #56606E !important; }
+
+a.vd-marca.vd-e-ok {
+  background: rgba(21, 54, 92, .10) !important;
+  border-bottom-color: #15365C !important;
+}
+a.vd-marca.vd-e-ok::after { color: #15365C !important; }
+
+a.vd-marca.vd-e-inexistente {
+  background: rgba(140, 43, 33, .12) !important;
+  border-bottom: 3px solid #8C2B21 !important;
+  font-weight: 600 !important;
+}
+a.vd-marca.vd-e-inexistente::after { color: #8C2B21 !important; }
+
+a.vd-marca.vd-e-erro { border-bottom-style: dashed !important; }
+a.vd-marca.vd-e-erro::after { color: #56606E !important; }
+
+a.vd-marca:hover,
+a.vd-marca:focus-visible {
+  outline: 2px solid #15365C !important;
+  outline-offset: 1px !important;
+}
+
+/* Links <a href> já existentes na página (ex.: links "Crossref" ou DOIs em
+ * cabeçalhos de artigos na OUP, SciELO, Nature, PubMed): preservam a fonte e
+ * o layout do site, ganhando sublinhado de estado, selo discreto e tooltip. */
+a.vd-link {
+  text-decoration: none !important;
+  border-bottom: 2px solid #56606E !important;
+  border-radius: 2px !important;
+  padding: 0 .1em !important;
+  cursor: help !important;
+}
+a.vd-link::after {
+  content: attr(data-vd-sinal) !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-weight: 700 !important;
+  font-size: .82em !important;
+  margin-left: .2em !important;
+  vertical-align: .12em !important;
+}
+a.vd-link.vd-e-pendente { border-bottom-style: dotted !important; }
+a.vd-link.vd-e-pendente::after { color: #56606E !important; }
+
+a.vd-link.vd-e-ok {
+  background: rgba(21, 54, 92, .10) !important;
+  border-bottom-color: #15365C !important;
+}
+a.vd-link.vd-e-ok::after { color: #15365C !important; }
+
+a.vd-link.vd-e-inexistente {
+  background: rgba(140, 43, 33, .12) !important;
+  border-bottom: 3px solid #8C2B21 !important;
+}
+a.vd-link.vd-e-inexistente::after { color: #8C2B21 !important; }
+
+a.vd-link.vd-e-erro { border-bottom-style: dashed !important; }
+a.vd-link.vd-e-erro::after { color: #56606E !important; }
+
+a.vd-link:hover,
+a.vd-link:focus-visible {
+  outline: 2px solid #15365C !important;
+  outline-offset: 1px !important;
+}
+
+/* Camada flutuante para Google Docs (<canvas>), Word Online e contenteditable */
+#validador-doi-camada-overlay {
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  z-index: 2147482900 !important;
+}
+
+a.vd-overlay {
+  position: absolute !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  pointer-events: auto !important;
+  text-decoration: none !important;
+  border-bottom: 2px solid #56606E !important;
+  border-radius: 2px !important;
+  background: transparent !important;
+  cursor: help !important;
+}
+a.vd-overlay::after {
+  content: attr(data-vd-sinal) !important;
+  position: absolute !important;
+  right: -0.95em !important;
+  top: -0.25em !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  pointer-events: none !important;
+}
+a.vd-overlay.vd-e-pendente { border-bottom-style: dotted !important; }
+a.vd-overlay.vd-e-pendente::after { color: #56606E !important; }
+
+a.vd-overlay.vd-e-ok {
+  background: rgba(21, 54, 92, .10) !important;
+  border-bottom-color: #15365C !important;
+}
+a.vd-overlay.vd-e-ok::after { color: #15365C !important; }
+
+a.vd-overlay.vd-e-inexistente {
+  background: rgba(140, 43, 33, .14) !important;
+  border-bottom: 3px solid #8C2B21 !important;
+}
+a.vd-overlay.vd-e-inexistente::after { color: #8C2B21 !important; }
+
+a.vd-overlay.vd-e-erro { border-bottom-style: dashed !important; }
+a.vd-overlay.vd-e-erro::after { color: #56606E !important; }
+
+/* Indicador discreto em campos textarea/input que contêm DOIs com tooltip */
+textarea.vd-campo-com-doi,
+input.vd-campo-com-doi {
+  box-shadow: inset 3px 0 0 #15365C !important;
+}
+
+/* ─────────────────────────────────────────── a dica ── */
+
+#validador-doi-dica {
+  position: absolute !important;
+  z-index: 2147483000 !important;   /* abaixo do topo absoluto, acima do site */
+  max-width: 24rem !important;
+  box-sizing: border-box !important;
+  padding: .7rem .8rem !important;
+  border: 1px solid #D8DEE6 !important;
+  border-left: 3px solid #15365C !important;
+  border-radius: 6px !important;
+  background: #FFFFFF !important;
+  color: #0F1823 !important;
+  box-shadow: 0 6px 24px rgba(6, 10, 17, .22) !important;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  text-align: left !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+}
+#validador-doi-dica[hidden] { display: none !important; }
+#validador-doi-dica.vd-e-inexistente { border-left-color: #8C2B21 !important; }
+#validador-doi-dica.vd-e-erro,
+#validador-doi-dica.vd-e-pendente { border-left-color: #56606E !important; }
+
+#validador-doi-dica h4 {
+  margin: 0 0 .35rem !important;
+  padding: 0 !important;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  line-height: 1.35 !important;
+  color: #0A0F18 !important;
+  border: none !important;
+}
+#validador-doi-dica p {
+  margin: 0 0 .35rem !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  color: #0F1823 !important;
+}
+#validador-doi-dica p:last-child { margin-bottom: 0 !important; }
+#validador-doi-dica .vd-doi {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 11px !important;
+  color: #56606E !important;
+  word-break: break-all !important;
+}
+#validador-doi-dica .vd-meta { color: #56606E !important; font-size: 12px !important; }
+#validador-doi-dica .vd-grave { color: #8C2B21 !important; font-weight: 600 !important; }
+#validador-doi-dica .vd-confira {
+  margin-top: .45rem !important;
+  padding-top: .4rem !important;
+  border-top: 1px solid #D8DEE6 !important;
+  font-size: 12px !important;
+  color: #56606E !important;
+}
+
+/* A dica tem cor fixa, clara, mesmo em site escuro: ela é da extensão, e
+ * acompanhar o tema da página exigiria adivinhar o tema da página. O que
+ * se acompanha é a preferência do sistema, que é informação de verdade. */
+@media (prefers-color-scheme: dark) {
+  #validador-doi-dica {
+    border-color: #22303F !important;
+    background: #111A26 !important;
+    color: #E6ECF3 !important;
+  }
+  #validador-doi-dica h4 { color: #F2F5F9 !important; }
+  #validador-doi-dica p { color: #E6ECF3 !important; }
+  #validador-doi-dica .vd-doi,
+  #validador-doi-dica .vd-meta,
+  #validador-doi-dica .vd-confira { color: #9FB0C6 !important; }
+  #validador-doi-dica .vd-confira { border-top-color: #22303F !important; }
+  #validador-doi-dica .vd-grave { color: #E58C7E !important; }
+}

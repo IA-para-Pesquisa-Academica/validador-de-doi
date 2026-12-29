@@ -1,0 +1,76 @@
+/* leitor-pdf.css — visualização do texto extraído de PDFs com OCR / camada textual. */
+
+:root {
+  --tinta: #0F1823; --forte: #0A0F18; --marinho: #15365C; --cinza: #56606E;
+  --linha: #D8DEE6; --fundo: #F6F8FA; --folha: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tinta: #E6ECF3; --forte: #F2F5F9; --marinho: #4E86BE; --cinza: #9FB0C6;
+    --linha: #22303F; --fundo: #060A11; --folha: #0F1722;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 15px/1.7 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fundo);
+  color: var(--tinta);
+}
+
+.topo-leitor {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: .9rem 1.5rem;
+  background: var(--folha);
+  border-bottom: 1px solid var(--linha);
+}
+.topo-leitor h1 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--forte);
+}
+.sub-leitor {
+  margin: .2rem 0 0;
+  font-size: 12.5px;
+  color: var(--cinza);
+}
+
+.btn-arquivo {
+  display: inline-block;
+  padding: .45rem .85rem;
+  border-radius: 6px;
+  border: 1px solid var(--marinho);
+  background: var(--marinho);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (prefers-color-scheme: dark) {
+  .btn-arquivo { color: #0B111A; }
+}
+
+.folha-leitor {
+  max-width: 54rem;
+  margin: 1.5rem auto 3rem;
+  padding: 1.6rem 2rem;
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+}
+
+.corpo-texto {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-size: 14.5px;
+  line-height: 1.75;
+}
