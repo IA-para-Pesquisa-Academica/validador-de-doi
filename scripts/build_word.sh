@@ -5,7 +5,7 @@ set -eu
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 SAIDA="$RAIZ/word"
 URL_LOCAL="${WORD_LOCAL_URL:-https://localhost:3443}"
-URL_PROD="${WORD_URL:-https://ia-para-pesquisa-academica.github.io/Validador-de-DOI/word}"
+URL_PROD="${WORD_URL:-https://ia-para-pesquisa-academica.github.io/validador-de-doi/word}"
 
 mkdir -p "$SAIDA/nucleo" "$SAIDA/painel" "$SAIDA/icones"
 

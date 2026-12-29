@@ -1,7 +1,7 @@
 # Validador de DOI — Chrome Extension & Microsoft Word Add-in
 # Zero dependências externas de npm: requer apenas Node.js (>= 18), Python 3 e zip.
 
-WORD_URL ?= https://ia-para-pesquisa-academica.github.io/Validador-de-DOI/word
+WORD_URL ?= https://ia-para-pesquisa-academica.github.io/validador-de-doi/word
 
 .DEFAULT_GOAL := help
 .PHONY: help test build build-chrome build-word installers zip word-serve word-mac clean

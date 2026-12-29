@@ -20,8 +20,8 @@
     <Override Locale="es-ES" Value="Encuentra los DOI del documento Word, los verifica en Crossref, DataCite, mEDRA, JaLC y KISTI, los resalta en amarillo/rojo e inserta comentarios nativos."/>
   </Description>
 
-  <IconUrl DefaultValue="https://ia-para-pesquisa-academica.github.io/Validador-de-DOI/word/icones/icone-32.png"/>
-  <HighResolutionIconUrl DefaultValue="https://ia-para-pesquisa-academica.github.io/Validador-de-DOI/word/icones/icone-64.png"/>
+  <IconUrl DefaultValue="https://ia-para-pesquisa-academica.github.io/validador-de-doi/word/icones/icone-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://ia-para-pesquisa-academica.github.io/validador-de-doi/word/icones/icone-64.png"/>
   <SupportUrl DefaultValue="https://github.com/IA-para-Pesquisa-Academica"/>
 
   <AppDomains>
@@ -40,7 +40,7 @@
   </Requirements>
 
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://ia-para-pesquisa-academica.github.io/Validador-de-DOI/word/painel/painel.html"/>
+    <SourceLocation DefaultValue="https://ia-para-pesquisa-academica.github.io/validador-de-doi/word/painel/painel.html"/>
   </DefaultSettings>
 
   <Permissions>ReadWriteDocument</Permissions>
@@ -83,12 +83,12 @@
 
     <Resources>
       <bt:Images>
-        <bt:Image id="VDOI.Icon16" DefaultValue="https://ia-para-pesquisa-academica.github.io/Validador-de-DOI/word/icones/icone-16.png"/>
-        <bt:Image id="VDOI.Icon32" DefaultValue="https://ia-para-pesquisa-academica.github.io/Validador-de-DOI/word/icones/icone-32.png"/>
-        <bt:Image id="VDOI.Icon80" DefaultValue="https://ia-para-pesquisa-academica.github.io/Validador-de-DOI/word/icones/icone-80.png"/>
+        <bt:Image id="VDOI.Icon16" DefaultValue="https://ia-para-pesquisa-academica.github.io/validador-de-doi/word/icones/icone-16.png"/>
+        <bt:Image id="VDOI.Icon32" DefaultValue="https://ia-para-pesquisa-academica.github.io/validador-de-doi/word/icones/icone-32.png"/>
+        <bt:Image id="VDOI.Icon80" DefaultValue="https://ia-para-pesquisa-academica.github.io/validador-de-doi/word/icones/icone-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="VDOI.Painel.Url" DefaultValue="https://ia-para-pesquisa-academica.github.io/Validador-de-DOI/word/painel/painel.html"/>
+        <bt:Url id="VDOI.Painel.Url" DefaultValue="https://ia-para-pesquisa-academica.github.io/validador-de-doi/word/painel/painel.html"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="VDOI.Grupo.Label" DefaultValue="Integridade Científica">

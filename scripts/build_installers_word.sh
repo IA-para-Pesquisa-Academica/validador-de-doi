@@ -26,7 +26,7 @@ set -eu
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 WORD_BUILD="$RAIZ/word"
 OUT="$RAIZ/dist"
-URL_PROD="${WORD_URL:-https://ia-para-pesquisa-academica.github.io/Validador-de-DOI/word}"
+URL_PROD="${WORD_URL:-https://ia-para-pesquisa-academica.github.io/validador-de-doi/word}"
 
 # 1. Garante que build/extensao-word/manifest.xml está atualizado com a URL HTTPS de produção
 WORD_URL="$URL_PROD" sh "$RAIZ/scripts/build_word.sh" >/dev/null
