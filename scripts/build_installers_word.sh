@@ -220,5 +220,57 @@ EOF_UNBAT
 rm -rf "$WIN_DIR" "$MAC_CMD_DIR"
 cp "$MANIFEST" "$OUT/validador-doi-manifest.xml"
 
-echo "Instaladores do Word compilados em build/instaladores-word/:"
+# ===========================================================================
+# D. Windows: Compilação cruzada (cross-compilation) de binário GUI nativo .exe
+# ===========================================================================
+GO_BIN="$(command -v go || true)"
+if [ -z "$GO_BIN" ] && [ -x "/usr/local/go/bin/go" ]; then
+  GO_BIN="/usr/local/go/bin/go"
+fi
+
+WIN_SRC="$RAIZ/extensao-word/instalador-win"
+if [ ! -d "$WIN_SRC" ] && [ -d "$RAIZ/src/word/instalador-win" ]; then
+  WIN_SRC="$RAIZ/src/word/instalador-win"
+fi
+
+if [ -n "$GO_BIN" ] && [ -d "$WIN_SRC" ]; then
+  GO_TMP="$OUT/.go-win-work"
+  mkdir -p "$GO_TMP"
+  cp "$WIN_SRC/main.go" "$WIN_SRC/go.mod" "$GO_TMP/"
+  cp "$MANIFEST" "$GO_TMP/validador-doi.xml"
+
+  (cd "$GO_TMP" && \
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
+    "$GO_BIN" build -trimpath -ldflags="-s -w -H=windowsgui" \
+    -o "$OUT/Instalar-Validador-de-DOI-Word-Windows-x64.exe" .)
+
+  (cd "$GO_TMP" && \
+    GOOS=windows GOARCH=arm64 CGO_ENABLED=0 \
+    "$GO_BIN" build -trimpath -ldflags="-s -w -H=windowsgui" \
+    -o "$OUT/Instalar-Validador-de-DOI-Word-Windows-arm64.exe" .)
+
+  rm -rf "$GO_TMP"
+fi
+
+# ===========================================================================
+# E. Windows: Instalador .msi (via WiX no Windows ou wixl/msitools no Mac/Linux)
+# ===========================================================================
+if [ -d "$WIN_SRC" ] && [ -f "$WIN_SRC/validador-doi.wxs" ]; then
+  MSI_TMP="$OUT/.msi-work"
+  mkdir -p "$MSI_TMP"
+  cp "$WIN_SRC/validador-doi.wxs" "$MSI_TMP/"
+  cp "$MANIFEST" "$MSI_TMP/validador-doi.xml"
+
+  if command -v candle.exe >/dev/null 2>&1 && command -v light.exe >/dev/null 2>&1; then
+    (cd "$MSI_TMP" && \
+      candle.exe -nologo validador-doi.wxs && \
+      light.exe -nologo -sw1076 -out "$OUT/Validador-de-DOI-Word-Windows-x64.msi" validador-doi.wixobj)
+  elif command -v wixl >/dev/null 2>&1; then
+    (cd "$MSI_TMP" && \
+      wixl -a x64 -o "$OUT/Validador-de-DOI-Word-Windows-x64.msi" validador-doi.wxs)
+  fi
+  rm -rf "$MSI_TMP"
+fi
+
+echo "Instaladores do Word compilados em $OUT:"
 ls -lh "$OUT"

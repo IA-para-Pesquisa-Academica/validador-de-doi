@@ -1,4 +1,4 @@
-name: CI / Release (Chrome & Word)
+name: CI / Release (Chrome, macOS .pkg & Windows .exe/.msi)
 
 on:
   push:
@@ -16,7 +16,8 @@ permissions:
   contents: write
 
 jobs:
-  test-and-package:
+  # 1. Testes unitários, extensão do Chrome e compilação cruzada dos .exe (x64 e arm64)
+  testes-e-pacotes:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,25 +26,94 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Rodar suíte de testes e gerar pacotes .zip
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Rodar suíte de testes e compilar pacotes (.zip + Windows .exe)
         run: make zip
 
-      - name: Anexar pacotes .zip aos Artifacts
+      - name: Upload de pacotes base e Windows .exe
         uses: actions/upload-artifact@v4
         with:
-          name: validador-doi-packages
-          path: dist/*
+          name: pacotes-base-e-exe
+          path: |
+            dist/extensao-chrome-doi.zip
+            dist/extensao-word-doi.zip
+            dist/validador-doi-word-manifest.xml
+            dist/Instalar-Validador-de-DOI-Word-Windows-*.exe
+            dist/Validador-de-DOI-Word-Windows.zip
 
-      - name: Criar GitHub Release em tags v*
+  # 2. Runner nativo macOS: compila o instalador oficial Apple (.pkg) com pkgbuild
+  instalador-macos-pkg:
+    needs: testes-e-pacotes
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar Validador-de-DOI-Word-macOS.pkg
+        run: |
+          make build-word
+          sh scripts/build_installers_word.sh
+
+      - name: Upload do instalador macOS .pkg
+        uses: actions/upload-artifact@v4
+        with:
+          name: instalador-macos-pkg
+          path: |
+            dist/Validador-de-DOI-Word-macOS.pkg
+            dist/Validador-de-DOI-Word-macOS-script.zip
+
+  # 3. Runner nativo Windows: compila o instalador corporativo oficial (.msi) com WiX Toolset
+  instalador-windows-msi:
+    needs: testes-e-pacotes
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gerar manifesto de produção do Word
+        shell: bash
+        run: sh scripts/build_word.sh
+
+      - name: Compilar Validador-de-DOI-Word-Windows-x64.msi (WiX Toolset)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item word/manifest.xml src/word/instalador-win/validador-doi.xml -Force
+          Push-Location src/word/instalador-win
+          candle.exe -nologo validador-doi.wxs
+          light.exe -nologo -sw1076 -out ../../../dist/Validador-de-DOI-Word-Windows-x64.msi validador-doi.wixobj
+          Pop-Location
+          Get-ChildItem dist/*.msi
+
+      - name: Upload do instalador Windows .msi
+        uses: actions/upload-artifact@v4
+        with:
+          name: instalador-windows-msi
+          path: dist/Validador-de-DOI-Word-Windows-x64.msi
+
+  # 4. Publicação unificada em tags v* (GitHub Release com .zip, .pkg, .exe e .msi + Chrome Web Store)
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publicar_cws == true
+    needs: [testes-e-pacotes, instalador-macos-pkg, instalador-windows-msi]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-dist
+          merge-multiple: true
+
+      - name: Listar artefatos prontos para Release
+        run: ls -lh release-dist/
+
+      - name: Criar GitHub Release (macOS .pkg + Windows .exe/.msi + Chrome .zip)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: release-dist/*
 
       - name: Publicar automaticamente na Chrome Web Store (API v2)
-        if: >-
-          (startsWith(github.ref, 'refs/tags/v') || inputs.publicar_cws == true) &&
-          env.CWS_CLIENT_ID != '' && env.CWS_EXTENSION_ID != ''
+        if: env.CWS_CLIENT_ID != '' && env.CWS_EXTENSION_ID != ''
         env:
           CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
           CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
@@ -55,6 +125,6 @@ jobs:
 
           ITEM="publishers/${CWS_PUBLISHER_ID}/items/${CWS_EXTENSION_ID}"
 
-          curl -sS -f -X POST             -H "Authorization: Bearer ${TOKEN}"             -H "Content-Type: application/zip"             --data-binary @dist/extensao-chrome-doi.zip             "https://chromewebstore.googleapis.com/upload/v2/${ITEM}:upload"
+          curl -sS -f -X POST             -H "Authorization: Bearer ${TOKEN}"             -H "Content-Type: application/zip"             --data-binary @release-dist/extensao-chrome-doi.zip             "https://chromewebstore.googleapis.com/upload/v2/${ITEM}:upload"
 
           curl -sS -f -X POST             -H "Authorization: Bearer ${TOKEN}"             "https://chromewebstore.googleapis.com/v2/${ITEM}:publish"
