@@ -1,23 +1,17 @@
-name: CI / Release (Extensão Chrome)
+name: CI / Word Add-in (macOS .pkg & Windows .exe/.msi)
 
 on:
   push:
-    branches: [main]
-    tags: ["v*"]
+    branches: [word]
   pull_request:
-    branches: [main]
+    branches: [word]
   workflow_dispatch:
-    inputs:
-      publicar_cws:
-        description: "Publicar na Chrome Web Store (requer secrets CWS_*)"
-        type: boolean
-        default: false
 
 permissions:
   contents: write
 
 jobs:
-  testes-e-extensao-chrome:
+  testes-e-pacotes:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,67 +20,152 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Rodar suíte de testes offline e empacotar extensão do Chrome
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Rodar suíte de testes e compilar pacotes (.zip + Windows .exe)
         run: make zip
 
-      - name: Validar integridade do pacote extensao-chrome-doi.zip
-        run: |
-          python3 - <<'PY'
-          import json, zipfile
-          with zipfile.ZipFile("dist/extensao-chrome-doi.zip") as zf:
-              nomes = set(zf.namelist())
-              for obg in ("manifest.json", "fundo.js", "popup/popup.html", "popup/popup.js", "nucleo/doi.js", "nucleo/crossref.js", "pdf.js", "i18n.js"):
-                  assert obg in nomes, f"Arquivo obrigatório ausente do zip: {obg}"
-              man = json.loads(zf.read("manifest.json").decode("utf-8"))
-              assert man["manifest_version"] == 3
-              print(f"OK: extensao-chrome-doi.zip validado ({len(nomes)} arquivos, v{man['version']})")
-          PY
-
-      - name: Upload do pacote da extensão Chrome
+      - name: Upload de pacotes base e Windows .exe
         uses: actions/upload-artifact@v4
         with:
-          name: extensao-chrome-doi
-          path: dist/extensao-chrome-doi.zip
+          name: pacotes-word-base-e-exe
+          path: |
+            dist/extensao-word-doi.zip
+            dist/validador-doi-word-manifest.xml
+            dist/Instalar-Validador-de-DOI-Word-Windows-*.exe
+            dist/Validador-de-DOI-Word-Windows.zip
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.publicar_cws == true
-    needs: [testes-e-extensao-chrome]
-    runs-on: ubuntu-latest
+  instalador-macos-pkg:
+    needs: testes-e-pacotes
+    runs-on: macos-latest
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: extensao-chrome-doi
-          path: release-dist
+      - uses: actions/checkout@v4
 
-      - name: Criar GitHub Release (Chrome .zip)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: release-dist/extensao-chrome-doi.zip
-
-      - name: Publicar automaticamente na Chrome Web Store (API v2)
-        if: env.CWS_CLIENT_ID != '' && env.CWS_EXTENSION_ID != ''
-        env:
-          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
-          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
-          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
-          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
-          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+      - name: Compilar Validador-de-DOI-Word-macOS.pkg
         run: |
-          TOKEN=$(curl -sS -X POST https://oauth2.googleapis.com/token \
-            -d "client_id=${CWS_CLIENT_ID}" \
-            -d "client_secret=${CWS_CLIENT_SECRET}" \
-            -d "refresh_token=${CWS_REFRESH_TOKEN}" \
-            -d "grant_type=refresh_token" | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+          make build-word
+          sh scripts/build_installers_word.sh
 
-          ITEM="publishers/${CWS_PUBLISHER_ID}/items/${CWS_EXTENSION_ID}"
+      - name: Validar instalação real do .pkg e do script .command no macOS
+        run: |
+          WEF_DIR="$HOME/Library/Containers/com.microsoft.Word/Data/Documents/wef"
+          rm -rf "$WEF_DIR"
 
-          curl -sS -f -X POST \
-            -H "Authorization: Bearer ${TOKEN}" \
-            -H "Content-Type: application/zip" \
-            --data-binary @release-dist/extensao-chrome-doi.zip \
-            "https://chromewebstore.googleapis.com/upload/v2/${ITEM}:upload"
+          pkgutil --payload-files dist/Validador-de-DOI-Word-macOS.pkg
+          sudo installer -pkg dist/Validador-de-DOI-Word-macOS.pkg -target /
 
-          curl -sS -f -X POST \
-            -H "Authorization: Bearer ${TOKEN}" \
-            "https://chromewebstore.googleapis.com/v2/${ITEM}:publish"
+          test -f "/Library/Application Support/IA-para-Pesquisa-Academica/ValidadorDOI/validador-doi.xml"
+          test -f "$WEF_DIR/validador-doi.xml"
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('$WEF_DIR/validador-doi.xml')"
+
+          TMP_MAC="$(mktemp -d)"
+          unzip -q dist/Validador-de-DOI-Word-macOS-script.zip -d "$TMP_MAC"
+          "$TMP_MAC/Desinstalar-Validador-DOI-macOS.command"
+          test ! -f "$WEF_DIR/validador-doi.xml"
+          "$TMP_MAC/Instalar-Validador-DOI-macOS.command"
+          test -f "$WEF_DIR/validador-doi.xml"
+          "$TMP_MAC/Desinstalar-Validador-DOI-macOS.command"
+          rm -rf "$TMP_MAC"
+
+      - name: Upload do instalador macOS .pkg
+        uses: actions/upload-artifact@v4
+        with:
+          name: instalador-macos-pkg
+          path: |
+            dist/Validador-de-DOI-Word-macOS.pkg
+            dist/Validador-de-DOI-Word-macOS-script.zip
+
+  instalador-windows-msi:
+    needs: testes-e-pacotes
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar instalador .exe compilado na etapa anterior
+        uses: actions/download-artifact@v4
+        with:
+          name: pacotes-word-base-e-exe
+          path: dist-in
+
+      - name: Gerar manifesto de produção do Word
+        shell: bash
+        run: sh scripts/build_word.sh
+
+      - name: Compilar Validador-de-DOI-Word-Windows-x64.msi (WiX Toolset)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item word/manifest.xml src/word/instalador-win/validador-doi.xml -Force
+          Push-Location src/word/instalador-win
+
+          if (Get-Command candle.exe -ErrorAction SilentlyContinue) {
+            candle.exe -nologo validador-doi.wxs
+            light.exe -nologo -sw1076 -out ../../../dist/Validador-de-DOI-Word-Windows-x64.msi validador-doi.wixobj
+          } else {
+            dotnet tool install --global wix --version 5.* 2>$null
+            wix convert validador-doi.wxs
+            wix build validador-doi.wxs -o ../../../dist/Validador-de-DOI-Word-Windows-x64.msi
+          }
+
+          Pop-Location
+          Get-ChildItem dist/*.msi
+
+      - name: Validar execução real dos instaladores (.exe, .msi e PowerShell) no Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $Guid = "{8B4F7C2A-3D91-4E65-A1B2-9C0E5F214870}"
+          $RegKey = "HKCU:\Software\Microsoft\Office\16.0\WEF\TrustedCatalogs\$Guid"
+          $DestDir = Join-Path $env:LOCALAPPDATA "IA-para-Pesquisa-Academica\ValidadorDOI"
+          $DestXml = Join-Path $DestDir "validador-doi.xml"
+
+          function Limpar-Ambiente {
+            if (Test-Path $RegKey) { Remove-Item $RegKey -Recurse -Force }
+            if (Test-Path $DestDir) { Remove-Item $DestDir -Recurse -Force }
+          }
+
+          function Conferir-Instalacao([string]$Origem) {
+            if (-not (Test-Path $DestXml)) { throw "[$Origem] Manifesto ausente em $DestXml" }
+            [xml]$Xml = Get-Content $DestXml -Raw
+            if ($Xml.OfficeApp.Id -ne "8b4f7c2a-3d91-4e65-a1b2-9c0e5f214870") { throw "[$Origem] Id inválido" }
+            if (-not (Test-Path $RegKey)) { throw "[$Origem] Chave TrustedCatalogs ausente" }
+            $Props = Get-ItemProperty -Path $RegKey
+            if ($Props.Flags -ne 1 -or [string]::IsNullOrWhiteSpace($Props.Url)) { throw "[$Origem] Registro inválido" }
+          }
+
+          Limpar-Ambiente
+          $ExePath = Resolve-Path "dist-in/Instalar-Validador-de-DOI-Word-Windows-x64.exe"
+          $p1 = Start-Process -FilePath $ExePath -ArgumentList "/S" -Wait -PassThru
+          if ($p1.ExitCode -ne 0) { throw ".exe /S falhou ($($p1.ExitCode))" }
+          Conferir-Instalacao "EXE /S"
+          $p2 = Start-Process -FilePath $ExePath -ArgumentList "/uninstall", "/S" -Wait -PassThru
+          if ($p2.ExitCode -ne 0) { throw ".exe /uninstall falhou ($($p2.ExitCode))" }
+          if ((Test-Path $RegKey) -or (Test-Path $DestXml)) { throw "[EXE /uninstall] Resíduos" }
+
+          Limpar-Ambiente
+          $MsiPath = (Resolve-Path "dist/Validador-de-DOI-Word-Windows-x64.msi").Path
+          $m1 = Start-Process -FilePath "msiexec.exe" -ArgumentList "/i `"$MsiPath`" /qn /norestart" -Wait -PassThru
+          if ($m1.ExitCode -ne 0) { throw "msiexec install falhou ($($m1.ExitCode))" }
+          Conferir-Instalacao "MSI /i"
+          $m2 = Start-Process -FilePath "msiexec.exe" -ArgumentList "/x `"$MsiPath`" /qn /norestart" -Wait -PassThru
+          if ($m2.ExitCode -ne 0) { throw "msiexec uninstall falhou ($($m2.ExitCode))" }
+          if ((Test-Path $RegKey) -or (Test-Path $DestXml)) { throw "[MSI /x] Resíduos" }
+
+          Limpar-Ambiente
+          $TmpZip = Join-Path $env:TEMP "teste-vdoi-zip"
+          if (Test-Path $TmpZip) { Remove-Item $TmpZip -Recurse -Force }
+          Expand-Archive -Path "dist-in/Validador-de-DOI-Word-Windows.zip" -DestinationPath $TmpZip -Force
+          & (Join-Path $TmpZip "instalar.ps1")
+          Conferir-Instalacao "ZIP PowerShell"
+          & (Join-Path $TmpZip "desinstalar.ps1")
+          if ((Test-Path $RegKey) -or (Test-Path $DestXml)) { throw "[ZIP PowerShell] Resíduos" }
+          Remove-Item $TmpZip -Recurse -Force
+
+      - name: Upload do instalador Windows .msi
+        uses: actions/upload-artifact@v4
+        with:
+          name: instalador-windows-msi
+          path: dist/Validador-de-DOI-Word-Windows-x64.msi

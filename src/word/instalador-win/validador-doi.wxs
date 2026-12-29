@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  validador-doi.wxs — Manifesto WiX Toolset v3/v4 para gerar o instalador
+  corporativo oficial `Validador-de-DOI-Word-Windows.msi` no runner `windows-latest`
+  do GitHub Actions (ou localmente via `wixl` / `msitools` no macOS/Linux!).
+
+  Instala por usuário (InstallScope="perUser", sem exigir senha de Administrador):
+    1. Copia `validador-doi.xml` para `%LOCALAPPDATA%\IA-para-Pesquisa-Academica\ValidadorDOI\`;
+    2. Registra `HKCU\Software\Microsoft\Office\16.0\WEF\TrustedCatalogs\{8B4F7C2A-3D91-4E65-A1B2-9C0E5F214870}`
+       com `Flags=1` (Mostrar no Menu do Microsoft Word);
+    3. Registra entrada limpa em "Adicionar ou Remover Programas" do Windows.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="Validador de DOI para Microsoft Word"
+           Language="1046"
+           Codepage="65001"
+           Version="0.3.1.0"
+           Manufacturer="IA para Pesquisa Academica"
+           UpgradeCode="8B4F7C2A-3D91-4E65-A1B2-9C0E5F214871">
+
+    <Package InstallerVersion="200"
+             Compressed="yes"
+             InstallScope="perUser"
+             InstallPrivileges="limited"
+             Description="Suplemento Validador de DOI para Microsoft Word (Crossref, DataCite, mEDRA, JaLC, KISTI e Unpaywall)"
+             Manufacturer="IA para Pesquisa Academica" />
+
+    <MajorUpgrade DowngradeErrorMessage="Uma versao mais recente do Validador de DOI ja esta instalada." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="ARPHELPLINK" Value="https://github.com/IA-para-Pesquisa-Academica/Validador-de-DOI" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="OrgDir" Name="IA-para-Pesquisa-Academica">
+          <Directory Id="INSTALLFOLDER" Name="ValidadorDOI" />
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="ComponenteManifestoWord" Guid="8B4F7C2A-3D91-4E65-A1B2-9C0E5F214872">
+        <RemoveFolder Id="RemoverOrgDir" Directory="OrgDir" On="uninstall" />
+        <RemoveFolder Id="RemoverInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+
+        <File Id="ArquivoManifestoXml"
+              Source="validador-doi.xml"
+              KeyPath="yes" />
+
+        <!-- Registra a pasta como Catálogo de Suplementos Confiável no Office/Word
+             usando o caminho UNC loopback (\\localhost\c$\...) exigido pelo Word -->
+        <RegistryKey Root="HKCU"
+                     Key="Software\Microsoft\Office\16.0\WEF\TrustedCatalogs\{8B4F7C2A-3D91-4E65-A1B2-9C0E5F214870}"
+                     ForceDeleteOnUninstall="yes">
+          <RegistryValue Type="string" Name="Id" Value="{8B4F7C2A-3D91-4E65-A1B2-9C0E5F214870}" />
+          <RegistryValue Type="string" Name="Url" Value="[UNC_INSTALLFOLDER]" />
+          <RegistryValue Type="integer" Name="Flags" Value="1" />
+        </RegistryKey>
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="ProductFeature" Title="Validador de DOI (Word)" Level="1">
+      <ComponentRef Id="ComponenteManifestoWord" />
+    </Feature>
+
+    <!-- Converte C:\Users\...\ValidadorDOI em \\localhost\c$\Users\...\ValidadorDOI caso esteja no disco C: -->
+    <SetProperty Id="UNC_INSTALLFOLDER"
+                 Value="\\localhost\c$\Users\[LogonUser]\AppData\Local\IA-para-Pesquisa-Academica\ValidadorDOI"
+                 Before="WriteRegistryValues" />
+  </Product>
+</Wix>

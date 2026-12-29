@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+
+  <Id>8b4f7c2a-3d91-4e65-a1b2-9c0e5f214870</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>IA para Pesquisa Acadêmica</ProviderName>
+  <DefaultLocale>pt-BR</DefaultLocale>
+
+  <DisplayName DefaultValue="Validador de DOI">
+    <Override Locale="en-US" Value="DOI Validator"/>
+    <Override Locale="es-ES" Value="Validador de DOI"/>
+  </DisplayName>
+
+  <Description DefaultValue="Acha os DOIs do documento Word, confere no Crossref, DataCite, mEDRA, JaLC e KISTI, destaca em amarelo/vermelho e insere comentários nativos.">
+    <Override Locale="en-US" Value="Finds DOIs in your Word document, verifies them on Crossref, DataCite, mEDRA, JaLC and KISTI, highlights in yellow/red and inserts native comments."/>
+    <Override Locale="es-ES" Value="Encuentra los DOI del documento Word, los verifica en Crossref, DataCite, mEDRA, JaLC y KISTI, los resalta en amarillo/rojo e inserta comentarios nativos."/>
+  </Description>
+
+  <IconUrl DefaultValue="__BASE_URL__/icones/icone-32.png"/>
+  <HighResolutionIconUrl DefaultValue="__BASE_URL__/icones/icone-64.png"/>
+  <SupportUrl DefaultValue="https://github.com/IA-para-Pesquisa-Academica"/>
+
+  <AppDomains>
+    <AppDomain>https://ia-para-pesquisa-academica.github.io</AppDomain>
+    <AppDomain>https://github.com</AppDomain>
+  </AppDomains>
+
+  <Hosts>
+    <Host Name="Document"/>
+  </Hosts>
+
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="WordApi" MinVersion="1.1"/>
+    </Sets>
+  </Requirements>
+
+  <DefaultSettings>
+    <SourceLocation DefaultValue="__BASE_URL__/painel/painel.html"/>
+  </DefaultSettings>
+
+  <Permissions>ReadWriteDocument</Permissions>
+
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <DesktopFormFactor>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabReviewWord">
+              <Group id="VDOI.GrupoRevisao">
+                <Label resid="VDOI.Grupo.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="VDOI.Icon16"/>
+                  <bt:Image size="32" resid="VDOI.Icon32"/>
+                  <bt:Image size="80" resid="VDOI.Icon80"/>
+                </Icon>
+                <Control xsi:type="Button" id="VDOI.AbrirPainel">
+                  <Label resid="VDOI.Botao.Label"/>
+                  <Supertip>
+                    <Title resid="VDOI.Botao.Label"/>
+                    <Description resid="VDOI.Botao.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="VDOI.Icon16"/>
+                    <bt:Image size="32" resid="VDOI.Icon32"/>
+                    <bt:Image size="80" resid="VDOI.Icon80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>VDOI.PainelPrincipal</TaskpaneId>
+                    <SourceLocation resid="VDOI.Painel.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+
+    <Resources>
+      <bt:Images>
+        <bt:Image id="VDOI.Icon16" DefaultValue="__BASE_URL__/icones/icone-16.png"/>
+        <bt:Image id="VDOI.Icon32" DefaultValue="__BASE_URL__/icones/icone-32.png"/>
+        <bt:Image id="VDOI.Icon80" DefaultValue="__BASE_URL__/icones/icone-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="VDOI.Painel.Url" DefaultValue="__BASE_URL__/painel/painel.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="VDOI.Grupo.Label" DefaultValue="Integridade Científica">
+          <bt:Override Locale="en-US" Value="Research Integrity"/>
+          <bt:Override Locale="es-ES" Value="Integridad Científica"/>
+        </bt:String>
+        <bt:String id="VDOI.Botao.Label" DefaultValue="Validador de DOI">
+          <bt:Override Locale="en-US" Value="DOI Validator"/>
+          <bt:Override Locale="es-ES" Value="Validador de DOI"/>
+        </bt:String>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="VDOI.Botao.Tooltip" DefaultValue="Abre o painel lateral do Validador de DOI (Crossref, DataCite, mEDRA, JaLC, KISTI e Unpaywall).">
+          <bt:Override Locale="en-US" Value="Opens the DOI Validator task pane (Crossref, DataCite, mEDRA, JaLC, KISTI and Unpaywall)."/>
+          <bt:Override Locale="es-ES" Value="Abre el panel lateral del Validador de DOI (Crossref, DataCite, mEDRA, JaLC, KISTI y Unpaywall)."/>
+        </bt:String>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

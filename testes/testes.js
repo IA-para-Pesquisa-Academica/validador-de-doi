@@ -309,6 +309,35 @@ test("remove parâmetros GET, fragmentos e sufixos de caminho PDF de editoras", 
   );
 });
 
+/* ─────────────────────────────── suplemento Word ── */
+
+test("word-doc.js gera comentário nativo do Word nos três idiomas", () => {
+  require("../src/word/painel/word-doc.js");
+  const WORD_DOC = globalThis.VDOI.WORD_DOC;
+  const resOk = {
+    estado: "ok",
+    agencia: "DataCite",
+    titulo: "Dataset experimental de qPCR",
+    autores: ["Maria Silva", "João Souza"],
+    nAutores: 2,
+    onde: "Zenodo",
+    ano: 2026,
+    citacoes: 4,
+  };
+  const pt = WORD_DOC.montarTextoComentarioWord("10.5281/zenodo.123", resOk, "pt");
+  const en = WORD_DOC.montarTextoComentarioWord("10.5281/zenodo.123", resOk, "en");
+  const es = WORD_DOC.montarTextoComentarioWord("10.5281/zenodo.123", resOk, "es");
+
+  assert.ok(pt.startsWith(WORD_DOC.MARCA_COMENTARIO));
+  assert.ok(pt.includes("DataCite: DOI encontrado"));
+  assert.ok(en.includes("DataCite: DOI verified"));
+  assert.ok(es.includes("DataCite: DOI verificado"));
+
+  const resInex = { estado: "inexistente" };
+  const inexPt = WORD_DOC.montarTextoComentarioWord("10.1016/j.falso.2026", resInex, "pt");
+  assert.ok(inexPt.includes("NÃO ENCONTRADO"));
+});
+
 /* ─────────────────────────────── exportação .xlsx e .docx ── */
 
 function resultadoFicticio() {

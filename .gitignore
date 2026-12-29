@@ -1,6 +1,7 @@
 # Pacotes gerados e diretórios temporários de build
 dist/
 chrome-unpacked/
+.cert/
 
 # Sistema e editores
 .DS_Store
