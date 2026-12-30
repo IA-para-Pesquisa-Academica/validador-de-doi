@@ -656,3 +656,47 @@ test("extensão Chrome baixa relatório em CSV e XLSX (planilha genérica colori
   const comments = await DOCX.extrair(zip, "xl/comments1.xml");
   assert.strictEqual((comments.match(/<comment /g) || []).length, 1, "comentário só onde foi pedido");
 });
+
+/* ──────────────── limpeza do texto que vem dos registros ── */
+
+test("entidade HTML do registro vira o caractere", () => {
+  /* Caso real: o Crossref guarda "Ciência &amp; Saúde Coletiva" como nome
+   * do periódico, porque foi assim que o editor depositou. Cerca de 5% dos
+   * registros de prefixo 10.1590 trazem entidade ou marcação. */
+  assert.strictEqual(CROSSREF.dados({ "container-title": ["Ciência &amp; Saúde Coletiva"] }).onde,
+    "Ciência & Saúde Coletiva");
+  assert.strictEqual(CROSSREF.dados({ title: ["Psicologia &amp;amp; Sociedade"] }).titulo,
+    "Psicologia & Sociedade");
+  assert.strictEqual(CROSSREF.dados({ title: ["20&#176;C e &#x3b1;-helix"] }).titulo,
+    "20°C e α-helix");
+});
+
+test("marcação JATS do título sai, o conteúdo fica", () => {
+  assert.strictEqual(
+    CROSSREF.dados({ title: ["Efeito do <i>Aedes aegypti</i> em H<sub>2</sub>O"] }).titulo,
+    "Efeito do Aedes aegypti em H2O");
+});
+
+test("mas um '<' que é sinal de menor NÃO é apagado", () => {
+  /* Uma vassourada em todo "<...>" comeria o texto de títulos legítimos. */
+  for (const t of ["Limite com T < 4 K", "Significativo a p < 0,05", "a<b e c>d"]) {
+    assert.strictEqual(CROSSREF.dados({ title: [t] }).titulo, t, t);
+  }
+});
+
+test("quebra vira espaço; formatação some sem deixar nada", () => {
+  /* "H<sub>2</sub>O" tem de virar "H2O" e "linha<br/>seguinte" tem de
+   * virar "linha seguinte" — apagar as duas do mesmo jeito erraria uma. */
+  assert.strictEqual(CROSSREF.dados({ title: ["H<sub>2</sub>O"] }).titulo, "H2O");
+  assert.strictEqual(CROSSREF.dados({ title: ["linha<br/>seguinte"] }).titulo,
+    "linha seguinte");
+});
+
+test("a limpeza alcança autor, editora e periódico", () => {
+  const r = CROSSREF.dados({
+    title: ["t"], publisher: "Faculdade de Sa&#250;de P&#250;blica",
+    author: [{ given: "Jo&#227;o", family: "Silva &amp; Filho" }],
+  });
+  assert.strictEqual(r.editora, "Faculdade de Saúde Pública");
+  assert.strictEqual(r.autores[0], "João Silva & Filho");
+});

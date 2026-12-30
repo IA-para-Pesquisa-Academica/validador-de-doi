@@ -14,16 +14,20 @@
       <h1 id="t-titulo">Validador de DOI</h1>
     </div>
     <div class="topo-controles">
-      <select id="seletor-tema" class="seletor-topo" aria-label="Tema visual">
-        <option value="auto" id="opt-tema-auto">Auto</option>
-        <option value="diurno" id="opt-tema-diurno">Diurno</option>
-        <option value="noturno" id="opt-tema-noturno">Noturno</option>
-      </select>
-      <select id="seletor-idioma" class="seletor-topo" aria-label="Idioma / Language">
-        <option value="pt">🇧🇷 PT</option>
-        <option value="en">🇺🇸 EN</option>
-        <option value="es">🇪🇸 ES</option>
-      </select>
+      <span class="campo-topo">
+        <select id="seletor-tema" class="seletor-topo" aria-label="Tema visual">
+          <option value="auto" id="opt-tema-auto">Auto</option>
+          <option value="diurno" id="opt-tema-diurno">Diurno</option>
+          <option value="noturno" id="opt-tema-noturno">Noturno</option>
+        </select>
+      </span>
+      <span class="campo-topo">
+        <select id="seletor-idioma" class="seletor-topo" aria-label="Idioma / Language">
+          <option value="pt">🇧🇷 PT</option>
+          <option value="en">🇺🇸 EN</option>
+          <option value="es">🇪🇸 ES</option>
+        </select>
+      </span>
       <button type="button" id="btn-config" class="btn-icone-topo" aria-expanded="false"
               aria-controls="painel-config" title="Configurações">
         <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">

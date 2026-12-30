@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidade — Validador de DOI &amp; PMID</title>
+<meta name="description" content="Política de privacidade da extensão Validador de DOI &amp; PMID para Google Chrome: o que sai do navegador, o que fica, e o que nunca é coletado.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+<style>
+  /* Página de texto: só o necessário por cima da folha de estilo do site. */
+  .politica { max-width: 46rem; margin: 0 auto; padding: 2.6rem 1.2rem 4rem; }
+  .politica h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.15; margin: 0 0 .5rem; }
+  .politica .data { color: var(--cinza); font-size: .92rem; margin: 0 0 2rem; }
+  .politica h2 { font-size: 1.18rem; margin: 2.3rem 0 .7rem; }
+  .politica h3 { font-size: 1rem; margin: 1.5rem 0 .4rem; }
+  .politica p, .politica li { line-height: 1.68; }
+  .politica ul { padding-left: 1.25rem; margin: .6rem 0 1rem; }
+  .politica li { margin-bottom: .45rem; }
+  .politica table { border-collapse: collapse; width: 100%; margin: 1rem 0 1.4rem; font-size: .95rem; }
+  .politica th, .politica td { border: 1px solid var(--linha); padding: .55rem .7rem; text-align: left; vertical-align: top; }
+  .politica th { background: var(--papel); font-weight: 600; }
+  .politica .destaque { border-left: 3px solid var(--acento); background: var(--papel);
+    padding: .9rem 1.1rem; margin: 1.4rem 0; border-radius: 0 .4rem .4rem 0; }
+  .politica .voltar { display: inline-block; margin-bottom: 1.6rem; font-size: .95rem; }
+  .politica hr { border: 0; border-top: 1px solid var(--linha); margin: 3rem 0 2rem; }
+  .politica .outro-idioma { color: var(--cinza); font-size: .95rem; }
+</style>
+</head>
+<body>
+
+<header class="barra-topo">
+  <div class="conteiner barra-topo-miolo">
+    <a href="index.html" class="marca-link" aria-label="Validador de DOI — IA para Pesquisa Acadêmica">
+      <img src="logo.svg" width="34" height="34" alt="" class="marca-img" aria-hidden="true">
+      <div class="marca-txt">
+        <strong>Validador de DOI</strong>
+        <span>IA para Pesquisa Acadêmica</span>
+      </div>
+    </a>
+  </div>
+</header>
+
+<main class="politica">
+  <a class="voltar" href="index.html">← Voltar à página da extensão</a>
+
+  <h1>Política de privacidade</h1>
+  <p class="data">Extensão <strong>Validador de DOI &amp; PMID</strong> para Google Chrome ·
+     versão 0.3.5 · atualizada em 30 de dezembro de 2026.</p>
+
+  <div class="destaque">
+    <p><strong>Em uma frase:</strong> o texto que você está lendo ou escrevendo não sai do
+    seu navegador. Saem apenas os DOIs e PMIDs encontrados, e só depois que você clica em
+    validar.</p>
+  </div>
+
+  <h2>1. Quem é o responsável</h2>
+  <p>A extensão é mantida por <strong>Frederico Schmitt Kremer</strong>, no projeto
+  IA para Pesquisa Acadêmica. O código é aberto, sob licença MIT, e pode ser lido
+  por inteiro em
+  <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi">github.com/IA-para-Pesquisa-Academica/validador-de-doi</a>.
+  Não existe servidor do desenvolvedor: a extensão fala apenas com as APIs públicas
+  listadas abaixo.</p>
+
+  <h2>2. O que a extensão lê</h2>
+  <p>Quando você clica em <em>Validar DOIs e PMIDs</em> (pelo painel lateral, pelo ícone
+  ou pelo menu de contexto), a extensão lê, <strong>na memória da aba</strong>, o texto
+  visível daquela aba: a página, os campos de texto, o editor do Google Docs ou do
+  Word Online, ou a camada de texto do PDF aberto. Esse texto serve a um único fim —
+  localizar identificadores — e é descartado quando a validação termina.</p>
+  <p>Esse conteúdo <strong>não é enviado</strong> a lugar nenhum, <strong>não é
+  gravado</strong> em disco e <strong>não é compartilhado</strong> com terceiros.</p>
+
+  <h2>3. O que sai do seu navegador</h2>
+  <table>
+    <tr><th>O que sai</th><th>Para onde</th><th>Para quê</th></tr>
+    <tr><td>DOIs encontrados</td><td>api.crossref.org</td><td>Obter o registro do artigo, livro ou anais</td></tr>
+    <tr><td>PMIDs encontrados</td><td>eutils.ncbi.nlm.nih.gov</td><td>Obter o registro no PubMed</td></tr>
+    <tr><td>DOIs encontrados</td><td>api.datacite.org</td><td>Obter o registro de dados, software ou tese</td></tr>
+    <tr><td>DOIs encontrados</td><td>doi.org</td><td>Descobrir a agência de registro (mEDRA, JaLC, KISTI e outras) e obter os metadados</td></tr>
+    <tr><td>DOIs encontrados + e-mail</td><td>api.unpaywall.org</td><td>Só se você ligar o Unpaywall: procurar uma versão legal em acesso aberto</td></tr>
+    <tr><td>Endereço do arquivo da aba</td><td>o próprio site onde o arquivo está</td><td>Baixar o PDF aberto na aba, ou a exportação em texto do Google Docs, para ler a camada de texto</td></tr>
+  </table>
+  <p>Nada disso acontece sozinho: a consulta só parte depois do seu clique. Antes
+  dele, a extensão não faz nenhuma requisição de rede.</p>
+
+  <h2>4. O e-mail opcional</h2>
+  <p>Você pode informar um e-mail nas configurações do painel. Ele serve a dois propósitos,
+  ambos definidos pelas próprias APIs:</p>
+  <ul>
+    <li>entrar na <em>fila educada</em> (polite pool) do Crossref e do NCBI, que responde
+    mais rápido a quem se identifica;</li>
+    <li>habilitar o Unpaywall, cuja API exige um e-mail em cada consulta.</li>
+  </ul>
+  <p>O e-mail fica salvo apenas no armazenamento local do seu navegador
+  (<code>chrome.storage.local</code>) e só é transmitido como parâmetro das consultas
+  a essas APIs. O desenvolvedor não o recebe, não o armazena e não o vê.</p>
+
+  <h2>5. O que a extensão guarda</h2>
+  <p>Somente preferências, no seu navegador: idioma da interface, tema visual, quais
+  fontes de consulta estão ligadas e o e-mail opcional. Nada disso é sincronizado por
+  nós, e você apaga tudo ao remover a extensão.</p>
+
+  <h2>6. O que a extensão não faz</h2>
+  <ul>
+    <li>Não cria conta, não pede login e não identifica você.</li>
+    <li>Não tem telemetria, analytics, pixel, cookie de terceiro nem script externo.</li>
+    <li>Não vende, não aluga e não transfere dados a terceiros.</li>
+    <li>Não carrega nem executa código remoto: todo o JavaScript está no pacote
+    instalado, sob a política de segurança <code>script-src 'self'</code>.</li>
+    <li>Não usa dados para avaliação de crédito ou empréstimo.</li>
+  </ul>
+
+  <h2>7. Terceiros envolvidos</h2>
+  <p>As consultas vão diretamente do seu navegador para as APIs públicas de registro.
+  Cada uma tem política própria: Crossref, NCBI/PubMed, DataCite, doi.org (Fundação
+  Internacional do DOI) e Unpaywall (OurResearch). O endereço IP da sua conexão
+  chega a esses serviços, como em qualquer acesso à web.</p>
+
+  <h2>8. Sigilo de pesquisa</h2>
+  <p>A extensão foi desenhada para quem trabalha com texto inédito ou parecer sob
+  sigilo, em linha com o art. 7º da Portaria CNPq nº 3.004/2026 e com o art. 18 da
+  Portaria CAPES nº 494/2026, que vedam submeter esse material a serviços de
+  terceiros. É por isso que o texto nunca é transmitido: apenas os identificadores,
+  que são dados públicos de catálogo.</p>
+
+  <h2>9. Crianças</h2>
+  <p>A extensão é uma ferramenta de trabalho acadêmico, não é dirigida a crianças e
+  não coleta dados de ninguém.</p>
+
+  <h2>10. Mudanças nesta política</h2>
+  <p>Qualquer alteração será publicada nesta página, com nova data, e acompanhada do
+  commit correspondente no repositório público.</p>
+
+  <h2>11. Contato</h2>
+  <p>Dúvidas, correções e pedidos:
+  <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/issues">abra uma issue no GitHub</a>.</p>
+
+  <hr>
+
+  <h2 id="en">Privacy policy (English summary)</h2>
+  <p class="outro-idioma">The DOI &amp; PMID Validator reads the visible text of the tab
+  you ask it to check, in memory, for one purpose only: finding DOIs and PMIDs. That text
+  is never uploaded, never stored and never shared. What leaves your browser, and only
+  after you click, are the identifiers themselves, sent to the public registry APIs
+  (Crossref, NCBI/PubMed, DataCite, doi.org and, if you enable it, Unpaywall), plus the
+  URL of the PDF or Google Docs export open in the tab, fetched from the site that hosts
+  it. The optional e-mail is kept in your browser's local storage and is sent only as a
+  parameter of those API calls, to join the Crossref/NCBI polite pool and to satisfy
+  Unpaywall's requirement; the developer never receives it. There is no account, no
+  login, no telemetry, no third-party script and no remote code. Preferences (language,
+  theme, enabled sources, optional e-mail) are stored locally and disappear when you
+  remove the extension. The extension is open source under the MIT licence.</p>
+
+  <h2 id="es">Política de privacidad (resumen en español)</h2>
+  <p class="outro-idioma">El Validador de DOI y PMID lee en memoria el texto visible de la
+  pestaña que pides comprobar, con un único fin: localizar DOI y PMID. Ese texto no se
+  envía, no se guarda y no se comparte. Lo que sale del navegador, y solo después de tu
+  clic, son los identificadores, enviados a las API públicas de registro (Crossref,
+  NCBI/PubMed, DataCite, doi.org y, si lo activas, Unpaywall), además de la dirección del
+  PDF o de la exportación de Google Docs abierta en la pestaña, que se descarga del propio
+  sitio. El correo electrónico es opcional, se guarda solo en tu navegador y únicamente se
+  envía como parámetro de esas consultas, para la cola cortés de Crossref/NCBI y porque
+  Unpaywall lo exige; el desarrollador nunca lo recibe. No hay cuenta, ni inicio de sesión,
+  ni telemetría, ni scripts de terceros, ni código remoto. Las preferencias se guardan
+  localmente y desaparecen al desinstalar la extensión. El código es abierto, con licencia
+  MIT.</p>
+</main>
+
+<footer class="rodape">
+  <div class="conteiner rodape-miolo">
+    <div class="rodape-esq">
+      <p class="rodape-autoria"><strong>Projeto IA para Pesquisa Acadêmica</strong> · Frederico Schmitt Kremer</p>
+      <p class="rodape-licenca">Código-fonte sob licença MIT.</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

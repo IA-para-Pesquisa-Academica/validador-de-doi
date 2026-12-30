@@ -70,11 +70,42 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   gap: .3rem;
   flex: none;
 }
+/* Os quatro controles do topo (dois selects e dois botões redondos) têm de
+ * ter a MESMA altura, e isso não sai de padding igual: o <select> nativo
+ * soma a métrica interna dele por cima. Declara-se a altura, e some-se a
+ * seta nativa com `appearance: none` — ela vem com um recuo próprio à
+ * direita, que é o vão largo entre o texto e a seta. A seta é redesenhada
+ * no ::after do invólucro, em `currentColor`, para acompanhar o tema
+ * claro e o escuro sem uma segunda regra. */
+.campo-topo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.campo-topo::after {
+  content: "";
+  position: absolute;
+  right: .36rem;
+  width: .3rem;
+  height: .3rem;
+  border-right: 1.4px solid currentColor;
+  border-bottom: 1.4px solid currentColor;
+  transform: translateY(-.1rem) rotate(45deg);
+  opacity: .6;
+  pointer-events: none;   /* a seta não pode roubar o clique do select */
+}
+.campo-topo:hover::after { opacity: 1; }
+
 .seletor-topo {
+  appearance: none;
+  -webkit-appearance: none;
   font: inherit;
   font-size: 11px;
   font-weight: 600;
-  padding: .18rem .32rem;
+  line-height: 1;
+  height: 23px;           /* o mesmo de .btn-icone-topo */
+  box-sizing: border-box;
+  padding: 0 1.05rem 0 .4rem;
   border-radius: 5px;
   border: 1px solid var(--linha);
   background: var(--papel);
@@ -82,6 +113,10 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   cursor: pointer;
 }
 .seletor-topo:hover { border-color: var(--marinho); }
+.seletor-topo:focus-visible { outline: 2px solid var(--marinho); outline-offset: 1px; }
+/* O menu aberto é desenhado pelo sistema: sem isto, no tema noturno as
+ * opções saem em texto escuro sobre fundo escuro em parte dos sistemas. */
+.seletor-topo option { background: var(--papel); color: var(--tinta); }
 
 .btn-icone-topo {
   width: 23px;
