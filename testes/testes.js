@@ -630,3 +630,29 @@ test("painel da extensão Chrome traz olho mostrar/ocultar, bandeiras PT/EN/ES, 
   assert.ok(tagUnpaywall && !/\bchecked\b/i.test(tagUnpaywall[0]),
     "Unpaywall deve estar desabilitado por padrão");
 });
+
+test("extensão Chrome baixa relatório em CSV e XLSX (planilha genérica colorida)", async () => {
+  const raizExt = path.join(__dirname, "..", "..", "..", "extensao-doi");
+  const popupHtml = fs.readFileSync(path.join(raizExt, "popup", "popup.html"), "utf8");
+  const popupJs = fs.readFileSync(path.join(raizExt, "popup", "popup.js"), "utf8");
+  assert.ok(popupHtml.includes('id="baixar-csv"') && popupHtml.includes('id="baixar-xlsx"'));
+  assert.ok(popupHtml.includes("../nucleo/exportar.js"), "popup carrega o exportador local");
+  assert.ok(popupJs.includes("gerarXlsxTabela") && popupJs.includes("\\ufeff"));
+
+  const bytes = EXPORTAR.gerarXlsxTabela({
+    cabecalho: ["Identificador", "Estado"],
+    linhas: [
+      { estado: "ok", valores: [{ t: "s", v: "10.1038/nature12373" }, { t: "s", v: "confere" }], comentario: ["ok"] },
+      { estado: "inexistente", valores: [{ t: "s", v: "10.1016/x" }, { t: "s", v: "não" }] },
+    ],
+    nomeAba: "Conferência DOI e PMID",
+  });
+  const zip = DOCX.lerZip(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  const sheet = await DOCX.extrair(zip, "xl/worksheets/sheet1.xml");
+  const wb = await DOCX.extrair(zip, "xl/workbook.xml");
+  assert.ok(/<c r="A2" s="2"/.test(sheet), "linha encontrada em amarelo");
+  assert.ok(/<c r="A3" s="3"/.test(sheet), "linha não encontrada em vermelho");
+  assert.ok(wb.includes('name="Conferência DOI e PMID"'));
+  const comments = await DOCX.extrair(zip, "xl/comments1.xml");
+  assert.strictEqual((comments.match(/<comment /g) || []).length, 1, "comentário só onde foi pedido");
+});
