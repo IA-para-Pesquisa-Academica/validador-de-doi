@@ -498,13 +498,13 @@ code {
   display: block;
   flex: none;
 }
-.btn-demo-olho .olho-fechado {
-  display: none;
-}
-.btn-demo-olho.esta-oculto .olho-aberto {
+.btn-demo-olho .olho-aberto {
   display: none;
 }
 .btn-demo-olho.esta-oculto .olho-fechado {
+  display: none;
+}
+.btn-demo-olho.esta-oculto .olho-aberto {
   display: block;
 }
 .btn-demo-olho:hover::after,

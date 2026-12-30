@@ -140,8 +140,8 @@ function atualizarBotaoOlho() {
   const habilitado = E.temMarcasNaPagina && !E.pdf;
   btn.disabled = !habilitado;
 
-  /* Quando as marcações estão visíveis -> olho aberto, ação/tooltip = "ocultar marcações".
-   * Quando as marcações estão ocultas  -> olho fechado, ação/tooltip = "mostrar marcações". */
+  /* Quando as marcações estão visíveis -> olho fechado (ação), tooltip/tooltip = "ocultar marcações".
+   * Quando as marcações estão ocultas  -> olho aberto (ação), tooltip/tooltip = "mostrar marcações". */
   const rotulo = E.marcasOcultas ? t.mostrarMarcacoes : t.ocultarMarcacoes;
   btn.classList.toggle("esta-oculto", !!E.marcasOcultas);
   btn.setAttribute("aria-pressed", String(!!E.marcasOcultas));
