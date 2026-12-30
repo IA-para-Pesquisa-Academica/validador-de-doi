@@ -484,14 +484,17 @@ code {
 
 .btn-demo-olho {
   position: relative;
-  width: 30px;
-  height: 27px;
+  align-self: stretch;
+  min-height: 28px;
+  width: 32px;
   padding: 0;
   flex: none;
+  line-height: 0;
 }
 .btn-demo-olho svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
   display: block;
   flex: none;
 }
