@@ -507,22 +507,6 @@ code {
 .btn-demo-olho.esta-oculto .olho-aberto {
   display: block;
 }
-.btn-demo-olho:hover::after,
-.btn-demo-olho:focus-visible::after {
-  content: attr(data-tip);
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  padding: .2rem .48rem;
-  border-radius: 4px;
-  background: #060A11;
-  border: 1px solid #2A3D54;
-  color: #F2F5F9;
-  font-size: 11px;
-  white-space: nowrap;
-  z-index: 30;
-  pointer-events: none;
-}
 
 .corpo-janela {
   display: grid;

@@ -104,6 +104,7 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   font-size: 13px;
   line-height: 1;
 }
+.btn-icone-topo svg { pointer-events: none; }
 .btn-icone-topo:hover,
 .btn-icone-topo[aria-expanded="true"] {
   background: var(--marinho);
@@ -341,7 +342,7 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
 .btn:disabled, .btn-sec:disabled { opacity: .48; cursor: not-allowed; }
 .btn-sec:hover:not(:disabled) { border-color: var(--marinho); color: var(--marinho); }
 
-/* Botão de olho (mostrar / ocultar marcações) com tooltip instantâneo ao hover */
+/* Botão de olho (mostrar / ocultar marcações); a dica usa o title nativo do sistema */
 .btn-olho {
   position: relative;
   align-self: stretch;
@@ -378,23 +379,6 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   background: var(--papel);
   border-color: var(--marinho);
   color: var(--marinho);
-}
-.btn-olho:hover::after,
-.btn-olho:focus-visible::after {
-  content: attr(data-tip);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  right: 0;
-  padding: .24rem .52rem;
-  border-radius: 5px;
-  background: var(--forte);
-  color: var(--fundo);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, .24);
-  z-index: 40;
 }
 
 .estado {
