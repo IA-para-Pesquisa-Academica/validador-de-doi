@@ -236,6 +236,51 @@ function gerarXlsx(grupos, resultado) {
     pendente: "Não conferido",
   };
 
+  const linhas = grupos.map((g) => {
+    const est = estadoDe(resultado, g.chave);
+    const r = (resultado && resultado.get(g.chave)) || {};
+    const valores = [
+      { t: "s", v: g.doi },
+      { t: "n", v: g.ocorrencias ? g.ocorrencias.length : 1 },
+      { t: "s", v: ROTULO_ESTADO[est] || est },
+      { t: "s", v: r.titulo || "" },
+      { t: "s", v: (r.autores || []).join("; ") },
+      { t: "s", v: r.onde || "" },
+      r.ano != null && r.ano !== "" ? { t: "n", v: r.ano } : { t: "s", v: "" },
+      { t: "s", v: r.tipo || "" },
+      { t: "s", v: r.volume || "" },
+      { t: "s", v: r.numero || "" },
+      { t: "s", v: r.paginas || "" },
+      { t: "s", v: r.editora || "" },
+      { t: "s", v: r.issn || "" },
+      { t: "s", v: r.isbn || "" },
+      typeof r.citacoes === "number" ? { t: "n", v: r.citacoes } : { t: "s", v: "" },
+      { t: "s", v: urlDoi(g.doi) },
+      { t: "s", v: r.detalhe || "" },
+    ];
+    return { estado: est, valores, comentario: linhasComentario(g.doi, g.chave, resultado) };
+  });
+
+  const larguras = [
+    36, 13, 28, 48, 36, 32, 8, 18, 10, 10, 14, 24, 14, 16, 12, 42, 34,
+  ];
+  return gerarXlsxTabela({ cabecalho, linhas, larguras });
+}
+
+/* Planilha genérica com o mesmo visual: cabeçalho azul-marinho, linha amarela
+ * (encontrado), vermelha (não encontrado) ou cinza (erro / pendente), filtro,
+ * cabeçalho congelado e comentário opcional na coluna A.
+ *   op.cabecalho: ["Coluna", ...]
+ *   op.linhas:    [{ estado, valores: [{t:"s"|"n", v}], comentario?: [linhas] }]
+ *   op.larguras:  larguras das colunas (opcional)
+ *   op.nomeAba / op.autor (opcionais) */
+function gerarXlsxTabela(op) {
+  const cabecalho = op.cabecalho || [];
+  const linhasEnt = op.linhas || [];
+  const larguras = op.larguras || cabecalho.map(() => 22);
+  const nomeAba = escXml(String(op.nomeAba || "Conferência de DOI").replace(/[\\\/?*\[\]:]/g, " ").slice(0, 31));
+  const autor = escXml(op.autor || "Validador de DOI (Crossref)");
+
   /* Estilos (xl/styles.xml):
    *   0 = padrão
    *   1 = cabeçalho (fundo azul-marinho #15365C, texto branco em negrito)
@@ -296,31 +341,11 @@ function gerarXlsx(grupos, resultado) {
 
   const comentarios = []; /* { ref, linha0, col0, texto } */
 
-  grupos.forEach((g, idx) => {
+  linhasEnt.forEach((ln, idx) => {
     const numLinha = idx + 2;
-    const est = estadoDe(resultado, g.chave);
-    const r = (resultado && resultado.get(g.chave)) || {};
+    const est = ln.estado;
     const s = est === "ok" ? 2 : (est === "inexistente" ? 3 : 4);
-
-    const valores = [
-      { t: "s", v: g.doi },
-      { t: "n", v: g.ocorrencias ? g.ocorrencias.length : 1 },
-      { t: "s", v: ROTULO_ESTADO[est] || est },
-      { t: "s", v: r.titulo || "" },
-      { t: "s", v: (r.autores || []).join("; ") },
-      { t: "s", v: r.onde || "" },
-      r.ano != null && r.ano !== "" ? { t: "n", v: r.ano } : { t: "s", v: "" },
-      { t: "s", v: r.tipo || "" },
-      { t: "s", v: r.volume || "" },
-      { t: "s", v: r.numero || "" },
-      { t: "s", v: r.paginas || "" },
-      { t: "s", v: r.editora || "" },
-      { t: "s", v: r.issn || "" },
-      { t: "s", v: r.isbn || "" },
-      typeof r.citacoes === "number" ? { t: "n", v: r.citacoes } : { t: "s", v: "" },
-      { t: "s", v: urlDoi(g.doi) },
-      { t: "s", v: r.detalhe || "" },
-    ];
+    const valores = ln.valores || [];
 
     const cels = valores.map((item, j) => {
       const ref = colLetra(j) + numLinha;
@@ -329,7 +354,8 @@ function gerarXlsx(grupos, resultado) {
 
     linhasXml.push('<row r="' + numLinha + '">' + cels + '</row>');
 
-    const linhasCom = linhasComentario(g.doi, g.chave, resultado);
+    if (!ln.comentario || !ln.comentario.length) return;
+    const linhasCom = ln.comentario;
     comentarios.push({
       ref: "A" + numLinha,
       linha0: numLinha - 1,
@@ -338,15 +364,12 @@ function gerarXlsx(grupos, resultado) {
     });
   });
 
-  const larguras = [
-    36, 13, 28, 48, 36, 32, 8, 18, 10, 10, 14, 24, 14, 16, 12, 42, 34,
-  ];
   const colsXml = '<cols>' + larguras.map((w, i) =>
     '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'
   ).join("") + '</cols>';
 
   const ultimaCol = colLetra(cabecalho.length - 1);
-  const ultimaLin = Math.max(1, grupos.length + 1);
+  const ultimaLin = Math.max(1, linhasEnt.length + 1);
   const dim = 'A1:' + ultimaCol + ultimaLin;
   const temCom = comentarios.length > 0;
 
@@ -368,7 +391,7 @@ function gerarXlsx(grupos, resultado) {
   const commentsXml =
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
     '<comments xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    '<authors><author>Validador de DOI (Crossref)</author></authors>' +
+    '<authors><author>' + autor + '</author></authors>' +
     '<commentList>' +
     comentarios.map((c) => {
       const cab = c.linhas[0] || "";
@@ -416,7 +439,7 @@ function gerarXlsx(grupos, resultado) {
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
     '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"' +
     ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-    '<sheets><sheet name="Conferência de DOI" sheetId="1" r:id="rId1"/></sheets>' +
+    '<sheets><sheet name="' + nomeAba + '" sheetId="1" r:id="rId1"/></sheets>' +
     '</workbook>';
 
   const workbookRels =
@@ -980,6 +1003,7 @@ async function gerarDocx(op) {
 
 raiz.EXPORTAR = {
   gerarXlsx,
+  gerarXlsxTabela,
   gerarDocx,
   gerarDocxDeTexto,
   anotarDocxOriginal,

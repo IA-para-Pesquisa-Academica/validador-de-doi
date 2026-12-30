@@ -272,6 +272,10 @@ function aplicarIdiomaNaTela() {
   $("ler-docs").textContent = t.btnLerDocs;
   $("abrir-visao-pdf").textContent = t.btnVisaoPdf;
   $("copiar").textContent = t.btnCopiar;
+  $("baixar-csv").textContent = t.btnBaixarCsv;
+  $("baixar-csv").title = t.btnBaixarCsvTit;
+  $("baixar-xlsx").textContent = t.btnBaixarXlsx;
+  $("baixar-xlsx").title = t.btnBaixarXlsxTit;
   $("t-rodape-fontes").textContent = t.rodapeFontes;
   $("t-projeto-autor").textContent = t.projetoAutor;
 
@@ -865,6 +869,101 @@ function relatorio() {
   return L.join("\n");
 }
 
+/* ─────────────────────────── Relatório em CSV / XLSX ── */
+
+/* Tabela única usada pelos dois formatos: cabeçalho traduzido e uma linha
+ * por identificador (DOI ou PMID), com o estado para colorir no .xlsx. */
+function tabelaRelatorio() {
+  const t = T();
+  const EST = estados();
+  const cabecalho = [
+    t.colId, t.colTipo, t.colEstado, t.colFonte, t.colTitulo, t.colAutores,
+    t.colPublicacao, t.colAno, t.colEditora, t.colDoiAssociado, t.colOa,
+    t.colLink, t.colDetalhe,
+  ];
+  const linhas = E.dois.map((doi) => {
+    const ch = I.DOI.chave(doi);
+    const r = E.resultado.get(ch) || {};
+    const est = r.estado || "pendente";
+    const oa = E.unpaywall.get(ch);
+    const pmid = I.DOI.ehPmid(doi);
+    const autores = Array.isArray(r.autores) ? r.autores.join("; ") : (r.autores || "");
+    const ano = r.ano != null && r.ano !== "" && !isNaN(Number(r.ano))
+      ? { t: "n", v: Number(r.ano) } : { t: "s", v: r.ano || "" };
+    const valores = [
+      { t: "s", v: pmid ? I.DOI.numeroPmid(doi) : doi },
+      { t: "s", v: pmid ? "PMID" : "DOI" },
+      { t: "s", v: EST[est] ? EST[est].rotulo : est },
+      { t: "s", v: r.agencia || "" },
+      { t: "s", v: r.titulo || "" },
+      { t: "s", v: autores },
+      { t: "s", v: r.onde || "" },
+      ano,
+      { t: "s", v: r.editora || "" },
+      { t: "s", v: r.doiAssociado || "" },
+      { t: "s", v: oa && oa.estado === "aberto" && oa.url ? oa.url : "" },
+      { t: "s", v: I.DOI.url(doi) },
+      { t: "s", v: est === "ok" ? "" : (r.detalhe || "") },
+    ];
+    const comentario = [EST[est] ? EST[est].sinal + " " + EST[est].rotulo : est];
+    if (r.titulo) comentario.push(r.titulo);
+    const quem = obraEmUmaLinha(r);
+    if (quem) comentario.push(quem);
+    if (r.detalhe && est !== "ok") comentario.push(r.detalhe);
+    return { estado: est, valores, comentario };
+  });
+  return { cabecalho, linhas };
+}
+
+function csvRelatorio() {
+  const { cabecalho, linhas } = tabelaRelatorio();
+  const cel = (v) => {
+    let s = v == null ? "" : String(v);
+    /* Evita injeção de fórmula ao abrir no Excel / LibreOffice / Sheets. */
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\r\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const L = [cabecalho.map(cel).join(",")];
+  for (const ln of linhas) L.push(ln.valores.map((c) => cel(c.v)).join(","));
+  return "\ufeff" + L.join("\r\n") + "\r\n";
+}
+
+function nomeArquivoRelatorio(ext) {
+  const d = new Date();
+  const p2 = (n) => String(n).padStart(2, "0");
+  return "validador-doi-" + d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) +
+    "-" + p2(d.getHours()) + p2(d.getMinutes()) + "." + ext;
+}
+
+function baixarArquivo(nome, conteudo, tipo) {
+  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  mostrarProgresso(T().relatorioBaixado.replace("{arquivo}", nome), false);
+}
+
+function baixarCsv() {
+  baixarArquivo(nomeArquivoRelatorio("csv"), csvRelatorio(), "text/csv;charset=utf-8");
+}
+
+function baixarXlsx() {
+  const { cabecalho, linhas } = tabelaRelatorio();
+  const bytes = I.EXPORTAR.gerarXlsxTabela({
+    cabecalho,
+    linhas,
+    larguras: [30, 8, 28, 14, 48, 36, 32, 8, 24, 26, 40, 36, 34],
+    nomeAba: T().abaPlanilha,
+    autor: "Validador de DOI & PMID",
+  });
+  baixarArquivo(nomeArquivoRelatorio("xlsx"), bytes,
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+}
+
 async function ligar() {
   await carregarConfiguracoes();
   aplicarIdiomaNaTela();
@@ -907,6 +1006,8 @@ async function ligar() {
     await navigator.clipboard.writeText(relatorio());
     mostrarProgresso(T().relatorioCopiado, false);
   });
+  $("baixar-csv").addEventListener("click", baixarCsv);
+  $("baixar-xlsx").addEventListener("click", baixarXlsx);
 
   chrome.runtime.onMessage.addListener((msg) => {
     if (!msg || !msg.tipo) return;
