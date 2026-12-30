@@ -82,8 +82,77 @@ function noCaminho(doi) {
   return String(doi).split("/").map(encodeURIComponent).join("/");
 }
 
+/* Limpa o texto que vem dos registros.
+ *
+ * POR QUE ISTO É NECESSÁRIO
+ * O Crossref guarda o metadado como o editor depositou, e editor deposita
+ * entidade HTML: "Ciência &amp; Saúde Coletiva" é o nome real do periódico
+ * no registro. Mostrado cru, o leitor vê o "&amp;" na tela. Entre os
+ * periódicos brasileiros (prefixo 10.1590) isso aparece em cerca de 5% dos
+ * registros — não é caso raro.
+ *
+ * Alguns depósitos também trazem marcação JATS no título: <i>, <sub>,
+ * <sup>, <scp> (versalete) e afins, usados em nome de espécie, fórmula
+ * química e notação. Tira-se a MARCAÇÃO, preservando o conteúdo.
+ *
+ * O que NÃO se faz é apagar todo "<...>": um título legítimo pode conter
+ * "T < 4 K" ou "p < 0,05", e uma vassourada genérica comeria o texto. Só
+ * as etiquetas conhecidas saem, e por nome.
+ */
+const ETIQUETAS = "i|em|b|strong|sub|sup|scp|sc|span|u|small|tt|code|" +
+                  "italic|bold|roman|sans-serif|monospace|underline|" +
+                  "inline-formula|alternatives|mml:[a-z]+|jats:[a-z-]+";
+/* Duas formas, e as duas exigentes de propósito:
+ *   <i>  </i>  <br/>        etiqueta nua, nada entre o nome e o ">"
+ *   <span style="x">        com atributo, e atributo tem "="
+ * A exigência do "=" é o que separa etiqueta de expressão. Sem ela,
+ * "a<b e c>d" — um título com dois sinais de desigualdade — casava como
+ * se "<b e c>" fosse um <b> com atributos, e o título virava "ad". */
+const RE_ETIQUETA = new RegExp(
+  "</?(?:" + ETIQUETAS + ")\\s*/?>" +
+  "|<(?:" + ETIQUETAS + ")\\s+[^<>]*=[^<>]*>", "gi");
+
+const ENTIDADES = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0",
+  ndash: "\u2013", mdash: "\u2014", lsquo: "\u2018", rsquo: "\u2019",
+  ldquo: "\u201c", rdquo: "\u201d", hellip: "\u2026", deg: "\u00b0",
+  times: "\u00d7", middot: "\u00b7", eacute: "\u00e9", agrave: "\u00e0",
+  ccedil: "\u00e7", atilde: "\u00e3", otilde: "\u00f5", uuml: "\u00fc",
+  alpha: "\u03b1", beta: "\u03b2", gamma: "\u03b3", delta: "\u03b4",
+  mu: "\u03bc", plusmn: "\u00b1", le: "\u2264", ge: "\u2265",
+};
+
+/* Quebra e parágrafo viram ESPAÇO; as demais etiquetas somem sem deixar
+ * nada. A diferença não é estética: "H<sub>2</sub>O" tem de virar "H2O",
+ * e "linha<br/>seguinte" tem de virar "linha seguinte". Apagar as duas do
+ * mesmo jeito grudaria as palavras num caso ou separaria a fórmula no
+ * outro. */
+const RE_QUEBRA = /<\/?(?:br|p|div)(?:\s[^<>]*)?\/?>/gi;
+
+function texto(v) {
+  let s = String(v == null ? "" : v);
+  if (!s) return s;
+  s = s.replace(RE_QUEBRA, " ").replace(RE_ETIQUETA, "");
+  /* Numéricas primeiro, depois nomeadas; "&amp;lt;" (duplamente escapado,
+   * que também aparece) resolve-se em duas voltas. */
+  for (let volta = 0; volta < 2 && /&[a-zA-Z#]/.test(s); volta++) {
+    s = s.replace(/&#x([0-9a-fA-F]+);/g, (_, h) => {
+      const n = parseInt(h, 16);
+      return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : _;
+    });
+    s = s.replace(/&#(\d+);/g, (_, d) => {
+      const n = parseInt(d, 10);
+      return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : _;
+    });
+    s = s.replace(/&([a-zA-Z][a-zA-Z0-9]{1,12});/g,
+      (casou, nome) => Object.prototype.hasOwnProperty.call(ENTIDADES, nome)
+        ? ENTIDADES[nome] : casou);
+  }
+  return s.replace(/\s+/g, " ").trim();
+}
+
 function primeiro(v) {
-  return Array.isArray(v) ? (v[0] || "") : (v || "");
+  return texto(Array.isArray(v) ? (v[0] || "") : (v || ""));
 }
 
 function anoDe(d) {
@@ -100,8 +169,8 @@ function dados(d, agenciaPadrao) {
   const titulo = primeiro(d.title);
   const sub = primeiro(d.subtitle);
   const autores = (d.author || []).map(a => {
-    if (a.family) return (a.given ? a.given + " " : "") + a.family;
-    return a.literal || a.name || "";
+    if (a.family) return texto((a.given ? a.given + " " : "") + a.family);
+    return texto(a.literal || a.name || "");
   }).filter(Boolean);
 
   const r = {
@@ -111,7 +180,7 @@ function dados(d, agenciaPadrao) {
     autores,
     nAutores: (d.author || []).length,
     onde: primeiro(d["container-title"]) || primeiro(d["short-container-title"]),
-    editora: d.publisher || "",
+    editora: texto(d.publisher || ""),
     ano: anoDe(d),
     tipo: d.type || "",
     volume: d.volume || "",
@@ -137,11 +206,11 @@ function dados(d, agenciaPadrao) {
 function dadosDataCite(d, doiOriginal) {
   const attr = (d && d.data && d.data.attributes) || {};
   const titulos = Array.isArray(attr.titles) ? attr.titles : [];
-  const titulo = (titulos[0] && titulos[0].title) || "";
+  const titulo = texto((titulos[0] && titulos[0].title) || "");
   const criadores = Array.isArray(attr.creators) ? attr.creators : [];
   const autores = criadores.map(c => {
     if (c.familyName) return (c.givenName ? c.givenName + " " : "") + c.familyName;
-    return c.name || "";
+    return texto(c.name || "");
   }).filter(Boolean);
 
   const container = attr.container || {};
@@ -153,7 +222,7 @@ function dadosDataCite(d, doiOriginal) {
     autores,
     nAutores: criadores.length,
     onde: container.title || "",
-    editora: attr.publisher || "",
+    editora: texto(attr.publisher || ""),
     ano: attr.publicationYear || null,
     tipo: tipos.resourceTypeGeneral || tipos.ris || "dataset",
     volume: container.volume || "",
@@ -197,10 +266,10 @@ function urlPubMedLote(pmids, op) {
 /* Converte um item do JSON da NCBI E-Summary (`result[uid]`) no formato
  * unificado usado por tooltips, lista, planilha `.xlsx` e `.docx`. */
 function dadosPubMed(item, uid) {
-  const tituloBruto = String((item && item.title) || "").replace(/\s+/g, " ").trim();
+  const tituloBruto = texto((item && item.title) || "");
   const titulo = tituloBruto.replace(/\.$/, "");
   const listaAutores = Array.isArray(item && item.authors) ? item.authors : [];
-  const autores = listaAutores.map(a => String((a && a.name) || "").trim()).filter(Boolean);
+  const autores = listaAutores.map(a => texto((a && a.name) || "")).filter(Boolean);
 
   let ano = null;
   const mAno = /\b(1[89]\d{2}|20\d{2})\b/.exec(String((item && (item.pubdate || item.sortpubdate)) || ""));
@@ -228,7 +297,7 @@ function dadosPubMed(item, uid) {
     titulo,
     autores,
     nAutores: listaAutores.length,
-    onde: (item && (item.fulljournalname || item.source)) || "",
+    onde: texto((item && (item.fulljournalname || item.source)) || ""),
     editora: "NCBI PubMed",
     ano,
     tipo: tipos[0] || "journal-article",

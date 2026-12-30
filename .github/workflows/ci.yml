@@ -46,7 +46,8 @@ jobs:
               man = json.loads(zf.read("manifest.json").decode("utf-8"))
               assert man["manifest_version"] == 3
               print(f"OK: extensao-chrome-doi.zip validado ({len(nomes)} arquivos, v{man['version']})")
-          for arq_site in ("docs/index.html", "docs/estilo.css", "docs/site.js", "docs/logo.svg"):
+          for arq_site in ("docs/index.html", "docs/privacidade.html",
+                           "docs/estilo.css", "docs/site.js", "docs/logo.svg"):
               assert os.path.isfile(arq_site), f"Arquivo do GitHub Pages ausente: {arq_site}"
           PY
 

@@ -197,11 +197,52 @@ code {
   flex-wrap: wrap;
 }
 
+/* Os três controles do topo — dois selects e o botão do GitHub — são de
+ * espécies diferentes (<select> e <a>) e precisam parecer irmãos. Três
+ * coisas fazem isso, e nenhuma é opcional:
+ *
+ * 1. ALTURA COMUM declarada (--alto-topo), em vez de deixar cada um
+ *    resolver a sua a partir do padding. Padding igual em caixas
+ *    diferentes NÃO dá altura igual: o <select> nativo soma a métrica
+ *    interna dele por cima.
+ * 2. `appearance: none` nos selects. Sem isso o Chrome mantém a seta
+ *    dele, que vem com um recuo próprio à direita — daí o vão largo entre
+ *    o texto e a seta, e o desalinhamento com o botão ao lado.
+ * 3. A seta desenhada por nós, no ::after do invólucro, com borda em
+ *    `currentColor`. Herda a cor do tema sem precisar de uma segunda
+ *    regra para o modo noturno, e sem data-URI de SVG, que teria a cor
+ *    congelada dentro. */
+:root { --alto-topo: 2.1rem; }
+
+.grupo-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.grupo-select::after {
+  content: "";
+  position: absolute;
+  right: .62rem;
+  width: .4rem;
+  height: .4rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-.12rem) rotate(45deg);
+  opacity: .65;
+  pointer-events: none;   /* a seta não pode roubar o clique do select */
+}
+.grupo-select:hover::after { opacity: 1; }
+
 .select-topo {
+  appearance: none;
+  -webkit-appearance: none;
   font: inherit;
   font-size: .82rem;
   font-weight: 600;
-  padding: .35rem .55rem;
+  line-height: 1;
+  height: var(--alto-topo);
+  box-sizing: border-box;
+  padding: 0 1.75rem 0 .7rem;   /* espaço à direita para a seta nossa */
   border-radius: 6px;
   border: 1px solid #263649;
   background: #0E1623;
@@ -213,12 +254,17 @@ code {
   border-color: var(--hero-acento);
   outline: none;
 }
+/* O menu aberto é desenhado pelo sistema, não pela página: sem isto as
+ * opções saem em texto escuro sobre fundo escuro em parte dos sistemas. */
+.select-topo option { background: #0E1623; color: #E6ECF3; }
 
 .btn-topo-gh {
   display: inline-flex;
   align-items: center;
   gap: .4rem;
-  padding: .36rem .7rem;
+  height: var(--alto-topo);
+  box-sizing: border-box;
+  padding: 0 .8rem;
   border-radius: 6px;
   border: 1px solid #263649;
   background: #0E1623;
@@ -226,6 +272,7 @@ code {
   text-decoration: none;
   font-size: .82rem;
   font-weight: 600;
+  line-height: 1;
 }
 .btn-topo-gh:hover {
   border-color: var(--hero-acento);

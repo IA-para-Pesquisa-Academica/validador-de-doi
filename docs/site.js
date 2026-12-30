@@ -137,6 +137,7 @@ const I18N_SITE = {
     inst3: "Clique em Carregar sem compactação e selecione a pasta descompactada.",
     inst4: "Opcional para PDFs locais (file://): nos detalhes da extensão, ative Permitir acesso a URLs de arquivo.",
     rodapeAutor: "Projeto IA para Pesquisa Acadêmica · Frederico Schmitt Kremer",
+    rodapePrivacidade: "Privacidade",
     rodapeLicencaHtml: 'Código-fonte sob licença <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>; textos e documentação sob <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.',
   },
 
@@ -193,6 +194,7 @@ const I18N_SITE = {
     inst3: "Click Load unpacked and select the extracted folder.",
     inst4: "Optional for local PDFs (file://): open extension details and enable Allow access to file URLs.",
     rodapeAutor: "IA para Pesquisa Acadêmica Project · Frederico Schmitt Kremer",
+    rodapePrivacidade: "Privacy",
     rodapeLicencaHtml: 'Source code licensed under <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>; text and documentation under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.',
   },
 
@@ -249,6 +251,7 @@ const I18N_SITE = {
     inst3: "Haz clic en Cargar descomprimida y selecciona la carpeta extraída.",
     inst4: "Opcional para PDF locales (file://): en los detalles de la extensión, activa Permitir acceso a URL de archivo.",
     rodapeAutor: "Proyecto IA para Pesquisa Acadêmica · Frederico Schmitt Kremer",
+    rodapePrivacidade: "Privacidad",
     rodapeLicencaHtml: 'Código fuente bajo licencia <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>; textos y documentación bajo <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.',
   },
 };
@@ -358,6 +361,7 @@ function aplicarIdioma(novo) {
     "t-inst-3": t.inst3,
     "t-inst-4": t.inst4,
     "t-rodape-autor": t.rodapeAutor,
+    "t-rodape-privacidade": t.rodapePrivacidade,
   };
 
   for (const [id, valor] of Object.entries(mapaTexto)) {
