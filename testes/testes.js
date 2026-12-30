@@ -603,9 +603,9 @@ test("painel da extensão Chrome traz olho mostrar/ocultar, bandeiras PT/EN/ES, 
 });
 
 test("extensão Chrome baixa relatório em CSV e XLSX (planilha genérica colorida)", async () => {
-  const raizExt = path.join(__dirname, "..", "..", "..", "extensao-doi");
-  const popupHtml = fs.readFileSync(path.join(raizExt, "popup", "popup.html"), "utf8");
-  const popupJs = fs.readFileSync(path.join(raizExt, "popup", "popup.js"), "utf8");
+  const caminhoPopup = path.join(__dirname, "..", "src", "chrome", "popup", "popup.html");
+  const popupHtml = fs.readFileSync(caminhoPopup, "utf8");
+  const popupJs = fs.readFileSync(path.join(path.dirname(caminhoPopup), "popup.js"), "utf8");
   assert.ok(popupHtml.includes('id="baixar-csv"') && popupHtml.includes('id="baixar-xlsx"'));
   assert.ok(popupHtml.includes("../nucleo/exportar.js"), "popup carrega o exportador local");
   assert.ok(popupJs.includes("gerarXlsxTabela") && popupJs.includes("\\ufeff"));
