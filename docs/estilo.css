@@ -484,9 +484,25 @@ code {
 
 .btn-demo-olho {
   position: relative;
-  width: 28px;
-  height: 26px;
+  width: 30px;
+  height: 27px;
   padding: 0;
+  flex: none;
+}
+.btn-demo-olho svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  flex: none;
+}
+.btn-demo-olho .olho-fechado {
+  display: none;
+}
+.btn-demo-olho.esta-oculto .olho-aberto {
+  display: none;
+}
+.btn-demo-olho.esta-oculto .olho-fechado {
+  display: block;
 }
 .btn-demo-olho:hover::after,
 .btn-demo-olho:focus-visible::after {
