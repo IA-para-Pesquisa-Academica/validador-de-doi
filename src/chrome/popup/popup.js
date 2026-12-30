@@ -145,7 +145,6 @@ function atualizarBotaoOlho() {
   const rotulo = E.marcasOcultas ? t.mostrarMarcacoes : t.ocultarMarcacoes;
   btn.classList.toggle("esta-oculto", !!E.marcasOcultas);
   btn.setAttribute("aria-pressed", String(!!E.marcasOcultas));
-  btn.setAttribute("data-tip", rotulo);
   btn.setAttribute("title", rotulo);
   btn.setAttribute("aria-label", rotulo);
 }

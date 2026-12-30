@@ -296,7 +296,6 @@ function atualizarBotaoOlhoDemo() {
   const rotulo = marcasOcultasDemo ? t.mostrarMarcas : t.ocultarMarcas;
   btn.classList.toggle("esta-oculto", !!marcasOcultasDemo);
   btn.setAttribute("aria-pressed", String(!!marcasOcultasDemo));
-  btn.setAttribute("data-tip", rotulo);
   btn.setAttribute("title", rotulo);
   btn.setAttribute("aria-label", rotulo);
   $("demo-palco").classList.toggle("marcas-ocultas", marcasOcultasDemo);
