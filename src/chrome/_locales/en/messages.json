@@ -3,12 +3,12 @@
     "message": "DOI Validator"
   },
   "appDesc": {
-    "message": "Finds DOIs on any web page, online editor or PDF and checks each one against Crossref, DataCite, mEDRA, JaLC and KISTI with inline tooltips."
+    "message": "Finds DOIs and PubMed IDs (PMID) on web pages, online editors or open PDF tabs and checks each one in 1 step on Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI and Unpaywall."
   },
   "actionTitle": {
-    "message": "Validate DOIs on this page"
+    "message": "Validate DOIs and PMIDs on this tab"
   },
   "menuValidar": {
-    "message": "Validate DOIs on this page"
+    "message": "Validate DOIs and PMIDs on this page"
   }
 }

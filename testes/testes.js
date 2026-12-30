@@ -528,6 +528,7 @@ test("crossref.js normaliza toggles individuais de fontes e filtra URLs prevista
     medra: true,
     jalc: true,
     kisti: true,
+    pubmed: true,
   });
 
   const soDatacite = CROSSREF.normalizarFontes({
@@ -536,10 +537,12 @@ test("crossref.js normaliza toggles individuais de fontes e filtra URLs prevista
     medra: false,
     jalc: false,
     kisti: false,
+    pubmed: false,
   });
   assert.strictEqual(CROSSREF.agenciaHabilitada("Crossref", soDatacite), false);
   assert.strictEqual(CROSSREF.agenciaHabilitada("DataCite", soDatacite), true);
   assert.strictEqual(CROSSREF.agenciaHabilitada("JaLC", soDatacite), false);
+  assert.strictEqual(CROSSREF.agenciaHabilitada("PubMed", soDatacite), false);
   assert.deepStrictEqual(CROSSREF.nomesFontesAtivas(soDatacite), ["DataCite"]);
 
   const prev = CROSSREF.urlsPrevistas(["10.5281/zenodo.123"], { fontes: soDatacite });
@@ -549,19 +552,51 @@ test("crossref.js normaliza toggles individuais de fontes e filtra URLs prevista
     "com DataCite ligado deve prever consulta a api.datacite.org");
 });
 
-test("painel da extensão Chrome não tem upload manual de PDF e traz engrenagem, toggles e seletor de tema", () => {
+test("extrai PubMed ID (PMID) de texto corrido e URLs oficiais e normaliza E-Summary", () => {
+  const txt = "Estudo clássico (PMID: 23868262) e AlphaFold em https://pubmed.ncbi.nlm.nih.gov/34265844/. Ano 2026 isolado não casa.";
+  const ach = DOI.achar(txt);
+  assert.deepStrictEqual(ach.map(a => a.doi), ["PMID:23868262", "PMID:34265844"]);
+  assert.strictEqual(DOI.ehPmid(ach[0].doi), true);
+  assert.strictEqual(DOI.numeroPmid(ach[0].doi), "23868262");
+  assert.strictEqual(DOI.url("PMID:34265844"), "https://pubmed.ncbi.nlm.nih.gov/34265844/");
+  assert.strictEqual(DOI.daUrl("https://www.ncbi.nlm.nih.gov/pubmed/34265844?dopt=Abstract"), "PMID:34265844");
+
+  const pmNorm = CROSSREF.dadosPubMed({
+    title: "Highly accurate protein structure prediction with AlphaFold.",
+    authors: [{ name: "Jumper J" }, { name: "Evans R" }],
+    fulljournalname: "Nature",
+    pubdate: "2021 Aug",
+    volume: "596",
+    issue: "7873",
+    pages: "583-589",
+    articleids: [{ idtype: "pubmed", value: "34265844" }, { idtype: "doi", value: "10.1038/s41586-021-03819-2" }],
+  }, "34265844");
+  assert.strictEqual(pmNorm.agencia, "PubMed");
+  assert.strictEqual(pmNorm.doi, "PMID:34265844");
+  assert.strictEqual(pmNorm.doiAssociado, "10.1038/s41586-021-03819-2");
+  assert.strictEqual(pmNorm.ano, 2021);
+
+  const prevPm = CROSSREF.urlsPrevistas(["PMID:34265844"], {});
+  assert.ok(prevPm.linhas.some(l => l.url.includes("eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi")));
+});
+
+test("painel da extensão Chrome traz olho mostrar/ocultar, bandeiras PT/EN/ES, toggles e logo", () => {
   const popupHtml = fs.readFileSync(
     path.join(__dirname, "..", "src", "chrome", "popup", "popup.html"),
     "utf8"
   );
   assert.ok(!popupHtml.includes('type="file"'), "opção manual Abrir PDF removida do painel");
+  assert.ok(!popupHtml.includes('id="limpar"'), "botão antigo Tirar as marcas substituído pelo olho");
+  assert.ok(popupHtml.includes('id="btn-visibilidade"'), "botão de olho aberto/fechado presente");
+  assert.ok(popupHtml.includes("ocultar marcações"), "tooltip ocultar marcações presente");
+  assert.ok(popupHtml.includes("🇧🇷") && popupHtml.includes("🇺🇸") && popupHtml.includes("🇪🇸"),
+    "emojis de bandeira Brasil, EUA e Espanha presentes no seletor de idioma");
   assert.ok(popupHtml.includes('id="btn-config"'), "botão de engrenagem presente ao lado do FAQ");
   assert.ok(popupHtml.includes('id="btn-faq"'), "botão i de FAQ presente");
   assert.ok(popupHtml.includes('id="seletor-tema"'), "seletor de modo auto/diurno/noturno presente");
-  for (const idToggle of ["chk-crossref", "chk-datacite", "chk-medra", "chk-jalc", "chk-kisti", "chk-unpaywall"]) {
+  for (const idToggle of ["chk-crossref", "chk-pubmed", "chk-datacite", "chk-medra", "chk-jalc", "chk-kisti", "chk-unpaywall"]) {
     assert.ok(popupHtml.includes('id="' + idToggle + '"'), "toggle ausente: " + idToggle);
   }
-  /* Unpaywall deve vir desabilitado por padrão (sem atributo checked no HTML) */
   const tagUnpaywall = popupHtml.match(/<input[^>]*id="chk-unpaywall"[^>]*>/);
   assert.ok(tagUnpaywall && !/\bchecked\b/i.test(tagUnpaywall[0]),
     "Unpaywall deve estar desabilitado por padrão");

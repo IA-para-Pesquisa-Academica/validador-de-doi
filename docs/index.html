@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title id="doc-title">Validador de DOI &amp; PMID — Extensão para Google Chrome · IA para Pesquisa Acadêmica</title>
+<meta name="description" content="Extensão aberta e auditável para Google Chrome que detecta e valida DOIs e PubMed IDs (PMID) em um único passo no Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI e Unpaywall.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+<script>
+try {
+  var tm = localStorage.getItem("vdoi_site_tema");
+  if (tm === "diurno" || tm === "noturno") {
+    document.documentElement.setAttribute("data-tema", tm);
+  }
+} catch (e) {}
+</script>
+</head>
+<body>
+
+<a class="pular-conteudo" href="#conteudo-principal" id="t-pular">Pular para o conteúdo principal</a>
+
+<!-- ───────────────────────── Barra superior fixa ── -->
+<header class="barra-topo">
+  <div class="conteiner barra-topo-miolo">
+    <a href="#" class="marca-link" aria-label="Validador de DOI — IA para Pesquisa Acadêmica">
+      <img src="logo.svg" width="34" height="34" alt="" class="marca-img" aria-hidden="true">
+      <div class="marca-txt">
+        <strong id="t-nav-titulo">Validador de DOI</strong>
+        <span id="t-nav-projeto">IA para Pesquisa Acadêmica</span>
+      </div>
+    </a>
+
+    <nav class="controles-topo" aria-label="Idioma e tema visual">
+      <div class="grupo-select">
+        <label class="sr-only" for="site-tema" id="t-lbl-tema">Tema visual</label>
+        <select id="site-tema" class="select-topo">
+          <option value="auto" id="t-opt-auto">Auto</option>
+          <option value="diurno" id="t-opt-diurno">Diurno</option>
+          <option value="noturno" id="t-opt-noturno">Noturno</option>
+        </select>
+      </div>
+
+      <div class="grupo-select">
+        <label class="sr-only" for="site-idioma" id="t-lbl-idioma">Idioma</label>
+        <select id="site-idioma" class="select-topo" aria-label="Idioma / Language / Idioma">
+          <option value="pt">🇧🇷 Português</option>
+          <option value="en">🇺🇸 English</option>
+          <option value="es">🇪🇸 Español</option>
+        </select>
+      </div>
+
+      <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi"
+         target="_blank" rel="noopener noreferrer" class="btn-topo-gh" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo-principal">
+
+  <!-- ───────────────────────── Hero com Parallax da Máscara Causal ── -->
+  <section class="hero">
+    <div class="hero-camada-parallax" aria-hidden="true">
+      <div class="grade-causal parallax-lento" data-parallax="-0.14"></div>
+      <div class="selo-flutuante parallax-rapido" data-parallax="0.10"></div>
+    </div>
+
+    <div class="conteiner hero-grade">
+      <div class="hero-texto">
+        <p class="etiqueta-hero" id="t-hero-etiqueta">Extensão Manifest V3 · 100% Local &amp; Auditável</p>
+        <h1 id="t-hero-titulo">Detecte DOIs e PubMed IDs falsos ou trocados onde você lê e revisa.</h1>
+        <p class="hero-sub" id="t-hero-sub">
+          Em um único clique, varre páginas de periódicos, Google Docs, Word Online, campos de texto e PDFs abertos em abas do Chrome — conferindo cada referência no <strong>Crossref</strong>, <strong>PubMed (PMID)</strong>, <strong>DataCite</strong>, <strong>mEDRA</strong>, <strong>JaLC</strong>, <strong>KISTI</strong> e <strong>Unpaywall</strong> sem enviar uma linha do seu manuscrito.
+        </p>
+
+        <div class="hero-ctas">
+          <!-- Placeholder oficial para a Chrome Web Store -->
+          <a href="#chrome-web-store-em-breve" id="btn-chrome-store" class="btn-primario"
+             data-placeholder-store="true" aria-describedby="aviso-store-placeholder">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path fill="currentColor" d="M12 2a10 10 0 0 0-8.65 5h8.65a4.5 4.5 0 0 1 3.9 6.75l-4.33 7.5A10 10 0 1 0 12 2Zm-9.53 6.9A10 10 0 0 0 10.1 21.8l4.33-7.5A4.5 4.5 0 0 1 7.5 12c0-.96.3-1.85.81-2.58L2.47 8.9ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/>
+            </svg>
+            <span id="t-cta-store">Instalar na Chrome Web Store</span>
+            <span class="selo-breve" id="t-cta-breve">Em breve</span>
+          </a>
+
+          <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/releases"
+             target="_blank" rel="noopener noreferrer" class="btn-secundario">
+            <span id="t-cta-zip">Baixar pacote .zip (GitHub Release)</span>
+          </a>
+        </div>
+
+        <p class="nota-store" id="aviso-store-placeholder" role="status" aria-live="polite" hidden></p>
+
+        <ul class="pilares-rapidos" aria-label="Destaques técnicos">
+          <li id="t-pilar-1">✓ Verde para encontrados, ✗ vermelho para não verificados</li>
+          <li id="t-pilar-2">Zero servidor intermediário (conformidade CNPq / CAPES)</li>
+          <li id="t-pilar-3">Código aberto MIT · PT / EN / ES</li>
+        </ul>
+      </div>
+
+      <!-- Palco interativo: demonstração animada de marcador amarelo + painel lateral -->
+      <div class="palco-demo parallax-medio" data-parallax="0.06">
+        <div class="janela-navegador" aria-label="Simulação interativa da extensão Validador de DOI no Chrome">
+          <div class="barra-janela">
+            <div class="bolinhas-janela" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="url-janela">
+              <span class="cadeado" aria-hidden="true">🔒</span>
+              <span>manuscrito-revisao.pdf — Chrome</span>
+            </div>
+            <div class="acoes-demo">
+              <button type="button" id="btn-replay-demo" class="btn-demo-acao">
+                <span id="t-demo-replay">↻ Reexecutar varredura</span>
+              </button>
+              <button type="button" id="btn-olho-demo" class="btn-demo-olho"
+                      data-tip="ocultar marcações" title="ocultar marcações"
+                      aria-label="ocultar marcações" aria-pressed="false">
+                <svg id="demo-olho-aberto" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+                  <path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5ZM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5Zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3Z"/>
+                </svg>
+                <svg id="demo-olho-fechado" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" hidden>
+                  <path fill="currentColor" d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7ZM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27Z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="corpo-janela" id="demo-palco">
+            <!-- Artigo simulado com passagem do marca-texto amarelo -->
+            <div class="folha-artigo" id="demo-folha">
+              <p class="folha-secao" id="t-demo-secao">References / Referências</p>
+
+              <div class="ref-bloco" data-ref-idx="0">
+                <p class="ref-texto">
+                  1. Kucsko G, Maurer PC, Yao NY, et al. Nanometre-scale thermometry in a living cell. <em>Nature</em>. 2013;500(7460):54–58.
+                  doi:<button type="button" class="marca-demo" data-idx="0">10.1038/nature12373<span class="sinal-demo" aria-hidden="true">✓</span></button>
+                </p>
+              </div>
+
+              <div class="ref-bloco" data-ref-idx="1">
+                <p class="ref-texto">
+                  2. Almeida R, Chen W. Autonomous Literature Synthesis via Zero-Hallucination Transformers. <em>J Comput Metascience</em>. 2025;14(2):88–104.
+                  doi:<button type="button" class="marca-demo" data-idx="1">10.1016/j.jcmeta.2025.11.094<span class="sinal-demo" aria-hidden="true">✗</span></button>
+                </p>
+              </div>
+
+              <div class="ref-bloco" data-ref-idx="2">
+                <p class="ref-texto">
+                  3. Jumper J, Evans R, Pritzel A, et al. Highly accurate protein structure prediction with AlphaFold. <em>Nature</em>. 2021;596:583–589.
+                  <button type="button" class="marca-demo" data-idx="2">PMID: 34265844<span class="sinal-demo" aria-hidden="true">✓</span></button>
+                </p>
+              </div>
+
+              <div class="ref-bloco" data-ref-idx="3">
+                <p class="ref-texto">
+                  4. Santos M. Clinical Benchmark of Synthetic Biomarkers in Intensive Care. <em>Lancet Digit Med</em>. 2026;8:12–19.
+                  <button type="button" class="marca-demo" data-idx="3">PMID: 999888777<span class="sinal-demo" aria-hidden="true">✗</span></button>
+                </p>
+              </div>
+
+              <!-- Tooltip dinâmico ao clicar/focar/passar o mouse em qualquer DOI ou PMID acima -->
+              <div class="tooltip-demo" id="demo-tooltip" role="region" aria-live="polite">
+                <div class="tooltip-cab">
+                  <span class="tooltip-badge ok" id="demo-tt-badge">✓ Crossref</span>
+                  <code id="demo-tt-id">10.1038/nature12373</code>
+                </div>
+                <strong class="tooltip-titulo" id="demo-tt-titulo">Nanometre-scale thermometry in a living cell</strong>
+                <p class="tooltip-meta" id="demo-tt-meta">G. Kucsko; P. C. Maurer et al. · Nature · 2013</p>
+                <p class="tooltip-nota" id="demo-tt-nota"></p>
+              </div>
+            </div>
+
+            <!-- Miniatura fiel do Side Panel da extensão -->
+            <aside class="mini-painel" aria-label="Painel lateral da extensão">
+              <div class="mini-topo">
+                <div class="mini-marca">
+                  <img src="logo.svg" width="18" height="18" alt="" aria-hidden="true">
+                  <strong id="t-mini-titulo">Validador de DOI</strong>
+                </div>
+                <div class="mini-icones" aria-hidden="true">
+                  <span class="mini-pill">⚙</span>
+                  <span class="mini-pill"><em>i</em></span>
+                </div>
+              </div>
+              <p class="mini-status" id="demo-mini-status">4 identificadores: 2 conferem; 2 não encontrados.</p>
+              <div class="mini-lista" id="demo-mini-lista"></div>
+            </aside>
+          </div>
+        </div>
+        <p class="legenda-demo" id="t-demo-legenda">Passe o mouse ou clique sobre qualquer DOI ou PMID destacado acima para inspecionar o retorno real vs. alucinado.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── Faixa de Redes Sociais do Projeto ── -->
+  <section class="faixa-social" aria-label="Redes sociais do projeto IA para Pesquisa Acadêmica">
+    <div class="conteiner faixa-social-miolo">
+      <p class="social-chamada" id="t-social-chamada">
+        Acompanhe o projeto <strong>IA para Pesquisa Acadêmica</strong> (<code>@ia_para_pesquisa</code>):
+      </p>
+      <div class="links-sociais">
+        <a href="https://www.instagram.com/ia_para_pesquisa/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @ia_para_pesquisa">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M7.03.08c-1.28.06-2.15.26-2.91.56a5.88 5.88 0 0 0-2.12 1.39A5.88 5.88 0 0 0 .62 4.16C.32 4.92.12 5.8.06 7.07 0 8.35 0 8.76 0 12s.02 3.67.08 4.95c.06 1.28.26 2.15.56 2.91.31.79.72 1.46 1.39 2.12.67.67 1.34 1.07 2.13 1.38.76.3 1.64.5 2.91.55 1.28.06 1.69.07 4.95.06 3.26 0 3.67-.02 4.95-.08 1.28-.06 2.15-.27 2.91-.56a5.88 5.88 0 0 0 2.12-1.39c.67-.67 1.07-1.34 1.38-2.13.3-.76.5-1.64.55-2.91.06-1.28.07-1.69.06-4.95 0-3.26-.02-3.67-.08-4.95-.06-1.28-.26-2.15-.56-2.91a5.88 5.88 0 0 0-1.39-2.12A5.88 5.88 0 0 0 19.84.62C19.07.32 18.2.12 16.92.06 15.65 0 15.24 0 11.98 0S8.31.02 7.03.08Zm4.98 5.76a6.16 6.16 0 1 1 0 12.32 6.16 6.16 0 0 1 0-12.32Zm0 10.16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm6.4-11.85a1.44 1.44 0 1 1 0 2.88 1.44 1.44 0 0 1 0-2.88Z"/></svg>
+          <span>Instagram</span>
+        </a>
+        <a href="https://www.tiktok.com/@ia_para_pesquisa" target="_blank" rel="noopener noreferrer" aria-label="TikTok @ia_para_pesquisa">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07Z"/></svg>
+          <span>TikTok</span>
+        </a>
+        <a href="https://www.youtube.com/@ia_para_pesquisa" target="_blank" rel="noopener noreferrer" aria-label="YouTube @ia_para_pesquisa">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="m18.93 9.99-1.44-.6 1.72-.91a4.48 4.48 0 0 0 1.87-6.08 4.51 4.51 0 0 0-6.09-1.87L4.79 5.93a4.5 4.5 0 0 0-2.4 4.19 4.52 4.52 0 0 0 2.67 3.9l1.44.6-1.71.9a4.51 4.51 0 0 0-2.37 3.97A4.53 4.53 0 0 0 6.93 24c.73 0 1.44-.17 2.08-.51l10.21-5.41a4.49 4.49 0 0 0 2.39-4.19 4.53 4.53 0 0 0-2.68-3.9ZM9.6 15.19V8.82l6.01 3.19Z"/></svg>
+          <span>YouTube</span>
+        </a>
+        <a href="https://github.com/IA-para-Pesquisa-Academica" target="_blank" rel="noopener noreferrer" aria-label="GitHub IA para Pesquisa Acadêmica">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57v-2.04c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.48 5.92.42.36.81 1.1.81 2.22v3.29c0 .31.21.69.82.57A12 12 0 0 0 12 .3Z"/></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── Como funciona em 1 único passo ── -->
+  <section class="secao">
+    <div class="conteiner">
+      <div class="cab-secao revelar">
+        <p class="sobretitulo" id="t-fluxo-sobre">Fluxo unificado</p>
+        <h2 id="t-fluxo-titulo">Extração, conferência multibase e acesso aberto em um único passo</h2>
+        <p class="sub-secao" id="t-fluxo-sub">
+          Sem copiar e colar parágrafos para sites externos: o painel lateral permanece aberto enquanto você alterna entre abas, artigos e PDFs.
+        </p>
+      </div>
+
+      <div class="grade-recursos">
+        <article class="cartao-recurso revelar">
+          <div class="num-recurso">01</div>
+          <h3 id="t-rec1-tit">Sites, Editores Online e PDFs em Aba</h3>
+          <p id="t-rec1-txt">
+            Funciona em portais acadêmicos (texto corrido e links <code>&lt;a href&gt;</code>), Google Docs, Word Online, campos <code>&lt;textarea&gt;</code> e diretamente em PDFs abertos em abas do navegador (com texto selecionável ou camada de OCR).
+          </p>
+        </article>
+
+        <article class="cartao-recurso revelar">
+          <div class="num-recurso">02</div>
+          <h3 id="t-rec2-tit">7 Fontes Configuráveis na Engrenagem</h3>
+          <p id="t-rec2-txt">
+            Habilite ou desabilite individualmente <strong>Crossref</strong>, <strong>PubMed (PMID)</strong>, <strong>DataCite</strong>, <strong>mEDRA</strong>, <strong>JaLC</strong>, <strong>KISTI</strong> e <strong>Unpaywall</strong> (busca legal de PDFs em acesso aberto mediante seu e-mail).
+          </p>
+        </article>
+
+        <article class="cartao-recurso revelar">
+          <div class="num-recurso">03</div>
+          <h3 id="t-rec3-tit">Marca-texto, Olho Visível/Oculto e Temas</h3>
+          <p id="t-rec3-txt">
+            Destaques claros em verde (<code>✓</code> verificado) e vermelho (<code>✗</code> não encontrado), botão de olho para ocultar ou mostrar marcações instantaneamente na página, e modo Diurno, Noturno ou Automático.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── Comparativo Real vs. Alucinado ── -->
+  <section class="secao secao-contraste">
+    <div class="conteiner">
+      <div class="cab-secao revelar">
+        <p class="sobretitulo" id="t-casos-sobre">Por que validar importa</p>
+        <h2 id="t-casos-titulo">Três armadilhas que parecem citações perfeitas a olho nu</h2>
+      </div>
+
+      <div class="grade-casos">
+        <article class="cartao-caso caso-ok revelar">
+          <span class="etiqueta-caso verde" id="t-caso1-tag">✓ Identificador real e coerente</span>
+          <code class="codigo-caso">doi:10.1002/(sici)1099-1697(199803/04)7:2&lt;111::aid-jsc318&gt;3.0.co;2-q</code>
+          <p id="t-caso1-txt">
+            DOIs antigos da era SICI contêm parênteses, sinais <code>&lt; &gt;</code> e ponto-e-vírgula que quebram validadores comuns, além de links com parâmetros <code>?domain=...</code>. O núcleo ISO 26324 limpa a URL, preserva os parênteses internos e confirma a obra exata.
+          </p>
+        </article>
+
+        <article class="cartao-caso caso-erro revelar">
+          <span class="etiqueta-caso vermelho" id="t-caso2-tag">✗ DOI ou PMID fabricado (404)</span>
+          <code class="codigo-caso">doi:10.1016/j.jcmeta.2025.11.094 · PMID: 999888777</code>
+          <p id="t-caso2-txt">
+            Modelos de linguagem geram prefixos reais de grandes editoras (<code>10.1016</code>, <code>10.1038</code>) combinados com sufixos plausíveis que não existem em nenhuma agência da International DOI Foundation nem no NCBI PubMed.
+          </p>
+        </article>
+
+        <article class="cartao-caso caso-atencao revelar">
+          <span class="etiqueta-caso marinho" id="t-caso3-tag">⚠ DOI real colado na obra errada</span>
+          <code class="codigo-caso">✓ Existe no registro ≠ corresponde ao texto citado</code>
+          <p id="t-caso3-txt">
+            Às vezes o código existe (recebe <code>✓</code> verde), mas aponta para outro artigo completamente distinto. Por isso o tooltip mostra título, autores, periódico e ano sobre o próprio texto para conferência humana imediata.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── Privacidade & Instalação Manual ── -->
+  <section class="secao">
+    <div class="conteiner grade-dupla">
+      <div class="bloco-privacidade revelar">
+        <p class="sobretitulo" id="t-priv-sobre">Sigilo científico</p>
+        <h2 id="t-priv-titulo">Seu manuscrito nunca sai do navegador</h2>
+        <p id="t-priv-p1">
+          Projetado em conformidade com o <strong>art. 7º da Portaria CNPq nº 3.004/2026</strong> e o <strong>art. 18 da Portaria CAPES nº 494/2026</strong>, que vedam submeter textos inéditos ou pareceres sob sigilo a servidores de terceiros.
+        </p>
+        <p id="t-priv-p2">
+          A extensão não possui servidor intermediário, telemetria nem scripts externos: toda a extração do DOM e de camadas de texto/OCR de PDFs roda localmente em memória. Somente os códigos DOI e PMID extraídos são consultados nas APIs oficiais quando você clica em validar.
+        </p>
+      </div>
+
+      <div class="bloco-instalacao revelar">
+        <h3 id="t-inst-titulo">Testar agora pelo GitHub (Modo do desenvolvedor)</h3>
+        <ol class="passos-instalacao">
+          <li id="t-inst-1">Baixe <code>extensao-chrome-doi.zip</code> na página de Releases do GitHub e descompacte a pasta (ou rode <code>make build</code> no repositório).</li>
+          <li id="t-inst-2">Abra <code>chrome://extensions</code> no Google Chrome e ative <strong>Modo do desenvolvedor</strong>.</li>
+          <li id="t-inst-3">Clique em <strong>Carregar sem compactação</strong> e selecione a pasta descompactada.</li>
+          <li id="t-inst-4"><em>Opcional para PDFs locais (<code>file://</code>):</em> nos detalhes da extensão, ative <strong>Permitir acesso a URLs de arquivo</strong>.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="rodape">
+  <div class="conteiner rodape-miolo">
+    <div class="rodape-esq">
+      <img src="logo.svg" width="28" height="28" alt="" aria-hidden="true">
+      <div>
+        <p class="rodape-autoria" id="t-rodape-autor"><strong>Projeto IA para Pesquisa Acadêmica</strong> · Frederico Schmitt Kremer</p>
+        <p class="rodape-licenca" id="t-rodape-licenca">
+          Código-fonte sob licença <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>; textos e documentação sob <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
+        </p>
+      </div>
+    </div>
+    <div class="rodape-dir">
+      <a href="https://www.instagram.com/ia_para_pesquisa/" target="_blank" rel="noopener noreferrer">Instagram</a>
+      <a href="https://www.tiktok.com/@ia_para_pesquisa" target="_blank" rel="noopener noreferrer">TikTok</a>
+      <a href="https://www.youtube.com/@ia_para_pesquisa" target="_blank" rel="noopener noreferrer">YouTube</a>
+      <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

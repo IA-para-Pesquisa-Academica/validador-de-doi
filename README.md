@@ -1,10 +1,13 @@
-# Validador de DOI — Extensão para Google Chrome
+# <img src="icones/logo.svg" width="34" height="34" alt="Validador de DOI" align="top"> Validador de DOI & PMID — Extensão para Google Chrome
 
 Extensão aberta e auditável (Manifest V3) para localizar, normalizar e
-verificar identificadores **DOI (Digital Object Identifier)** em **um único
-passo** diretamente onde você lê, escreve ou revisa textos científicos no
-navegador — em sites, portais de periódicos, **Google Docs**, **Word Online**,
-campos `<textarea>` e **PDFs abertos em abas do Chrome**.
+verificar identificadores **DOI (Digital Object Identifier)** e **PubMed ID
+(PMID)** em **um único passo** diretamente onde você lê, escreve ou revisa
+textos científicos no navegador — em sites, portais de periódicos, **Google
+Docs**, **Word Online**, campos `<textarea>` e **PDFs abertos em abas do
+Chrome**.
+
+➡️ **Página oficial (GitHub Pages):** <https://ia-para-pesquisa-academica.github.io/validador-de-doi/>
 
 Parte do projeto **IA para Pesquisa Acadêmica** (`@ia_para_pesquisa`).
 
@@ -54,13 +57,19 @@ de manuscritos inéditos:
 
 ## 2. Funcionalidades principais
 
-- **Validação unificada em 1 clique:** extrai os DOIs, consulta as bases de
-  referência selecionadas e consulta o Unpaywall de uma só vez.
+- **Validação unificada em 1 clique:** extrai DOIs e PubMed IDs (`PMID`),
+  consulta as bases de referência selecionadas e consulta o Unpaywall de uma só vez.
+- **Check verde e alerta vermelho (DOIs e PMIDs):** identificadores confirmados
+  recebem `✓` em tom de verde; identificadores não verificados/inexistentes
+  recebem `✗` em vermelho.
+- **Botão de olho (mostrar / ocultar marcações):** alterna a visibilidade das
+  marcas na página sem perder os resultados conferidos.
 - **Aba de Configurações (ícone de engrenagem `⚙` ao lado do `i` de FAQ):**
   - Campo de **e-mail do usuário** (usado na fila rápida *polite pool* do
-    Crossref e obrigatório ao habilitar o Unpaywall);
+    Crossref/NCBI e obrigatório ao habilitar o Unpaywall);
   - **Toggles individuais** para ligar/desligar cada ferramenta:
     - **Crossref** *(habilitado por padrão)*
+    - **PubMed (PMID)** *(habilitado por padrão — via NCBI Entrez E-Summary)*
     - **DataCite** *(habilitado por padrão)*
     - **mEDRA** *(habilitado por padrão)*
     - **JaLC** *(habilitado por padrão)*
@@ -68,15 +77,12 @@ de manuscritos inéditos:
     - **Unpaywall** *(desabilitado por padrão; exige informar e-mail válido para ativar e exibe botão verde de PDF aberto sem abrir abas sozinho)*
 - **Extração direta de PDFs abertos em abas:** basta estar com um PDF aberto
   numa aba do navegador (`https://` ou `file://` com acesso a URLs de arquivo
-  permitido) e clicar em **Validar DOIs**.
+  permitido) e clicar em **Validar DOIs e PMIDs**.
 - **Modo Diurno / Noturno / Auto:** seletor no topo do painel lateral com
   padrão **Auto** (acompanha o tema do sistema/navegador) ou escolha manual
   entre **Diurno** e **Noturno**, além de ícone da barra de ferramentas com
-  fundo transparente adaptativo (cinza escuro no tema claro e cinza claro no
-  tema noturno).
-- **Painel lateral persistente (`sidePanel`):** mantém a extensão aberta e
-  preserva os resultados individuais de cada aba ao alternar entre telas.
-- **Internacionalização (`PT`, `EN`, `ES`) e FAQ integrado (`i`).**
+  fundo transparente adaptativo.
+- **Internacionalização com bandeiras (`🇧🇷 PT`, `🇺🇸 EN`, `🇪🇸 ES`) e FAQ integrado (`i`).**
 
 ---
 

@@ -1,15 +1,16 @@
-/* popup.js — o painel lateral do Validador de DOI.
+/* popup.js — o painel lateral do Validador de DOI & PMID.
  *
  *   - Permanece aberto ao trocar de abas e janelas (Side Panel MV3);
- *   - Em UM ÚNICO PASSO ("Validar DOIs"), extrai os DOIs (de sites, Google Docs,
- *     Word Online, textareas ou PDFs abertos em aba), consulta todas as bases
- *     de referência habilitadas (Crossref, DataCite, mEDRA, JaLC, KISTI) e,
- *     se o Unpaywall estiver habilitado, consulta também o Unpaywall;
- *   - Aba de configurações na engrenagem (ao lado do botão `i` de FAQ) com
- *     e-mail e toggles individuais para cada fonte e Unpaywall (por padrão
- *     desabilitado e exigindo e-mail válido ao habilitar);
- *   - Modo Diurno / Noturno / Automático (do sistema/navegador) via `<select>`;
- *   - Internacionalização em Português, Inglês e Espanhol.
+ *   - Em UM ÚNICO PASSO ("Validar DOIs e PMIDs"), extrai DOIs e PubMed IDs
+ *     (de sites, Google Docs, Word Online, textareas ou PDFs abertos em aba),
+ *     consulta todas as bases habilitadas (Crossref, PubMed, DataCite, mEDRA,
+ *     JaLC, KISTI) e, se o Unpaywall estiver habilitado, consulta o Unpaywall;
+ *   - Botão de olho aberto/fechado para mostrar ou ocultar as marcações na
+ *     página, com tooltip "mostrar marcações" ou "ocultar marcações";
+ *   - Check em tom de verde nos encontrados e vermelho nos não verificados,
+ *     tanto para DOIs quanto para PMIDs;
+ *   - Aba de configurações na engrenagem (ao lado do `i` de FAQ) e seletor
+ *     de modo Diurno / Noturno / Auto.
  */
 
 "use strict";
@@ -21,6 +22,7 @@ const $ = (id) => document.getElementById(id);
 
 const FONTES_PADRAO = {
   crossref: true,
+  pubmed: true,
   datacite: true,
   medra: true,
   jalc: true,
@@ -37,6 +39,8 @@ const E = {
   docs: false,
   pdf: false,
   leitorId: "",
+  marcasOcultas: false,
+  temMarcasNaPagina: false,
   consultando: false,
   email: "",
   idioma: I.I18N.idiomaPadraoNavegador(),
@@ -55,7 +59,7 @@ function estados() {
     pendente:    { sinal: "?", rotulo: t.estPendente },
     ok:          { sinal: "\u2713", rotulo: t.estOk },
     inexistente: { sinal: "\u2717", rotulo: t.estInexistente },
-    erro:        { sinal: "\u2014", rotulo: t.estErro },
+    erro:        { sinal: "\u2717", rotulo: t.estErro },
   };
 }
 
@@ -75,18 +79,29 @@ function emailValido(s) {
 }
 
 function temFonteReferenciaAtiva() {
-  return !!(E.fontes.crossref || E.fontes.datacite || E.fontes.medra || E.fontes.jalc || E.fontes.kisti);
+  return !!(
+    E.fontes.crossref || E.fontes.pubmed || E.fontes.datacite ||
+    E.fontes.medra || E.fontes.jalc || E.fontes.kisti
+  );
 }
 
 function listaNomesFontesAtivas() {
   const l = [];
   if (E.fontes.crossref) l.push("Crossref");
+  if (E.fontes.pubmed) l.push("PubMed");
   if (E.fontes.datacite) l.push("DataCite");
   if (E.fontes.medra) l.push("mEDRA");
   if (E.fontes.jalc) l.push("JaLC");
   if (E.fontes.kisti) l.push("KISTI");
   if (E.fontes.unpaywall) l.push("Unpaywall");
   return l;
+}
+
+/* Devolve o DOI consultável no Unpaywall: para um DOI normal é ele próprio;
+ * para um PMID validado no PubMed que possui `doiAssociado`, usa o DOI associado! */
+function doiParaUnpaywall(identificador, res) {
+  if (!I.DOI.ehPmid(identificador)) return identificador;
+  return (res && res.doiAssociado) ? res.doiAssociado : "";
 }
 
 function obraEmUmaLinha(r) {
@@ -97,6 +112,7 @@ function obraEmUmaLinha(r) {
   }
   if (r.onde) p.push(r.onde);
   if (r.ano) p.push(String(r.ano));
+  if (r.doiAssociado) p.push("DOI: " + r.doiAssociado);
   return p.join(" \u00b7 ");
 }
 
@@ -113,6 +129,44 @@ function mostrarProgresso(texto, carregando) {
   bloco.hidden = false;
   sp.hidden = !carregando;
   p.textContent = texto || "";
+}
+
+/* ─────────────────────────── Botão Olho (mostrar / ocultar marcações) ── */
+
+function atualizarBotaoOlho() {
+  const t = T();
+  const btn = $("btn-visibilidade");
+  const icAberto = $("icone-olho-aberto");
+  const icFechado = $("icone-olho-fechado");
+
+  const habilitado = E.temMarcasNaPagina && !E.pdf;
+  btn.disabled = !habilitado;
+
+  /* Quando as marcações estão visíveis -> olho aberto, ação/tooltip = "ocultar marcações".
+   * Quando as marcações estão ocultas  -> olho fechado, ação/tooltip = "mostrar marcações". */
+  const rotulo = E.marcasOcultas ? t.mostrarMarcacoes : t.ocultarMarcacoes;
+  icAberto.hidden = E.marcasOcultas;
+  icFechado.hidden = !E.marcasOcultas;
+  btn.setAttribute("aria-pressed", String(E.marcasOcultas));
+  btn.setAttribute("data-tip", rotulo);
+  btn.setAttribute("title", rotulo);
+  btn.setAttribute("aria-label", rotulo);
+}
+
+async function alternarVisibilidadeMarcas() {
+  const aba = await abaAtual();
+  if (!aba || aba.id == null) return;
+  const novoOcultar = !E.marcasOcultas;
+  await enviar({
+    tipo: "visibilidade-marcas",
+    abaId: aba.id,
+    ocultar: novoOcultar,
+  });
+  E.marcasOcultas = novoOcultar;
+  atualizarBotaoOlho();
+  $("estado").textContent = E.marcasOcultas
+    ? T().marcasOcultadasEstado
+    : T().marcasExibidasEstado;
 }
 
 /* ─────────────────────────── Modo Diurno / Noturno / Auto ── */
@@ -205,6 +259,7 @@ function aplicarIdiomaNaTela() {
   $("t-fontes-titulo").textContent = t.configFontesTitulo;
   $("t-fontes-ajuda").textContent = t.configFontesAjuda;
   $("t-desc-crossref").textContent = t.fonteCrossrefDesc;
+  $("t-desc-pubmed").textContent = t.fontePubmedDesc;
   $("t-desc-datacite").textContent = t.fonteDataciteDesc;
   $("t-desc-medra").textContent = t.fonteMedraDesc;
   $("t-desc-jalc").textContent = t.fonteJalcDesc;
@@ -218,7 +273,6 @@ function aplicarIdiomaNaTela() {
 
   $("t-privacidade").textContent = t.privacidade;
   $("varrer").textContent = t.btnValidarTudo;
-  $("limpar").textContent = t.btnLimpar;
   $("ler-docs").textContent = t.btnLerDocs;
   $("abrir-visao-pdf").textContent = t.btnVisaoPdf;
   $("copiar").textContent = t.btnCopiar;
@@ -226,6 +280,7 @@ function aplicarIdiomaNaTela() {
   $("t-projeto-autor").textContent = t.projetoAutor;
 
   atualizarBadgeEmail(E.email);
+  atualizarBotaoOlho();
   renderizarFaq();
   aplicarSessaoNaTela(E.ultimaSessao);
 }
@@ -267,6 +322,7 @@ function atualizarBadgeEmail(mail) {
 
 function aplicarFontesNosInputs() {
   $("chk-crossref").checked = !!E.fontes.crossref;
+  $("chk-pubmed").checked = !!E.fontes.pubmed;
   $("chk-datacite").checked = !!E.fontes.datacite;
   $("chk-medra").checked = !!E.fontes.medra;
   $("chk-jalc").checked = !!E.fontes.jalc;
@@ -311,11 +367,11 @@ async function carregarConfiguracoes() {
 
   E.fontes = {
     crossref: !fts || fts.crossref !== false,
+    pubmed: !fts || fts.pubmed !== false,
     datacite: !fts || fts.datacite !== false,
     medra: !fts || fts.medra !== false,
     jalc: !fts || fts.jalc !== false,
     kisti: !fts || fts.kisti !== false,
-    /* Unpaywall: desabilitado por padrão e nunca ativo sem e-mail válido */
     unpaywall: !!(fts && fts.unpaywall === true && emailValido(E.email)),
   };
 
@@ -337,7 +393,6 @@ async function salvarEmailConfig(silencioso) {
   E.email = bruto;
   atualizarBadgeEmail(E.email);
 
-  /* Se o usuário apagou o e-mail, o Unpaywall é obrigatoriamente desabilitado */
   if (!E.email && E.fontes.unpaywall) {
     E.fontes.unpaywall = false;
     $("chk-unpaywall").checked = false;
@@ -360,7 +415,6 @@ async function aoAlternarFonte(chave, marcado) {
   const t = T();
 
   if (chave === "unpaywall" && marcado) {
-    /* Valida o e-mail digitado no campo (mesmo que o usuário ainda não tenha clicado em Salvar) */
     const digitado = ($("mailto").value || "").trim();
     if (digitado && emailValido(digitado) && digitado !== E.email) {
       await salvarEmailConfig(true);
@@ -382,11 +436,11 @@ async function aoAlternarFonte(chave, marcado) {
   desenhar();
 }
 
-/* ─────────────────────────── Unpaywall (individual ou em lote) ── */
+/* ─────────────────────────── Unpaywall ── */
 
-async function buscarUnpaywallIndividual(doi) {
+async function buscarUnpaywallIndividual(identificador, doiAlvo) {
   const t = T();
-  const ch = I.DOI.chave(doi);
+  const ch = I.DOI.chave(identificador);
   const digitado = ($("mailto").value || "").trim();
   if (digitado && emailValido(digitado) && digitado !== E.email) {
     await salvarEmailConfig(true);
@@ -405,7 +459,8 @@ async function buscarUnpaywallIndividual(doi) {
 
   const info = await enviar({
     tipo: "unpaywall",
-    doi,
+    doi: doiAlvo,
+    chaveSessao: ch,
     email: E.email,
     abaId: E.aba,
   });
@@ -414,15 +469,13 @@ async function buscarUnpaywallIndividual(doi) {
   desenhar();
 }
 
-function montarBlocoUnpaywall(doi, ch) {
+function montarBlocoUnpaywall(identificador, ch, res) {
   const t = T();
+  const doiAlvo = doiParaUnpaywall(identificador, res);
   const info = E.unpaywall.get(ch);
 
-  /* Se o Unpaywall está desabilitado nas configurações e ainda não há resultado
-   * consultado para este DOI, não polui o cartão com botão extra. */
-  if (!E.fontes.unpaywall && !info) {
-    return null;
-  }
+  if (!doiAlvo && !info) return null;
+  if (!E.fontes.unpaywall && !info) return null;
 
   const barra = document.createElement("div");
   barra.className = "item-acoes";
@@ -433,7 +486,7 @@ function montarBlocoUnpaywall(doi, ch) {
     btn.className = "btn-unpaywall";
     btn.textContent = t.btnBuscarUnpaywall;
     btn.title = t.btnBuscarUnpaywallTit;
-    btn.addEventListener("click", () => buscarUnpaywallIndividual(doi));
+    btn.addEventListener("click", () => buscarUnpaywallIndividual(identificador, doiAlvo));
     barra.appendChild(btn);
     return barra;
   }
@@ -452,7 +505,6 @@ function montarBlocoUnpaywall(doi, ch) {
   }
 
   if (info.estado === "aberto" && info.url) {
-    /* Não abre aba automaticamente! Só abre outra aba quando o usuário clicar. */
     const link = document.createElement("a");
     link.className = "btn-unpaywall oa-aberto";
     link.href = info.url;
@@ -478,12 +530,14 @@ function montarBlocoUnpaywall(doi, ch) {
     return barra;
   }
 
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "btn-unpaywall";
-  btn.textContent = t.btnBuscarUnpaywall;
-  btn.addEventListener("click", () => buscarUnpaywallIndividual(doi));
-  barra.appendChild(btn);
+  if (doiAlvo) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-unpaywall";
+    btn.textContent = t.btnBuscarUnpaywall;
+    btn.addEventListener("click", () => buscarUnpaywallIndividual(identificador, doiAlvo));
+    barra.appendChild(btn);
+  }
 
   if (info.detalhe) {
     const msg = document.createElement("span");
@@ -521,7 +575,9 @@ function desenhar() {
     linkDoi.href = I.DOI.url(doi);
     linkDoi.target = "_blank";
     linkDoi.rel = "noopener noreferrer";
-    linkDoi.textContent = doi;
+    linkDoi.textContent = I.DOI.ehPmid(doi)
+      ? "PMID: " + I.DOI.numeroPmid(doi)
+      : doi;
     d.appendChild(linkDoi);
     div.appendChild(d);
 
@@ -541,7 +597,7 @@ function desenhar() {
       div.appendChild(m);
     }
 
-    const blocoOa = montarBlocoUnpaywall(doi, ch);
+    const blocoOa = montarBlocoUnpaywall(doi, ch, r);
     if (blocoOa) div.appendChild(blocoOa);
     lista.appendChild(div);
   }
@@ -592,6 +648,8 @@ function aplicarSessaoNaTela(sessao) {
     E.docs = false;
     E.pdf = false;
     E.leitorId = "";
+    E.marcasOcultas = false;
+    E.temMarcasNaPagina = false;
     E.consultando = false;
     $("aviso-docs").hidden = true;
     $("aviso-pdf").hidden = true;
@@ -600,6 +658,7 @@ function aplicarSessaoNaTela(sessao) {
     mostrarProgresso("", false);
     $("estado").textContent = t.estadoInicial;
     $("varrer").disabled = false;
+    atualizarBotaoOlho();
     return;
   }
 
@@ -607,7 +666,10 @@ function aplicarSessaoNaTela(sessao) {
   E.pdf = !!sessao.pdf;
   E.leitorId = sessao.leitorId || "";
   E.dois = sessao.dois || [];
+  E.marcasOcultas = !!sessao.ocultas;
+  E.temMarcasNaPagina = !E.pdf && ((sessao.n || 0) > 0 || E.dois.length > 0);
   E.consultando = !!sessao.consultando;
+  atualizarBotaoOlho();
 
   for (const r of sessao.resultados || []) {
     E.resultado.set(I.DOI.chave(r.pedido || r.doi), r);
@@ -642,8 +704,10 @@ function aplicarSessaoNaTela(sessao) {
     return;
   }
 
-  $("estado").textContent = plural(E.dois.length, t.doiDistinto, t.doisDistintos) +
-    (sessao.n ? ", " + plural(sessao.n, t.marcaAtiva, t.marcasAtivas) : "") + ".";
+  $("estado").textContent = E.marcasOcultas
+    ? t.marcasOcultadasEstado
+    : (plural(E.dois.length, t.doiDistinto, t.doisDistintos) +
+       (sessao.n ? ", " + plural(sessao.n, t.marcaAtiva, t.marcasAtivas) : "") + ".");
   $("bloco-conferir").hidden = false;
 
   if (E.consultando) {
@@ -679,7 +743,6 @@ async function sincronizarAbaAtiva() {
 async function validarTudoEmUmPasso() {
   const t = T();
 
-  /* Salva automaticamente qualquer e-mail digitado no campo */
   const digitado = ($("mailto").value || "").trim();
   if (digitado !== E.email) {
     const ok = await salvarEmailConfig(false);
@@ -689,7 +752,6 @@ async function validarTudoEmUmPasso() {
     }
   }
 
-  /* Se Unpaywall estiver habilitado, garante que existe e-mail válido */
   if (E.fontes.unpaywall && (!E.email || !emailValido(E.email))) {
     alternarConfig(true);
     $("mailto").classList.add("campo-erro");
@@ -788,7 +850,8 @@ function relatorio() {
     const r = E.resultado.get(ch);
     const est = r ? r.estado : "pendente";
     const oa = E.unpaywall.get(ch);
-    L.push(EST[est].sinal + " " + doi);
+    const rotuloId = I.DOI.ehPmid(doi) ? ("PMID: " + I.DOI.numeroPmid(doi)) : doi;
+    L.push(EST[est].sinal + " " + rotuloId);
     L.push("  " + EST[est].rotulo + (r && r.agencia ? " [" + r.agencia + "]" : ""));
     if (est === "ok") {
       L.push("  " + t.relObra + ": " + (r.titulo || t.semTitulo));
@@ -827,6 +890,7 @@ async function ligar() {
 
   for (const [id, chave] of [
     ["chk-crossref", "crossref"],
+    ["chk-pubmed", "pubmed"],
     ["chk-datacite", "datacite"],
     ["chk-medra", "medra"],
     ["chk-jalc", "jalc"],
@@ -837,22 +901,10 @@ async function ligar() {
   }
 
   $("varrer").addEventListener("click", validarTudoEmUmPasso);
+  $("btn-visibilidade").addEventListener("click", alternarVisibilidadeMarcas);
   $("ler-docs").addEventListener("click", lerDocsCompleto);
   $("abrir-visao-pdf").addEventListener("click", () => {
     if (E.leitorId) enviar({ tipo: "abrir-leitor-pdf", leitorId: E.leitorId });
-  });
-
-  $("limpar").addEventListener("click", async () => {
-    const aba = await abaAtual();
-    await enviar({ tipo: "limpar", abaId: aba ? aba.id : null });
-    E.dois = []; E.resultado = new Map(); E.unpaywall = new Map();
-    E.ultimaSessao = { vazia: true };
-    $("bloco-conferir").hidden = true;
-    $("aviso-docs").hidden = true;
-    $("aviso-pdf").hidden = true;
-    $("acoes-visao-pdf").hidden = true;
-    mostrarProgresso("", false);
-    $("estado").textContent = T().marcasRetiradas;
   });
 
   $("copiar").addEventListener("click", async () => {

@@ -1,4 +1,4 @@
-name: CI / Release (Extensão Chrome)
+name: CI, GitHub Pages & Release (Extensão Chrome)
 
 on:
   push:
@@ -15,6 +15,12 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ci-pages-chrome
+  cancel-in-progress: false
 
 jobs:
   testes-e-extensao-chrome:
@@ -29,17 +35,19 @@ jobs:
       - name: Rodar suíte de testes offline e empacotar extensão do Chrome
         run: make zip
 
-      - name: Validar integridade do pacote extensao-chrome-doi.zip
+      - name: Validar integridade do pacote extensao-chrome-doi.zip e página GitHub Pages
         run: |
           python3 - <<'PY'
-          import json, zipfile
+          import json, os, zipfile
           with zipfile.ZipFile("dist/extensao-chrome-doi.zip") as zf:
               nomes = set(zf.namelist())
-              for obg in ("manifest.json", "fundo.js", "popup/popup.html", "popup/popup.js", "nucleo/doi.js", "nucleo/crossref.js", "pdf.js", "i18n.js"):
+              for obg in ("manifest.json", "fundo.js", "popup/popup.html", "popup/popup.js", "nucleo/doi.js", "nucleo/crossref.js", "pdf.js", "i18n.js", "icones/logo.svg"):
                   assert obg in nomes, f"Arquivo obrigatório ausente do zip: {obg}"
               man = json.loads(zf.read("manifest.json").decode("utf-8"))
               assert man["manifest_version"] == 3
               print(f"OK: extensao-chrome-doi.zip validado ({len(nomes)} arquivos, v{man['version']})")
+          for arq_site in ("docs/index.html", "docs/estilo.css", "docs/site.js", "docs/logo.svg"):
+              assert os.path.isfile(arq_site), f"Arquivo do GitHub Pages ausente: {arq_site}"
           PY
 
       - name: Upload do pacote da extensão Chrome
@@ -47,6 +55,22 @@ jobs:
         with:
           name: extensao-chrome-doi
           path: dist/extensao-chrome-doi.zip
+
+  pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [testes-e-extensao-chrome]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') || inputs.publicar_cws == true

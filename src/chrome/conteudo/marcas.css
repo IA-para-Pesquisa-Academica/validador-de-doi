@@ -1,27 +1,23 @@
 /* marcas.css — o que a extensão desenha dentro de página alheia.
  *
  * TODO seletor começa por .vd- ou por #validador-doi-, e todo valor é
- * declarado por extenso com !important. Os dois juntos são a regra: a
- * extensão entra numa página que ela não escreveu, com CSS que ela não
- * controla, e qualquer propriedade herdada do site — um line-height
- * apertado, um font-size em %, um color herdado — deformaria a marca. Sem
- * !important, basta o site ter `a { text-decoration: underline }` para a
- * marca mudar de cara.
+ * declarado por extenso com !important.
  *
- * Nada aqui mexe em seletor da página. Nenhuma regra alcança elemento que
- * a extensão não criou.
+ * Cores de estado para DOIs e PMIDs:
+ *   - Verificado / encontrado (`vd-e-ok`): tom de VERDE (#1B6B3A, sinal ✓)
+ *   - Não verificado / não encontrado / sem resposta (`vd-e-inexistente`,
+ *     `vd-e-erro`, `vd-e-pendente`): tom de VERMELHO (#B42318)
  *
- * As cores são as mesmas da ferramenta web, inclusive o vermelho de "não
- * existe", e cada estado aparece de três formas ao mesmo tempo: cor,
- * espessura do sublinhado e um símbolo em texto. Quem não distingue
- * vermelho de azul lê o símbolo; quem imprime vê o traço.
+ * Quando o botão de olho está no modo "ocultar marcações", a classe
+ * `html.vd-marcas-ocultas` desliga visualmente sublinhados, fundos, símbolos e
+ * overlays na página sem apagar a sessão validada.
  */
 
 a.vd-marca {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
   font-size: .92em !important;
   text-decoration: none !important;
-  border-bottom: 2px solid #56606E !important;
+  border-bottom: 2px solid #B42318 !important;
   border-radius: 2px !important;
   padding: 0 .12em !important;
   color: inherit !important;
@@ -38,37 +34,47 @@ a.vd-marca::after {
   vertical-align: .15em !important;
 }
 
-a.vd-marca.vd-e-pendente { border-bottom-style: dotted !important; }
-a.vd-marca.vd-e-pendente::after { color: #56606E !important; }
+a.vd-marca.vd-e-pendente {
+  background: rgba(180, 35, 24, .08) !important;
+  border-bottom-style: dotted !important;
+  border-bottom-color: #B42318 !important;
+}
+a.vd-marca.vd-e-pendente::after { color: #B42318 !important; }
 
 a.vd-marca.vd-e-ok {
-  background: rgba(21, 54, 92, .10) !important;
-  border-bottom-color: #15365C !important;
+  background: rgba(27, 107, 58, .12) !important;
+  border-bottom: 2px solid #1B6B3A !important;
 }
-a.vd-marca.vd-e-ok::after { color: #15365C !important; }
+a.vd-marca.vd-e-ok::after { color: #1B6B3A !important; }
 
 a.vd-marca.vd-e-inexistente {
-  background: rgba(140, 43, 33, .12) !important;
-  border-bottom: 3px solid #8C2B21 !important;
+  background: rgba(180, 35, 24, .13) !important;
+  border-bottom: 3px solid #B42318 !important;
   font-weight: 600 !important;
 }
-a.vd-marca.vd-e-inexistente::after { color: #8C2B21 !important; }
+a.vd-marca.vd-e-inexistente::after { color: #B42318 !important; }
 
-a.vd-marca.vd-e-erro { border-bottom-style: dashed !important; }
-a.vd-marca.vd-e-erro::after { color: #56606E !important; }
+a.vd-marca.vd-e-erro {
+  background: rgba(180, 35, 24, .10) !important;
+  border-bottom: 2px dashed #B42318 !important;
+}
+a.vd-marca.vd-e-erro::after { color: #B42318 !important; }
 
 a.vd-marca:hover,
 a.vd-marca:focus-visible {
-  outline: 2px solid #15365C !important;
+  outline: 2px solid #1B6B3A !important;
   outline-offset: 1px !important;
 }
+a.vd-marca.vd-e-inexistente:hover,
+a.vd-marca.vd-e-erro:hover,
+a.vd-marca.vd-e-pendente:hover {
+  outline-color: #B42318 !important;
+}
 
-/* Links <a href> já existentes na página (ex.: links "Crossref" ou DOIs em
- * cabeçalhos de artigos na OUP, SciELO, Nature, PubMed): preservam a fonte e
- * o layout do site, ganhando sublinhado de estado, selo discreto e tooltip. */
+/* Links <a href> já existentes na página (DOIs e PMIDs) */
 a.vd-link {
   text-decoration: none !important;
-  border-bottom: 2px solid #56606E !important;
+  border-bottom: 2px solid #B42318 !important;
   border-radius: 2px !important;
   padding: 0 .1em !important;
   cursor: help !important;
@@ -81,27 +87,34 @@ a.vd-link::after {
   margin-left: .2em !important;
   vertical-align: .12em !important;
 }
-a.vd-link.vd-e-pendente { border-bottom-style: dotted !important; }
-a.vd-link.vd-e-pendente::after { color: #56606E !important; }
+a.vd-link.vd-e-pendente {
+  background: rgba(180, 35, 24, .08) !important;
+  border-bottom-style: dotted !important;
+  border-bottom-color: #B42318 !important;
+}
+a.vd-link.vd-e-pendente::after { color: #B42318 !important; }
 
 a.vd-link.vd-e-ok {
-  background: rgba(21, 54, 92, .10) !important;
-  border-bottom-color: #15365C !important;
+  background: rgba(27, 107, 58, .12) !important;
+  border-bottom: 2px solid #1B6B3A !important;
 }
-a.vd-link.vd-e-ok::after { color: #15365C !important; }
+a.vd-link.vd-e-ok::after { color: #1B6B3A !important; }
 
 a.vd-link.vd-e-inexistente {
-  background: rgba(140, 43, 33, .12) !important;
-  border-bottom: 3px solid #8C2B21 !important;
+  background: rgba(180, 35, 24, .13) !important;
+  border-bottom: 3px solid #B42318 !important;
 }
-a.vd-link.vd-e-inexistente::after { color: #8C2B21 !important; }
+a.vd-link.vd-e-inexistente::after { color: #B42318 !important; }
 
-a.vd-link.vd-e-erro { border-bottom-style: dashed !important; }
-a.vd-link.vd-e-erro::after { color: #56606E !important; }
+a.vd-link.vd-e-erro {
+  background: rgba(180, 35, 24, .10) !important;
+  border-bottom: 2px dashed #B42318 !important;
+}
+a.vd-link.vd-e-erro::after { color: #B42318 !important; }
 
 a.vd-link:hover,
 a.vd-link:focus-visible {
-  outline: 2px solid #15365C !important;
+  outline: 2px solid #1B6B3A !important;
   outline-offset: 1px !important;
 }
 
@@ -123,7 +136,7 @@ a.vd-overlay {
   box-sizing: border-box !important;
   pointer-events: auto !important;
   text-decoration: none !important;
-  border-bottom: 2px solid #56606E !important;
+  border-bottom: 2px solid #B42318 !important;
   border-radius: 2px !important;
   background: transparent !important;
   cursor: help !important;
@@ -138,40 +151,67 @@ a.vd-overlay::after {
   font-weight: 700 !important;
   pointer-events: none !important;
 }
-a.vd-overlay.vd-e-pendente { border-bottom-style: dotted !important; }
-a.vd-overlay.vd-e-pendente::after { color: #56606E !important; }
+a.vd-overlay.vd-e-pendente {
+  border-bottom-style: dotted !important;
+  border-bottom-color: #B42318 !important;
+}
+a.vd-overlay.vd-e-pendente::after { color: #B42318 !important; }
 
 a.vd-overlay.vd-e-ok {
-  background: rgba(21, 54, 92, .10) !important;
-  border-bottom-color: #15365C !important;
+  background: rgba(27, 107, 58, .12) !important;
+  border-bottom: 2px solid #1B6B3A !important;
 }
-a.vd-overlay.vd-e-ok::after { color: #15365C !important; }
+a.vd-overlay.vd-e-ok::after { color: #1B6B3A !important; }
 
 a.vd-overlay.vd-e-inexistente {
-  background: rgba(140, 43, 33, .14) !important;
-  border-bottom: 3px solid #8C2B21 !important;
+  background: rgba(180, 35, 24, .14) !important;
+  border-bottom: 3px solid #B42318 !important;
 }
-a.vd-overlay.vd-e-inexistente::after { color: #8C2B21 !important; }
+a.vd-overlay.vd-e-inexistente::after { color: #B42318 !important; }
 
-a.vd-overlay.vd-e-erro { border-bottom-style: dashed !important; }
-a.vd-overlay.vd-e-erro::after { color: #56606E !important; }
+a.vd-overlay.vd-e-erro {
+  background: rgba(180, 35, 24, .10) !important;
+  border-bottom: 2px dashed #B42318 !important;
+}
+a.vd-overlay.vd-e-erro::after { color: #B42318 !important; }
 
-/* Indicador discreto em campos textarea/input que contêm DOIs com tooltip */
+/* Modo "ocultar marcações" (botão de olho fechado): esconde destaques sem apagar dados */
+html.vd-marcas-ocultas a.vd-marca,
+html.vd-marcas-ocultas a.vd-link {
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  background: transparent !important;
+  border-bottom: none !important;
+  padding: 0 !important;
+  outline: none !important;
+  cursor: auto !important;
+}
+html.vd-marcas-ocultas a.vd-marca::after,
+html.vd-marcas-ocultas a.vd-link::after {
+  content: none !important;
+  display: none !important;
+}
+html.vd-marcas-ocultas #validador-doi-camada-overlay {
+  display: none !important;
+}
+
+/* Indicador discreto em campos textarea/input que contêm DOIs ou PMIDs */
 textarea.vd-campo-com-doi,
 input.vd-campo-com-doi {
-  box-shadow: inset 3px 0 0 #15365C !important;
+  box-shadow: inset 3px 0 0 #1B6B3A !important;
 }
 
 /* ─────────────────────────────────────────── a dica ── */
 
 #validador-doi-dica {
   position: absolute !important;
-  z-index: 2147483000 !important;   /* abaixo do topo absoluto, acima do site */
+  z-index: 2147483000 !important;
   max-width: 24rem !important;
   box-sizing: border-box !important;
   padding: .7rem .8rem !important;
   border: 1px solid #D8DEE6 !important;
-  border-left: 3px solid #15365C !important;
+  border-left: 3px solid #1B6B3A !important;
   border-radius: 6px !important;
   background: #FFFFFF !important;
   color: #0F1823 !important;
@@ -184,9 +224,9 @@ input.vd-campo-com-doi {
   margin: 0 !important;
 }
 #validador-doi-dica[hidden] { display: none !important; }
-#validador-doi-dica.vd-e-inexistente { border-left-color: #8C2B21 !important; }
+#validador-doi-dica.vd-e-inexistente,
 #validador-doi-dica.vd-e-erro,
-#validador-doi-dica.vd-e-pendente { border-left-color: #56606E !important; }
+#validador-doi-dica.vd-e-pendente { border-left-color: #B42318 !important; }
 
 #validador-doi-dica h4 {
   margin: 0 0 .35rem !important;
@@ -211,7 +251,7 @@ input.vd-campo-com-doi {
   word-break: break-all !important;
 }
 #validador-doi-dica .vd-meta { color: #56606E !important; font-size: 12px !important; }
-#validador-doi-dica .vd-grave { color: #8C2B21 !important; font-weight: 600 !important; }
+#validador-doi-dica .vd-grave { color: #B42318 !important; font-weight: 600 !important; }
 #validador-doi-dica .vd-confira {
   margin-top: .45rem !important;
   padding-top: .4rem !important;
@@ -227,6 +267,12 @@ input.vd-campo-com-doi {
     border-color: #22303F !important;
     background: #111A26 !important;
     color: #E6ECF3 !important;
+    border-left-color: #6ECF93 !important;
+  }
+  #validador-doi-dica:not([data-vd-tema="diurno"]).vd-e-inexistente,
+  #validador-doi-dica:not([data-vd-tema="diurno"]).vd-e-erro,
+  #validador-doi-dica:not([data-vd-tema="diurno"]).vd-e-pendente {
+    border-left-color: #F97066 !important;
   }
   #validador-doi-dica:not([data-vd-tema="diurno"]) h4 { color: #F2F5F9 !important; }
   #validador-doi-dica:not([data-vd-tema="diurno"]) p { color: #E6ECF3 !important; }
@@ -234,12 +280,18 @@ input.vd-campo-com-doi {
   #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-meta,
   #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-confira { color: #9FB0C6 !important; }
   #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-confira { border-top-color: #22303F !important; }
-  #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-grave { color: #E58C7E !important; }
+  #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-grave { color: #F97066 !important; }
 }
 #validador-doi-dica[data-vd-tema="noturno"] {
   border-color: #22303F !important;
   background: #111A26 !important;
   color: #E6ECF3 !important;
+  border-left-color: #6ECF93 !important;
+}
+#validador-doi-dica[data-vd-tema="noturno"].vd-e-inexistente,
+#validador-doi-dica[data-vd-tema="noturno"].vd-e-erro,
+#validador-doi-dica[data-vd-tema="noturno"].vd-e-pendente {
+  border-left-color: #F97066 !important;
 }
 #validador-doi-dica[data-vd-tema="noturno"] h4 { color: #F2F5F9 !important; }
 #validador-doi-dica[data-vd-tema="noturno"] p { color: #E6ECF3 !important; }
@@ -247,4 +299,4 @@ input.vd-campo-com-doi {
 #validador-doi-dica[data-vd-tema="noturno"] .vd-meta,
 #validador-doi-dica[data-vd-tema="noturno"] .vd-confira { color: #9FB0C6 !important; }
 #validador-doi-dica[data-vd-tema="noturno"] .vd-confira { border-top-color: #22303F !important; }
-#validador-doi-dica[data-vd-tema="noturno"] .vd-grave { color: #E58C7E !important; }
+#validador-doi-dica[data-vd-tema="noturno"] .vd-grave { color: #F97066 !important; }
