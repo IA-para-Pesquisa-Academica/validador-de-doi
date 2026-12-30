@@ -169,13 +169,14 @@ function extrairTextoDeContentStream(s, mapaCmap) {
   if (s.indexOf("BT") < 0 && s.indexOf("/URI") < 0) return "";
   const blocos = [];
 
-  /* 1. Anotações de link `/URI (https://doi.org/...)` (muito frequentes em
-   *    PDFs acadêmicos mesmo quando o texto visível diz apenas "CrossRef") */
+  /* 1. Anotações de link `/URI (...)` com DOI ou PubMed */
   const reUri = /\/URI\s*\(([^)\\]*(?:\\.[^)\\]*)*)\)/g;
   let mu;
   while ((mu = reUri.exec(s))) {
     const u = decodificarLiteralPdf(mu[1]);
-    if (/10\.\d{4,9}\//.test(u)) blocos.push(u);
+    if (/10\.\d{4,9}\/|pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov\/pubmed/i.test(u)) {
+      blocos.push(u);
+    }
   }
 
   /* 2. Blocos de texto BT ... ET (texto nativo e camadas invisíveis de OCR) */
@@ -287,7 +288,9 @@ async function extrairTextoPdf(arrayBuffer) {
   let mg;
   while ((mg = reUriGlobal.exec(completo))) {
     const u = decodificarLiteralPdf(mg[1]);
-    if (/10\.\d{4,9}\//.test(u)) urisSoltas.push(u);
+    if (/10\.\d{4,9}\/|pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov\/pubmed/i.test(u)) {
+      urisSoltas.push(u);
+    }
   }
 
   /* 2. Percorre todos os objetos `stream ... endstream` */

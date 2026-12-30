@@ -1,19 +1,22 @@
-/* popup.css — o painel lateral do Validador de DOI.
- * Suporta modo Diurno, Noturno e Automático (do sistema / navegador). */
+/* popup.css — o painel lateral do Validador de DOI & PMID.
+ * Suporta modo Diurno, Noturno e Automático (do sistema / navegador).
+ * Check de identificador encontrado em VERDE e não verificados em VERMELHO. */
 
 :root,
 :root[data-tema="diurno"] {
   color-scheme: light;
   --tinta: #0F1823; --forte: #0A0F18; --marinho: #15365C; --cinza: #56606E;
-  --linha: #D8DEE6; --fundo: #FFFFFF; --papel: #F6F8FA; --grave: #8C2B21;
-  --verde: #1B6B3A; --verde-fundo: rgba(27, 107, 58, .10);
+  --linha: #D8DEE6; --fundo: #FFFFFF; --papel: #F6F8FA;
+  --grave: #B42318; --grave-fundo: rgba(180, 35, 24, .09);
+  --verde: #1B6B3A; --verde-fundo: rgba(27, 107, 58, .11);
   --btn-tinta: #FFFFFF;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="diurno"]) {
     color-scheme: dark;
     --tinta: #E6ECF3; --forte: #F2F5F9; --marinho: #4E86BE; --cinza: #9FB0C6;
-    --linha: #22303F; --fundo: #0B111A; --papel: #111A26; --grave: #E58C7E;
+    --linha: #22303F; --fundo: #0B111A; --papel: #111A26;
+    --grave: #F97066; --grave-fundo: rgba(249, 112, 102, .13);
     --verde: #6ECF93; --verde-fundo: rgba(110, 207, 147, .14);
     --btn-tinta: #0B111A;
   }
@@ -21,7 +24,8 @@
 :root[data-tema="noturno"] {
   color-scheme: dark;
   --tinta: #E6ECF3; --forte: #F2F5F9; --marinho: #4E86BE; --cinza: #9FB0C6;
-  --linha: #22303F; --fundo: #0B111A; --papel: #111A26; --grave: #E58C7E;
+  --linha: #22303F; --fundo: #0B111A; --papel: #111A26;
+  --grave: #F97066; --grave-fundo: rgba(249, 112, 102, .13);
   --verde: #6ECF93; --verde-fundo: rgba(110, 207, 147, .14);
   --btn-tinta: #0B111A;
 }
@@ -39,7 +43,7 @@ body {
 }
 
 h1 { margin: 0; font-size: 15px; color: var(--forte); }
-.sub { margin: .25rem 0 .6rem; font-size: 12px; color: var(--cinza); }
+.sub { margin: .3rem 0 .6rem; font-size: 12px; color: var(--cinza); }
 
 .topo-barra {
   display: flex;
@@ -47,6 +51,17 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   justify-content: space-between;
   gap: .4rem;
   flex-wrap: wrap;
+}
+.topo-marca {
+  display: flex;
+  align-items: center;
+  gap: .42rem;
+}
+.logo-painel {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  flex: none;
 }
 .topo-controles {
   display: flex;
@@ -160,8 +175,8 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   white-space: nowrap;
 }
 .badge-email.ok {
-  border-color: var(--marinho);
-  color: var(--marinho);
+  border-color: var(--verde);
+  color: var(--verde);
 }
 
 .config-linha {
@@ -185,7 +200,7 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
 .config-status {
   margin: .35rem 0 0;
   font-size: 11px;
-  color: var(--marinho);
+  color: var(--verde);
 }
 .config-status.erro { color: var(--grave); font-weight: 600; }
 
@@ -300,7 +315,13 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   color: var(--cinza);
 }
 
-.acoes { display: flex; gap: .4rem; margin: .55rem 0; flex-wrap: wrap; }
+.acoes {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: .55rem 0;
+  flex-wrap: wrap;
+}
 
 .btn, .btn-sec {
   font: inherit;
@@ -310,13 +331,45 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   border: 1px solid var(--marinho);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: .35rem;
 }
 .btn { background: var(--marinho); color: var(--btn-tinta); font-weight: 600; }
 .btn-sec { background: var(--fundo); color: var(--tinta); border-color: var(--linha); }
 .btn-peq { padding: .28rem .55rem; font-size: 11.5px; border-radius: 5px; }
-.btn:disabled, .btn-sec:disabled { opacity: .55; cursor: not-allowed; }
+.btn:disabled, .btn-sec:disabled { opacity: .48; cursor: not-allowed; }
 .btn-sec:hover:not(:disabled) { border-color: var(--marinho); color: var(--marinho); }
+
+/* Botão de olho (mostrar / ocultar marcações) com tooltip instantâneo ao hover */
+.btn-olho {
+  position: relative;
+  width: 34px;
+  height: 32px;
+  padding: 0;
+}
+.btn-olho[aria-pressed="true"] {
+  background: var(--papel);
+  border-color: var(--marinho);
+  color: var(--marinho);
+}
+.btn-olho:hover:not(:disabled)::after,
+.btn-olho:focus-visible:not(:disabled)::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: .22rem .5rem;
+  border-radius: 5px;
+  background: var(--forte);
+  color: var(--fundo);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .22);
+  z-index: 40;
+}
 
 .estado {
   margin: .4rem 0;
@@ -340,7 +393,7 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   font-variant-numeric: tabular-nums;
 }
 
-/* Spinner de carregamento (busca de referências / Unpaywall) */
+/* Spinner de carregamento */
 .spinner {
   display: inline-block;
   width: 14px;
@@ -376,7 +429,7 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
 
 .item {
   display: grid;
-  grid-template-columns: 1.15rem 1fr;
+  grid-template-columns: 1.25rem 1fr;
   gap: 0 .45rem;
   padding: .5rem .55rem;
   margin-bottom: .4rem;
@@ -385,7 +438,12 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   border-radius: 5px;
   background: var(--fundo);
 }
-.item .sinal { font-weight: 700; text-align: center; grid-row: 1 / span 5; }
+.item .sinal {
+  font-weight: 800;
+  font-size: 13px;
+  text-align: center;
+  grid-row: 1 / span 5;
+}
 .item .doi {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
@@ -442,14 +500,26 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
 }
 .oa-msg.erro { color: var(--grave); }
 
-.item.e-pendente { border-left-color: var(--linha); }
-.item.e-pendente .sinal { color: var(--cinza); }
-.item.e-ok { border-left-color: var(--marinho); }
-.item.e-ok .sinal { color: var(--marinho); }
-.item.e-inexistente { border-left-color: var(--grave); }
-.item.e-inexistente .sinal { color: var(--grave); }
-.item.e-erro { border-left-color: var(--cinza); }
-.item.e-erro .sinal { color: var(--cinza); }
+/* Check de DOI/PMID encontrado em VERDE; não verificados/não encontrados em VERMELHO */
+.item.e-ok {
+  border-left-color: var(--verde);
+  background: var(--verde-fundo);
+}
+.item.e-ok .sinal { color: var(--verde); }
+
+.item.e-inexistente,
+.item.e-erro,
+.item.e-pendente {
+  border-left-color: var(--grave);
+}
+.item.e-inexistente {
+  background: var(--grave-fundo);
+}
+.item.e-inexistente .sinal,
+.item.e-erro .sinal,
+.item.e-pendente .sinal {
+  color: var(--grave);
+}
 
 footer {
   margin: .9rem 0 0;

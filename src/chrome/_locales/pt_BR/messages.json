@@ -3,12 +3,12 @@
     "message": "Validador de DOI"
   },
   "appDesc": {
-    "message": "Acha os DOIs de qualquer página, editor ou PDF e confere cada um no Crossref, DataCite, mEDRA, JaLC e KISTI, com tooltip no próprio DOI."
+    "message": "Acha DOIs e PubMed IDs (PMID) em páginas, editores ou PDFs abertos em aba e confere em 1 passo no Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI e Unpaywall."
   },
   "actionTitle": {
-    "message": "Validar os DOIs desta página"
+    "message": "Validar os DOIs e PMIDs desta aba"
   },
   "menuValidar": {
-    "message": "Validar os DOIs desta página"
+    "message": "Validar os DOIs e PMIDs desta página"
   }
 }

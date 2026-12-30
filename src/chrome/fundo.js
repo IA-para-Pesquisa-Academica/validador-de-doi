@@ -74,6 +74,7 @@ async function lerOpcoesSalvas() {
   let mailto = "";
   let fontes = {
     crossref: true,
+    pubmed: true,
     datacite: true,
     medra: true,
     jalc: true,
@@ -112,6 +113,7 @@ function obterSessao(abaId, url) {
       pdf: false,
       pdfStatus: "",
       leitorId: "",
+      ocultas: false,
       n: 0,
       dois: [],
       resultados: new Map(),
@@ -139,6 +141,7 @@ function serializarSessao(abaId, s) {
     pdf: s.pdf,
     pdfStatus: s.pdfStatus || "",
     leitorId: s.leitorId || "",
+    ocultas: !!s.ocultas,
     n: s.n,
     dois: s.dois,
     resultados: Array.from(s.resultados.values()),
@@ -396,6 +399,7 @@ async function executarVarredura(abaId, urlAba) {
   s.docs = achouDocs;
   s.pdf = false;
   s.pdfStatus = "";
+  s.ocultas = false;
   s.n = totalMarcas;
   s.dois = Array.from(porChave.values());
   s.aviso = aviso;
@@ -419,6 +423,7 @@ async function consultarEstadoAba(abaId, urlAba) {
   if (vivo && (vivo.varrido || vivo.docs)) {
     s = obterSessao(abaId, vivo.endereco || urlAba || "");
     s.docs = !!vivo.docs;
+    s.ocultas = !!vivo.ocultas;
     if (vivo.varrido && (!s.dois.length || vivo.dois.length >= s.dois.length)) {
       s.n = Math.max(s.n || 0, vivo.n || 0);
       s.dois = vivo.dois || s.dois;
@@ -441,7 +446,7 @@ async function consultarEstadoAba(abaId, urlAba) {
 async function conferirBases(dois, op, abaId, urlAba) {
   const o = op || {};
   const fontes = I.CROSSREF.normalizarFontes(o.fontes);
-  const temAlgumaBase = fontes.crossref || fontes.datacite || fontes.medra || fontes.jalc || fontes.kisti;
+  const temAlgumaBase = fontes.crossref || fontes.pubmed || fontes.datacite || fontes.medra || fontes.jalc || fontes.kisti;
   if (!temAlgumaBase || !dois || !dois.length) return [];
 
   const s = abaId != null ? obterSessao(abaId, urlAba) : null;
@@ -479,7 +484,7 @@ async function conferirBases(dois, op, abaId, urlAba) {
   });
 }
 
-async function consultarUnpaywall(doi, email, abaId) {
+async function consultarUnpaywall(doi, email, abaId, chaveSessao) {
   const mail = String(email || "").trim();
   if (!mail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) {
     return {
@@ -488,11 +493,12 @@ async function consultarUnpaywall(doi, email, abaId) {
     };
   }
 
-  const ch = I.DOI.chave(doi);
-  if (cacheUnpaywall.has(ch)) {
-    const guardado = cacheUnpaywall.get(ch);
+  const chDoi = I.DOI.chave(doi);
+  const chSes = chaveSessao ? I.DOI.chave(chaveSessao) : chDoi;
+  if (cacheUnpaywall.has(chDoi)) {
+    const guardado = cacheUnpaywall.get(chDoi);
     if (abaId != null && sessoesPorAba.has(abaId)) {
-      sessoesPorAba.get(abaId).unpaywall.set(ch, guardado);
+      sessoesPorAba.get(abaId).unpaywall.set(chSes, guardado);
     }
     return guardado;
   }
@@ -520,9 +526,9 @@ async function consultarUnpaywall(doi, email, abaId) {
   if (resp.status === 404) {
     const r404 = { estado: "fechado", isOa: false, oaStatus: "not_found",
                    detalhe: "DOI não indexado no Unpaywall." };
-    cacheUnpaywall.set(ch, r404);
+    cacheUnpaywall.set(chDoi, r404);
     if (abaId != null && sessoesPorAba.has(abaId)) {
-      sessoesPorAba.get(abaId).unpaywall.set(ch, r404);
+      sessoesPorAba.get(abaId).unpaywall.set(chSes, r404);
     }
     return r404;
   }
@@ -558,9 +564,9 @@ async function consultarUnpaywall(doi, email, abaId) {
     hospedeiro: (melhor && melhor.host_type) || "",
   };
 
-  cacheUnpaywall.set(ch, info);
+  cacheUnpaywall.set(chDoi, info);
   if (abaId != null && sessoesPorAba.has(abaId)) {
-    sessoesPorAba.get(abaId).unpaywall.set(ch, info);
+    sessoesPorAba.get(abaId).unpaywall.set(chSes, info);
   }
   return info;
 }
@@ -570,11 +576,28 @@ async function consultarUnpaywallLote(dois, email, abaId, urlAba) {
   if (!dois || !dois.length || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return;
 
   const s = abaId != null ? obterSessao(abaId, urlAba) : null;
+
+  /* Monta a lista de alvos consultáveis no Unpaywall (DOIs diretos + PMIDs que
+   * já receberam `doiAssociado` do PubMed E-Summary). */
+  const alvos = [];
+  for (const id of dois) {
+    const ch = I.DOI.chave(id);
+    if (I.DOI.ehPmid(id)) {
+      const resPm = s && s.resultados.get(ch);
+      if (resPm && resPm.doiAssociado) {
+        alvos.push({ chSessao: ch, doiAlvo: resPm.doiAssociado });
+      }
+    } else {
+      alvos.push({ chSessao: ch, doiAlvo: id });
+    }
+  }
+  if (!alvos.length) return;
+
   if (s) {
     s.consultando = true;
     s.fase = "unpaywall";
     s.feitos = 0;
-    s.total = dois.length;
+    s.total = alvos.length;
   }
 
   const CONCORRENCIA = 3;
@@ -582,31 +605,30 @@ async function consultarUnpaywallLote(dois, email, abaId, urlAba) {
   let concluidos = 0;
 
   async function trabalhador() {
-    while (indice < dois.length) {
+    while (indice < alvos.length) {
       const i = indice++;
-      const doi = dois[i];
-      const ch = I.DOI.chave(doi);
-      const info = await consultarUnpaywall(doi, mail, abaId);
+      const item = alvos[i];
+      const info = await consultarUnpaywall(item.doiAlvo, mail, abaId, item.chSessao);
       concluidos++;
       if (s) {
-        s.unpaywall.set(ch, info);
+        s.unpaywall.set(item.chSessao, info);
         s.feitos = concluidos;
-        s.total = dois.length;
+        s.total = alvos.length;
       }
       avisarPainel({
         tipo: "progresso-crossref",
         abaId,
         dois: s ? s.dois : dois,
-        unpaywallPar: [ch, info],
+        unpaywallPar: [item.chSessao, info],
         feitos: concluidos,
-        total: dois.length,
+        total: alvos.length,
         fase: "unpaywall",
       });
     }
   }
 
   const workers = [];
-  for (let k = 0; k < Math.min(CONCORRENCIA, dois.length); k++) {
+  for (let k = 0; k < Math.min(CONCORRENCIA, alvos.length); k++) {
     workers.push(trabalhador());
   }
   await Promise.all(workers);
@@ -836,11 +858,19 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
       return;
     }
     if (msg.tipo === "unpaywall") {
-      responder(await consultarUnpaywall(msg.doi, msg.email, abaId));
+      responder(await consultarUnpaywall(msg.doi, msg.email, abaId, msg.chaveSessao));
       return;
     }
     if (msg.tipo === "docs") {
       responder(await lerDocs(msg.url, abaId, msg.op));
+      return;
+    }
+    if (msg.tipo === "visibilidade-marcas") {
+      const ocultar = !!msg.ocultar;
+      if (abaId != null && sessoesPorAba.has(abaId)) {
+        sessoesPorAba.get(abaId).ocultas = ocultar;
+      }
+      responder(await difundirParaAba(abaId, { tipo: "visibilidade-marcas", ocultar }).catch(() => ({ ok: false })));
       return;
     }
     if (msg.tipo === "limpar") {

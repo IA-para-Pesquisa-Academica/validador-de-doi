@@ -103,6 +103,15 @@ const ROTULOS = [
   "doi.org/", "dx.doi.org/", "doi:", "doi :", "doi",
 ];
 
+/* Padrões explícitos de PubMed ID (PMID) em texto corrido e URLs oficiais:
+ *   - `PMID: 23868262`, `PMID 23868262`, `PubMed ID: 23868262`, `PubMed: 23868262`
+ *   - `https://pubmed.ncbi.nlm.nih.gov/23868262/`
+ *   - `https://www.ncbi.nlm.nih.gov/pubmed/23868262`
+ * Exigimos o rótulo ou a URL do PubMed para nunca confundir números soltos
+ * (anos, páginas, telefones, CEPs) com PMIDs. */
+const RE_PMID_TEXTO =
+  /(?:https?:\/\/(?:www\.)?(?:pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov\/pubmed)\/|(?:^|[^\w-])(?:PMID|PubMed(?:\s+ID)?)\s*[:#]?\s*)([1-9]\d{0,8})(?:\/)?(?=$|[^\d])/gi;
+
 /* Pontuação que nunca pertence ao fim de um DOI. Note a ausência de ")",
  * "]" e ">": esses três dependem de equilíbrio, e aparar() os trata à
  * parte. */
@@ -179,10 +188,34 @@ function juntar(s) {
   return s.replace(/[\r\n]+[ \t]*/g, "").trim();
 }
 
-/* Normaliza um DOI solto: aceita URL, prefixo "doi:", espaço em volta e
- * ponto final. Devolve o DOI nu, ou null se não houver forma de DOI. */
+/* Normaliza um DOI (ou `PMID: 123456` quando `op.incluirPmid` ou prefixo explícito):
+ * aceita URL, prefixo "doi:", espaço em volta e ponto final.
+ * Devolve o DOI nu (ou `"PMID:123456"` se for um PMID explícito), ou null. */
+function ehPmid(s) {
+  return /^pmid:[1-9]\d{0,8}$/i.test(String(s || "").trim());
+}
+
+function numeroPmid(s) {
+  const m = /^pmid:([1-9]\d{0,8})$/i.exec(String(s || "").trim());
+  return m ? m[1] : null;
+}
+
+function normalizarPmid(bruto) {
+  const s = juntar(String(bruto || "")).replace(/^[\s<\u201c"'(\[]+|[\s>\u201d"').,;:\]]+$/g, "");
+  if (!s) return null;
+  let m = /^pmid\s*[:#]?\s*([1-9]\d{0,8})$/i.exec(s);
+  if (m) return "PMID:" + m[1];
+  m = /^pubmed(?:\s+id)?\s*[:#]?\s*([1-9]\d{0,8})$/i.exec(s);
+  if (m) return "PMID:" + m[1];
+  m = /(?:pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov\/pubmed)\/([1-9]\d{0,8})(?:$|[/?#&])/i.exec(s);
+  if (m) return "PMID:" + m[1];
+  return null;
+}
+
 function normalizar(bruto) {
   let s = juntar(String(bruto || ""));
+  const pm = normalizarPmid(s);
+  if (pm) return pm;
   s = s.replace(/^[\s<\u201c"'(\[]+/, "");
   const i = s.search(/10\.\d{4,9}\//);
   if (i < 0) return null;
@@ -190,17 +223,17 @@ function normalizar(bruto) {
   return forma(s) ? s : null;
 }
 
-/* Confere só a FORMA. Forma boa não quer dizer que o DOI exista — quem
- * sabe disso é o registro, não a expressão regular. */
+/* Confere só a FORMA. Forma boa não quer dizer que o identificador exista —
+ * quem sabe disso é o registro oficial, não a expressão regular. */
 function forma(s) {
-  return /^10\.\d{4,9}\/[^\s]+$/.test(String(s || ""));
+  const txt = String(s || "");
+  return /^10\.\d{4,9}\/[^\s]+$/.test(txt) || ehPmid(txt);
 }
 
-/* A chave de comparação. DOI é insensível a caixa por norma: o mesmo
- * identificador escrito em maiúsculas e em minúsculas é um só, e contá-lo
- * duas vezes gastaria duas consultas ao Crossref para a mesma resposta. */
+/* A chave de comparação. DOI e PMID são insensíveis a caixa: `PMID:23868262`
+ * vira `pmid:23868262` e `10.1038/Nature12373` vira `10.1038/nature12373`. */
 function chave(doi) {
-  return String(doi || "").toLowerCase();
+  return String(doi || "").trim().toLowerCase();
 }
 
 /* Normaliza o DOI de um href.
@@ -245,12 +278,25 @@ function daUrl(href) {
   const doCaminho = normalizar(decodificar(caminho));
   if (doCaminho) return doCaminho;
 
+  /* 1b. Tenta extrair um PubMed ID (PMID) de links de `pubmed.ncbi.nlm.nih.gov/12345/`
+   *     ou `ncbi.nlm.nih.gov/pubmed/12345` ou `?term=12345[uid]`. */
+  const pmDireto = normalizarPmid(decodificar(caminho));
+  if (pmDireto) return pmDireto;
+
   /* 2. Se não estava no caminho (ex.: `/redirect?doi=10.1093/femsle/fnw263&login=false`),
    *    examina cada parâmetro GET individualmente, já separado nos `&`. */
   if (query) {
+    if (/ncbi\.nlm\.nih\.gov\/pubmed/i.test(caminho)) {
+      const mUid = /(?:^|&)(?:list_uids|term|id)=([1-9]\d{0,8})(?:$|&|%5B|\[)/i.exec(query);
+      if (mUid) return "PMID:" + mUid[1];
+    }
     for (const par of query.split("&")) {
       const eq = par.indexOf("=");
+      const nomeParam = eq >= 0 ? par.slice(0, eq).toLowerCase() : "";
       const val = decodificar(eq >= 0 ? par.slice(eq + 1) : par);
+      if ((nomeParam === "pmid" || nomeParam === "pubmed_id") && /^[1-9]\d{0,8}$/.test(val.trim())) {
+        return "PMID:" + val.trim();
+      }
       const achado = normalizar(val);
       if (achado) return achado;
     }
@@ -259,6 +305,10 @@ function daUrl(href) {
 }
 
 function url(doi) {
+  const pm = numeroPmid(doi);
+  if (pm) {
+    return "https://pubmed.ncbi.nlm.nih.gov/" + encodeURIComponent(pm) + "/";
+  }
   /* Só o caminho é escapado: a barra entre prefixo e sufixo é separador e
    * precisa continuar barra. */
   return "https://doi.org/" + String(doi || "").split("/")
@@ -280,14 +330,46 @@ function recuar(texto, i) {
   return i;
 }
 
-/* Acha todos os DOIs de um texto.
+/* Acha todos os PubMed IDs (PMIDs) explícitos num texto (`PMID: 23868262`,
+ * `PubMed ID: 23868262` ou URLs `https://pubmed.ncbi.nlm.nih.gov/23868262/`). */
+function acharPmids(texto) {
+  const t = String(texto || "");
+  const re = new RegExp(RE_PMID_TEXTO.source, "gi");
+  const saida = [];
+  let m;
+  while ((m = re.exec(t)) !== null) {
+    const completo = m[0];
+    const digitos = m[1];
+    /* Se o casamento começou num caractere separador antes de PMID (ex.: `(PMID: 123)`),
+     * avança `inicio` para o começo real de `PMID` / `PubMed` / `http`. */
+    const deslocRel = completo.search(/(?:https?:\/\/|PMID|PubMed)/i);
+    const inicio = m.index + (deslocRel > 0 ? deslocRel : 0);
+    const fim = m.index + completo.length;
+    const idNorm = "PMID:" + digitos;
+    saida.push({
+      tipo: "pmid",
+      pmid: digitos,
+      doi: idNorm,
+      chave: chave(idNorm),
+      bruto: t.slice(inicio, fim),
+      inicio,
+      fim,
+      inicioRotulo: inicio,
+      remendado: false,
+    });
+  }
+  return saida;
+}
+
+/* Acha todos os DOIs (e opcionalmente PMIDs, por padrão `incluirPmid: true`) de um texto.
  *
  * Cada achado traz as duas coordenadas que a página precisa: `inicio`/`fim`
- * delimitam o DOI dentro do texto ORIGINAL, e `inicioRotulo` recua até o
- * "https://doi.org/" ou o "doi:", quando havia um. */
+ * delimitam o identificador dentro do texto ORIGINAL, e `inicioRotulo` recua
+ * até o "https://doi.org/" ou o "doi:", quando havia um. */
 function achar(texto, op) {
   const o = op || {};
   const remendar = o.remendarQuebras !== false;
+  const incluirPmid = o.incluirPmid !== false;
   const t = String(texto || "");
   const re = new RegExp(remendar ? INTEIRO : SIMPLES, "g");
   const saida = [];
@@ -312,6 +394,7 @@ function achar(texto, op) {
     const inicio = m.index;
     const fim = m.index + bruto.length - cortado;
     saida.push({
+      tipo: "doi",
       doi: aparado,
       chave: chave(aparado),
       bruto: t.slice(inicio, fim),
@@ -325,17 +408,28 @@ function achar(texto, op) {
      * onde este terminou evita casar duas vezes a mesma região. */
     re.lastIndex = Math.max(re.lastIndex, fim);
   }
+
+  if (incluirPmid && /(?:pmid|pubmed)/i.test(t)) {
+    const pmids = acharPmids(t);
+    for (const p of pmids) {
+      /* Garante que nunca se sobreponha a um DOI já casado */
+      const sobrepoe = saida.some(d => !(p.fim <= d.inicio || p.inicio >= d.fim));
+      if (!sobrepoe) saida.push(p);
+    }
+    saida.sort((a, b) => a.inicio - b.inicio);
+  }
+
   return saida;
 }
 
-/* Junta as ocorrências do mesmo DOI. A página marca todas, mas o Crossref
- * é consultado uma vez por DOI distinto. */
+/* Junta as ocorrências do mesmo DOI ou PMID. A página marca todas, mas o registro
+ * é consultado uma vez por identificador distinto. */
 function agrupar(achados) {
   const porChave = new Map();
   for (const a of achados) {
     let g = porChave.get(a.chave);
     if (!g) {
-      g = { chave: a.chave, doi: a.doi, ocorrencias: [] };
+      g = { chave: a.chave, doi: a.doi, tipo: a.tipo || (ehPmid(a.doi) ? "pmid" : "doi"), ocorrencias: [] };
       porChave.set(a.chave, g);
     }
     g.ocorrencias.push(a);
@@ -343,7 +437,8 @@ function agrupar(achados) {
   return Array.from(porChave.values());
 }
 
-raiz.DOI = { achar, agrupar, normalizar, daUrl, aparar, forma, chave, url,
+raiz.DOI = { achar, acharPmids, agrupar, normalizar, normalizarPmid,
+             ehPmid, numeroPmid, daUrl, aparar, forma, chave, url,
              SUFIXO, ROTULOS };
 
 })(typeof globalThis !== "undefined" ? (globalThis.VDOI = globalThis.VDOI || {}) : this);

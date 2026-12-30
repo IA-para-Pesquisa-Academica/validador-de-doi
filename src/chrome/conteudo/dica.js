@@ -20,16 +20,16 @@ const DIC = {
     citacoesMuitas: " citações",
     semTitulo: "(registro sem título)",
     semAutoria: "(registro sem autoria nem ano)",
-    avisoRetrat: (tipos, dois) => "Este DOI é um aviso de " + tipos + ", referente a " + dois + ".",
-    okConfira: (ag) => "O DOI existe" + (ag ? " (" + ag + ")" : "") +
+    avisoRetrat: (tipos, dois) => "Este identificador é um aviso de " + tipos + ", referente a " + dois + ".",
+    okConfira: (ag) => "O identificador existe" + (ag ? " (" + ag + ")" : "") +
       ". Falta a pergunta que só você responde: é esta a obra que a referência cita?",
-    inexTitulo: "Nenhuma agência DOI reconhece este identificador",
+    inexTitulo: "Identificador não encontrado nas bases habilitadas",
     inexGrave: "Confira a digitação na fonte original.",
-    inexConfira: "Conferido no Crossref e no registro global doi.org (DataCite, mEDRA, JaLC, KISTI e demais agências). Isto indica DOI inexistente ou erro de digitação, mas não prova autoria por IA.",
+    inexConfira: "Conferido nas bases habilitadas (Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI). Isto indica DOI/PMID inexistente ou erro de digitação, mas não prova autoria por IA.",
     erroTitulo: "Não foi possível consultar",
-    erroConfira: "Isto não diz nada sobre o DOI — diz que a pergunta não chegou ao registro.",
-    pendTitulo: "Ainda não conferido",
-    pendConfira: "Nada saiu deste navegador. Abra a extensão e peça a conferência.",
+    erroConfira: "Isto não diz nada sobre o identificador — diz que a consulta de rede não completou.",
+    pendTitulo: "Ainda não verificado",
+    pendConfira: "Nada saiu deste navegador. Clique em Validar no painel lateral.",
   },
   en: {
     pendente: "not verified yet",
@@ -41,16 +41,16 @@ const DIC = {
     citacoesMuitas: " citations",
     semTitulo: "(untitled record)",
     semAutoria: "(no authorship or year in record)",
-    avisoRetrat: (tipos, dois) => "This DOI is a notice of " + tipos + " referring to " + dois + ".",
-    okConfira: (ag) => "This DOI exists" + (ag ? " (" + ag + ")" : "") +
+    avisoRetrat: (tipos, dois) => "This identifier is a notice of " + tipos + " referring to " + dois + ".",
+    okConfira: (ag) => "This identifier exists" + (ag ? " (" + ag + ")" : "") +
       ". Now check what only a human reader can verify: is this the work actually cited?",
-    inexTitulo: "No DOI agency recognizes this identifier",
+    inexTitulo: "Identifier not found in enabled databases",
     inexGrave: "Check for typos against the original source.",
-    inexConfira: "Checked on Crossref and the global doi.org registry (DataCite, mEDRA, JaLC, KISTI, etc.). A missing DOI may indicate a typo or hallucination, never standalone proof of AI use.",
+    inexConfira: "Checked against enabled databases (Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI). A missing DOI/PMID may indicate a typo or hallucination, never standalone proof of AI use.",
     erroTitulo: "Could not query registry",
-    erroConfira: "This says nothing about the DOI itself — the network request did not complete.",
+    erroConfira: "This says nothing about the identifier itself — the network request did not complete.",
     pendTitulo: "Not verified yet",
-    pendConfira: "Nothing has left your browser. Use the extension side panel to verify.",
+    pendConfira: "Nothing has left your browser. Use the extension side panel to validate.",
   },
   es: {
     pendente: "aún no verificado",
@@ -62,16 +62,16 @@ const DIC = {
     citacoesMuitas: " citas",
     semTitulo: "(registro sin título)",
     semAutoria: "(registro sin autoría ni año)",
-    avisoRetrat: (tipos, dois) => "Este DOI es un aviso de " + tipos + ", referente a " + dois + ".",
-    okConfira: (ag) => "El DOI existe" + (ag ? " (" + ag + ")" : "") +
+    avisoRetrat: (tipos, dois) => "Este identificador es un aviso de " + tipos + ", referente a " + dois + ".",
+    okConfira: (ag) => "El identificador existe" + (ag ? " (" + ag + ")" : "") +
       ". Falta la pregunta que solo tú respondes: ¿es esta la obra que cita la referencia?",
-    inexTitulo: "Ninguna agencia DOI reconoce este identificador",
+    inexTitulo: "Identificador no encontrado en las bases habilitadas",
     inexGrave: "Revisa la escritura en la fuente original.",
-    inexConfira: "Verificado en Crossref y en el registro global doi.org (DataCite, mEDRA, JaLC, KISTI y otras agencias). Indica DOI inexistente o error tipográfico, pero no prueba uso de IA.",
+    inexConfira: "Verificado en las bases habilitadas (Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI). Indica DOI/PMID inexistente o error tipográfico, pero no prueba uso de IA.",
     erroTitulo: "No se pudo consultar",
-    erroConfira: "Esto no dice nada sobre el DOI: la consulta no llegó al registro.",
+    erroConfira: "Esto no dice nada sobre el identificador: la consulta de red no se completó.",
     pendTitulo: "Aún no verificado",
-    pendConfira: "Nada ha salido de este navegador. Abre el panel de la extensión para verificar.",
+    pendConfira: "Nada ha salido de este navegador. Usa el panel lateral para validar.",
   },
 };
 
@@ -155,6 +155,7 @@ function detalheEmUmaLinha(r) {
   const T = DIC[idiomaAtivo];
   const q = [];
   if (r.agencia) q.push(T.registro + ": " + r.agencia);
+  if (r.doiAssociado) q.push("DOI: " + r.doiAssociado);
   if (r.volume) q.push("v. " + r.volume);
   if (r.numero) q.push("n. " + r.numero);
   if (r.paginas) q.push("p. " + r.paginas);

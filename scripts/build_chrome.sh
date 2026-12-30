@@ -17,6 +17,8 @@ cp "$RAIZ/nucleo/pdf.js"      "$SAIDA/pdf.js"
 cp "$RAIZ/nucleo/i18n.js"     "$SAIDA/i18n.js"
 cp "$RAIZ/icones"/claro-*.png  "$SAIDA/icones/"
 cp "$RAIZ/icones"/escuro-*.png "$SAIDA/icones/"
+cp "$RAIZ/icones"/logo-*.png   "$SAIDA/icones/"
+cp "$RAIZ/icones/logo.svg"     "$SAIDA/icones/logo.svg"
 
 python3 - "$SAIDA" <<'FIM_PY'
 import io, json, os, re, sys

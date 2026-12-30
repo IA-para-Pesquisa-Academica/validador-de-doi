@@ -43,9 +43,9 @@
   },
 
   "icons": {
-    "16": "icones/claro-16.png",
-    "32": "icones/claro-32.png",
-    "48": "icones/claro-48.png",
-    "128": "icones/claro-128.png"
+    "16": "icones/logo-16.png",
+    "32": "icones/logo-32.png",
+    "48": "icones/logo-48.png",
+    "128": "icones/logo-128.png"
   }
 }

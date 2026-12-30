@@ -41,6 +41,7 @@ const LISTA = "https://api.crossref.org/works";
 const DOI_RA = "https://doi.org/doiRA/";
 const DATACITE_UM = "https://api.datacite.org/dois/";
 const DOI_CSL = "https://doi.org/";
+const PUBMED_SUMMARY = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi";
 
 /* Campos pedidos no lote do Crossref. */
 const CAMPOS = [
@@ -180,6 +181,95 @@ function urlDataCite(doi) {
   return DATACITE_UM + noCaminho(doi);
 }
 
+function extrairNumeroPmid(identificador) {
+  const m = /^pmid:([1-9]\d{0,8})$/i.exec(String(identificador || "").trim());
+  return m ? m[1] : null;
+}
+
+function urlPubMedLote(pmids, op) {
+  const o = op || {};
+  const ids = pmids.map(p => encodeURIComponent(String(p))).join(",");
+  return PUBMED_SUMMARY + "?db=pubmed&retmode=json&id=" + ids +
+    "&tool=validador-doi" +
+    (o.mailto ? "&email=" + encodeURIComponent(o.mailto) : "");
+}
+
+/* Converte um item do JSON da NCBI E-Summary (`result[uid]`) no formato
+ * unificado usado por tooltips, lista, planilha `.xlsx` e `.docx`. */
+function dadosPubMed(item, uid) {
+  const tituloBruto = String((item && item.title) || "").replace(/\s+/g, " ").trim();
+  const titulo = tituloBruto.replace(/\.$/, "");
+  const listaAutores = Array.isArray(item && item.authors) ? item.authors : [];
+  const autores = listaAutores.map(a => String((a && a.name) || "").trim()).filter(Boolean);
+
+  let ano = null;
+  const mAno = /\b(1[89]\d{2}|20\d{2})\b/.exec(String((item && (item.pubdate || item.sortpubdate)) || ""));
+  if (mAno) ano = parseInt(mAno[1], 10);
+
+  let doiAssociado = "";
+  const idsArtigo = Array.isArray(item && item.articleids) ? item.articleids : [];
+  for (const aid of idsArtigo) {
+    if (aid && String(aid.idtype || "").toLowerCase() === "doi" && aid.value) {
+      doiAssociado = String(aid.value).trim();
+      break;
+    }
+  }
+  if (!doiAssociado && item && item.elocationid) {
+    const mDoi = /\b(10\.\d{4,9}\/[^\s]+)\b/.exec(String(item.elocationid));
+    if (mDoi) doiAssociado = mDoi[1];
+  }
+
+  const tipos = Array.isArray(item && item.pubtype) ? item.pubtype : [];
+  return {
+    doi: "PMID:" + uid,
+    pmid: String(uid),
+    doiAssociado,
+    agencia: "PubMed",
+    titulo,
+    autores,
+    nAutores: listaAutores.length,
+    onde: (item && (item.fulljournalname || item.source)) || "",
+    editora: "NCBI PubMed",
+    ano,
+    tipo: tipos[0] || "journal-article",
+    volume: (item && item.volume) || "",
+    numero: (item && item.issue) || "",
+    paginas: (item && item.pages) || "",
+    issn: (item && (item.essn || item.issn)) || "",
+    isbn: "",
+    citacoes: null,
+  };
+}
+
+async function lotePubMed(uids, op) {
+  const o = op || {};
+  const resposta = await buscar(urlPubMedLote(uids, o), o.sinal, "application/json", 18000);
+  if (!resposta.ok) throw new Error("PubMed HTTP " + resposta.status);
+  const corpo = await resposta.json();
+  const resObj = (corpo && corpo.result) || {};
+  const mapa = new Map();
+
+  for (const uid of uids) {
+    const chaveUid = String(uid);
+    const it = resObj[chaveUid];
+    if (!it || it.error) {
+      mapa.set(chaveUid, {
+        estado: "inexistente",
+        pedido: "PMID:" + chaveUid,
+        doi: "PMID:" + chaveUid,
+        pmid: chaveUid,
+        detalhe: "o PubMed (NCBI) não encontrou nenhum artigo com o PMID " + chaveUid,
+      });
+    } else {
+      mapa.set(chaveUid, Object.assign(
+        { estado: "ok", pedido: "PMID:" + chaveUid },
+        dadosPubMed(it, chaveUid)
+      ));
+    }
+  }
+  return mapa;
+}
+
 /* Pergunta ao serviço oficial da IDF (`doi.org/doiRA/{doi}`) qual agência
  * administra este DOI. Devolve:
  *   - `{ existe: true, ra: "DataCite" | "mEDRA" | "JaLC" | "KISTI" | ... }`
@@ -252,11 +342,13 @@ function normalizarFontes(fontes) {
     medra: f.medra !== false,
     jalc: f.jalc !== false,
     kisti: f.kisti !== false,
+    pubmed: f.pubmed !== false,
   };
 }
 
 function agenciaHabilitada(ra, fontes) {
   const s = String(ra || "").toLowerCase();
+  if (s.includes("pubmed")) return fontes.pubmed;
   if (s.includes("crossref")) return fontes.crossref;
   if (s.includes("datacite")) return fontes.datacite;
   if (s.includes("medra")) return fontes.medra;
@@ -274,6 +366,7 @@ function assinaturaFontes(fontes) {
     fontes.medra ? "M1" : "M0",
     fontes.jalc ? "J1" : "J0",
     fontes.kisti ? "K1" : "K0",
+    fontes.pubmed ? "P1" : "P0",
   ].join("");
 }
 
@@ -284,6 +377,7 @@ function nomesFontesAtivas(fontes) {
   if (fontes.medra) l.push("mEDRA");
   if (fontes.jalc) l.push("JaLC");
   if (fontes.kisti) l.push("KISTI");
+  if (fontes.pubmed) l.push("PubMed");
   return l;
 }
 
@@ -303,11 +397,41 @@ async function conferirUm(doi, op) {
   const fontes = normalizarFontes(o.fontes);
   const ativas = nomesFontesAtivas(fontes);
 
-  if (!ativas.length) {
+  const uidPmid = extrairNumeroPmid(doi);
+  if (uidPmid) {
+    if (!fontes.pubmed) {
+      return {
+        doi: "PMID:" + uidPmid,
+        pedido: doi,
+        estado: "inexistente",
+        detalhe: "PubMed (PMID) está desabilitado nas configurações",
+      };
+    }
+    try {
+      const mPm = await lotePubMed([uidPmid], o);
+      return mPm.get(uidPmid) || {
+        doi: "PMID:" + uidPmid,
+        pedido: doi,
+        estado: "inexistente",
+        detalhe: "PMID não encontrado no PubMed",
+      };
+    } catch (e) {
+      if (o.sinal && o.sinal.aborted) throw e;
+      return {
+        doi: "PMID:" + uidPmid,
+        pedido: doi,
+        estado: "erro",
+        detalhe: "não foi possível consultar o PubMed: " + (e && e.message ? e.message : String(e)),
+      };
+    }
+  }
+
+  const ativasDoi = ativas.filter(n => n !== "PubMed");
+  if (!ativasDoi.length) {
     return {
       doi,
       estado: "erro",
-      detalhe: "nenhuma fonte de referência está habilitada nas configurações",
+      detalhe: "nenhuma fonte de DOI está habilitada nas configurações",
     };
   }
 
@@ -454,10 +578,15 @@ async function conferir(dois, op) {
   const unicos = [];
   const vistos = new Set();
   for (const d of dois) {
-    const c = String(d).toLowerCase();
+    const c = String(d).trim().toLowerCase();
     if (!vistos.has(c)) {
       vistos.add(c);
-      unicos.push({ doi: d, chave: c, chaveCache: sig + ":" + c });
+      unicos.push({
+        doi: d,
+        chave: c,
+        pmid: extrairNumeroPmid(d),
+        chaveCache: sig + ":" + c,
+      });
     }
   }
 
@@ -477,10 +606,16 @@ async function conferir(dois, op) {
   const porChave = new Map();
   const faltam = [];
 
-  const aPerguntar = [];
+  const aPerguntarDois = [];
+  const aPerguntarPmids = [];
   for (const u of unicos) {
-    if (cache.has(u.chaveCache)) porChave.set(u.chave, cache.get(u.chaveCache));
-    else aPerguntar.push(u);
+    if (cache.has(u.chaveCache)) {
+      porChave.set(u.chave, cache.get(u.chaveCache));
+    } else if (u.pmid) {
+      aPerguntarPmids.push(u);
+    } else {
+      aPerguntarDois.push(u);
+    }
   }
 
   let feitos = 0;
@@ -492,11 +627,61 @@ async function conferir(dois, op) {
     if (porChave.has(u.chave)) avisar(porChave.get(u.chave));
   }
 
+  /* 1. Lote de PMIDs na API E-Summary do NCBI PubMed (até 100 PMIDs por chamada) */
+  if (aPerguntarPmids.length) {
+    if (!fontes.pubmed) {
+      for (const u of aPerguntarPmids) {
+        const res = {
+          doi: u.doi,
+          pedido: u.doi,
+          estado: "inexistente",
+          detalhe: "PubMed (PMID) está desabilitado nas configurações",
+        };
+        porChave.set(u.chave, res);
+        avisar(res);
+      }
+    } else {
+      const LOTE_PM = 80;
+      for (let i = 0; i < aPerguntarPmids.length; i += LOTE_PM) {
+        if (o.sinal && o.sinal.aborted) break;
+        const pedaco = aPerguntarPmids.slice(i, i + LOTE_PM);
+        if (o.aoProgredir) o.aoProgredir("pubmed", i, aPerguntarPmids.length);
+        try {
+          const mapaPm = await lotePubMed(pedaco.map(u => u.pmid), o);
+          for (const u of pedaco) {
+            const r = Object.assign(
+              {},
+              mapaPm.get(u.pmid) || { estado: "inexistente", doi: u.doi, detalhe: "PMID não encontrado" },
+              { pedido: u.doi }
+            );
+            if (r.estado !== "erro") cache.set(u.chaveCache, r);
+            porChave.set(u.chave, r);
+            avisar(r);
+          }
+        } catch (e) {
+          if (o.sinal && o.sinal.aborted) break;
+          for (const u of pedaco) {
+            const r = {
+              doi: u.doi,
+              pedido: u.doi,
+              estado: "erro",
+              detalhe: "não foi possível consultar o PubMed: " + String((e && e.message) || e),
+            };
+            porChave.set(u.chave, r);
+            avisar(r);
+          }
+        }
+        if (i + LOTE_PM < aPerguntarPmids.length) await new Promise(r => setTimeout(r, 340));
+      }
+    }
+  }
+
+  /* 2. Lote de DOIs no Crossref */
   if (fontes.crossref) {
-    for (let i = 0; i < aPerguntar.length; i += POR_LOTE) {
+    for (let i = 0; i < aPerguntarDois.length; i += POR_LOTE) {
       if (o.sinal && o.sinal.aborted) break;
-      const pedaco = aPerguntar.slice(i, i + POR_LOTE);
-      if (o.aoProgredir) o.aoProgredir("lote", i, aPerguntar.length);
+      const pedaco = aPerguntarDois.slice(i, i + POR_LOTE);
+      if (o.aoProgredir) o.aoProgredir("lote", i, aPerguntarDois.length);
 
       let achados = null;
       try {
@@ -517,12 +702,13 @@ async function conferir(dois, op) {
           faltam.push(u);
         }
       }
-      if (i + POR_LOTE < aPerguntar.length) await new Promise(r => setTimeout(r, 200));
+      if (i + POR_LOTE < aPerguntarDois.length) await new Promise(r => setTimeout(r, 200));
     }
   } else {
-    for (const u of aPerguntar) faltam.push(u);
+    for (const u of aPerguntarDois) faltam.push(u);
   }
 
+  /* 3. Conferência individual de DOIs restantes (Crossref individual / DataCite / mEDRA / JaLC / KISTI) */
   for (let i = 0; i < faltam.length; i++) {
     if (o.sinal && o.sinal.aborted) break;
     const u = faltam[i];
@@ -549,27 +735,39 @@ function urlsPrevistas(dois, op) {
   const o = op || {};
   const fontes = normalizarFontes(o.fontes);
   const sig = assinaturaFontes(fontes);
-  const unicos = [];
+  const unicosDoi = [];
+  const unicosPmid = [];
   const vistos = new Set();
   for (const d of dois) {
-    const c = String(d).toLowerCase();
-    if (!vistos.has(c) && !cache.has(sig + ":" + c)) { vistos.add(c); unicos.push(c); }
+    const c = String(d).trim().toLowerCase();
+    if (!vistos.has(c) && !cache.has(sig + ":" + c)) {
+      vistos.add(c);
+      const pm = extrairNumeroPmid(d);
+      if (pm) unicosPmid.push(pm);
+      else unicosDoi.push(c);
+    }
   }
   const linhas = [];
+  if (fontes.pubmed && unicosPmid.length) {
+    for (let i = 0; i < unicosPmid.length; i += 80) {
+      linhas.push({ certa: true, url: urlPubMedLote(unicosPmid.slice(i, i + 80), o) });
+    }
+  }
   if (fontes.crossref) {
-    for (let i = 0; i < unicos.length; i += POR_LOTE) {
-      linhas.push({ certa: true, url: urlLote(unicos.slice(i, i + POR_LOTE), o) });
+    for (let i = 0; i < unicosDoi.length; i += POR_LOTE) {
+      linhas.push({ certa: true, url: urlLote(unicosDoi.slice(i, i + POR_LOTE), o) });
     }
   }
-  if (unicos.length) {
-    if (fontes.crossref) linhas.push({ certa: false, url: urlUm(unicos[0], o) });
+  if (unicosDoi.length) {
+    if (fontes.crossref) linhas.push({ certa: false, url: urlUm(unicosDoi[0], o) });
     if (fontes.datacite || fontes.medra || fontes.jalc || fontes.kisti) {
-      linhas.push({ certa: false, url: urlRa(unicos[0]) });
+      linhas.push({ certa: false, url: urlRa(unicosDoi[0]) });
     }
-    if (fontes.datacite) linhas.push({ certa: false, url: urlDataCite(unicos[0]) });
+    if (fontes.datacite) linhas.push({ certa: false, url: urlDataCite(unicosDoi[0]) });
   }
-  return { linhas, nUnicos: unicos.length,
-           nCache: dois.length - unicos.length };
+  const totalUnicos = unicosDoi.length + unicosPmid.length;
+  return { linhas, nUnicos: totalUnicos,
+           nCache: dois.length - totalUnicos };
 }
 
 function limparCache() { cache.clear(); }
@@ -583,6 +781,7 @@ raiz.CROSSREF = {
   conferirUm,
   dados,
   dadosDataCite,
+  dadosPubMed,
   descobrirAgencia,
   normalizarFontes,
   agenciaHabilitada,
@@ -592,6 +791,7 @@ raiz.CROSSREF = {
   urlLote,
   urlRa,
   urlDataCite,
+  urlPubMedLote,
   limparCache,
   noCache,
   POR_LOTE,
@@ -600,6 +800,7 @@ raiz.CROSSREF = {
   LISTA,
   DOI_RA,
   DATACITE_UM,
+  PUBMED_SUMMARY,
 };
 
 })(typeof globalThis !== "undefined" ? (globalThis.VDOI = globalThis.VDOI || {}) : this);

@@ -34,8 +34,9 @@ const estado = new Map();          /* chave -> resposta do registro */
 let marcas = [];                   /* <a.vd-marca> inseridos em nós de texto */
 let linksMarcados = [];            /* <a.vd-link> originais decorados */
 let camposMarcados = [];           /* { el, ouvintes... } de <textarea> / <input> */
-let overlaysDocs = [];             /* DOIs ativos para overlay em canvas/Word */
-let doisVarridos = [];             /* última lista de DOIs distintos desta aba */
+let overlaysDocs = [];             /* DOIs/PMIDs ativos para overlay em canvas/Word */
+let doisVarridos = [];             /* última lista de identificadores distintos desta aba */
+let marcasOcultas = false;         /* controle do botão olho (mostrar / ocultar marcações) */
 let obsVirtual = null;             /* MutationObserver / scroll listener p/ Docs & Word */
 let rafAgendado = false;
 let medidorCanvas = null;
@@ -55,6 +56,7 @@ function ehWordOnline() {
 /* ─────────────────────────── utilitários visuais ── */
 
 function abrirDicaElemento(el) {
+  if (marcasOcultas) return;
   const ch = el.dataset.vdChave || el.dataset.chave;
   if (!ch) return;
   const r = estado.get(ch);
@@ -97,7 +99,7 @@ function dentroDeEditavel(no) {
 function* nosDeTextoSeguros(raizDom) {
   const it = document.createTreeWalker(raizDom, NodeFilter.SHOW_TEXT, {
     acceptNode(no) {
-      if (!no.nodeValue || no.nodeValue.length < 8) return NodeFilter.FILTER_REJECT;
+      if (!no.nodeValue || no.nodeValue.length < 5) return NodeFilter.FILTER_REJECT;
       for (let p = no.parentElement; p; p = p.parentElement) {
         if (PROIBIDO_DOM.has(p.tagName)) return NodeFilter.FILTER_REJECT;
         if (p.isContentEditable) return NodeFilter.FILTER_REJECT;
@@ -158,8 +160,12 @@ function extrairDoiDeLink(a) {
     const norm = I.DOI.normalizar(dataDoi);
     if (norm) return norm;
   }
+  const dataPmid = a.getAttribute("data-pmid") || a.getAttribute("data-pubmed-id");
+  if (dataPmid && /^[1-9]\d{0,8}$/.test(dataPmid.trim())) {
+    return "PMID:" + dataPmid.trim();
+  }
   const txt = (a.textContent || "").trim();
-  if (txt.length >= 8 && txt.length <= 200 && /10\.\d{4,9}\//.test(txt)) {
+  if (txt.length >= 6 && txt.length <= 200 && /10\.\d{4,9}\/|pmid|pubmed/i.test(txt)) {
     const ach = I.DOI.achar(txt, { remendarQuebras: false });
     if (ach.length === 1) return ach[0].doi;
   }
@@ -261,7 +267,7 @@ function retangulosDoiEmTextarea(campo, achados) {
 
 function ligarCampoTexto(campo, porChave) {
   const val = campo.value || "";
-  if (val.length < 8 || !/10\.\d{4,9}\//.test(val)) return 0;
+  if (val.length < 6 || !/10\.\d{4,9}\/|pmid|pubmed/i.test(val)) return 0;
   const achadosIniciais = I.DOI.achar(val, { remendarQuebras: true });
   if (!achadosIniciais.length) return 0;
 
@@ -269,10 +275,11 @@ function ligarCampoTexto(campo, porChave) {
     if (!porChave.has(a.chave)) porChave.set(a.chave, a.doi);
   }
 
-  campo.classList.add("vd-campo-com-doi");
+  if (!marcasOcultas) campo.classList.add("vd-campo-com-doi");
   let chaveAberta = null;
 
   const aoMoverMouse = (ev) => {
+    if (marcasOcultas) { I.DICA.esconder(); return; }
     const ach = I.DOI.achar(campo.value || "", { remendarQuebras: true });
     if (!ach.length) { I.DICA.esconder(); return; }
     const caixas = retangulosDoiEmTextarea(campo, ach);
@@ -293,6 +300,7 @@ function ligarCampoTexto(campo, porChave) {
   };
 
   const aoCursor = () => {
+    if (marcasOcultas) return;
     const pos = typeof campo.selectionStart === "number" ? campo.selectionStart : -1;
     if (pos < 0) return;
     const ach = I.DOI.achar(campo.value || "", { remendarQuebras: true });
@@ -374,7 +382,7 @@ function coletarRetangulosOverlay(porChaveRegistro) {
     const vistos = new Set();
     for (const el of raizDocs.querySelectorAll("[aria-label], .kix-lineview, .kix-wordhtmlgenerator-word-node")) {
       const t = el.getAttribute("aria-label") || el.textContent || "";
-      if (t.length < 8 || !/10\.\d{4,9}\//.test(t)) continue;
+      if (t.length < 6 || !/10\.\d{4,9}\/|pmid|pubmed/i.test(t)) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 6 || r.height < 6 || r.height > 240) continue;
       const idUnico = t + "@" + Math.round(r.top) + "," + Math.round(r.left);
@@ -439,7 +447,7 @@ function coletarRetangulosOverlay(porChaveRegistro) {
       acumulado += no.nodeValue;
       segmentos.push({ no, ini, fim: acumulado.length });
     }
-    if (acumulado.length < 8 || !/10\.\d{4,9}\//.test(acumulado)) continue;
+    if (acumulado.length < 6 || !/10\.\d{4,9}\/|pmid|pubmed/i.test(acumulado)) continue;
 
     const ach = I.DOI.achar(acumulado, { remendarQuebras: false });
     if (!ach.length) continue;
@@ -577,9 +585,25 @@ function desativarObservadorVirtual() {
 
 /* ─────────────────────────── varredura principal ── */
 
+function definirVisibilidadeMarcas(ocultar) {
+  marcasOcultas = !!ocultar;
+  const raizHtml = document.documentElement;
+  if (raizHtml) {
+    if (marcasOcultas) raizHtml.classList.add("vd-marcas-ocultas");
+    else raizHtml.classList.remove("vd-marcas-ocultas");
+  }
+  for (const c of camposMarcados) {
+    if (marcasOcultas) c.campo.classList.remove("vd-campo-com-doi");
+    else c.campo.classList.add("vd-campo-com-doi");
+  }
+  if (marcasOcultas) I.DICA.esconder();
+  return { ok: true, ocultas: marcasOcultas };
+}
+
 function varrer(doisExtras) {
   const cacheAnterior = new Map(estado);
   limpar();
+  definirVisibilidadeMarcas(false);
   for (const [k, v] of cacheAnterior) estado.set(k, v);
 
   const porChave = new Map();
@@ -670,6 +694,7 @@ function estadoAtual() {
     docs: ehDocsEditor(),
     wordOnline: ehWordOnline(),
     varrido: doisVarridos.length > 0 || marcas.length > 0 || linksMarcados.length > 0 || camposMarcados.length > 0,
+    ocultas: marcasOcultas,
     n: marcas.length + linksMarcados.length + camposMarcados.length +
        document.querySelectorAll("a.vd-overlay").length,
     dois: doisVarridos,
@@ -681,6 +706,8 @@ function estadoAtual() {
 
 function limpar() {
   desativarObservadorVirtual();
+  marcasOcultas = false;
+  if (document.documentElement) document.documentElement.classList.remove("vd-marcas-ocultas");
   overlaysDocs = [];
   const cam = document.getElementById(ID_CAMADA_OVERLAY);
   if (cam) cam.remove();
@@ -731,6 +758,7 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
   if (msg.tipo === "estado") { responder(estadoAtual()); return; }
   if (msg.tipo === "varrer") { responder(varrer(msg.doisExtras)); return; }
   if (msg.tipo === "resultado") { aplicar(msg.res); responder({ ok: true }); return; }
+  if (msg.tipo === "visibilidade-marcas") { responder(definirVisibilidadeMarcas(!!msg.ocultar)); return; }
   if (msg.tipo === "limpar") { limpar(); I.DICA.remover(); responder({ ok: true }); return; }
 });
 
@@ -739,6 +767,6 @@ document.addEventListener("keydown", (ev) => {
 });
 window.addEventListener("scroll", I.DICA.esconder, { passive: true });
 
-raiz.MARCAR = { varrer, aplicar, limpar, estadoAtual, ehDocsEditor, ehWordOnline };
+raiz.MARCAR = { varrer, aplicar, limpar, definirVisibilidadeMarcas, estadoAtual, ehDocsEditor, ehWordOnline };
 
 })(globalThis.VDOI = globalThis.VDOI || {});
