@@ -136,8 +136,6 @@ function mostrarProgresso(texto, carregando) {
 function atualizarBotaoOlho() {
   const t = T();
   const btn = $("btn-visibilidade");
-  const icAberto = $("icone-olho-aberto");
-  const icFechado = $("icone-olho-fechado");
 
   const habilitado = E.temMarcasNaPagina && !E.pdf;
   btn.disabled = !habilitado;
@@ -145,9 +143,8 @@ function atualizarBotaoOlho() {
   /* Quando as marcações estão visíveis -> olho aberto, ação/tooltip = "ocultar marcações".
    * Quando as marcações estão ocultas  -> olho fechado, ação/tooltip = "mostrar marcações". */
   const rotulo = E.marcasOcultas ? t.mostrarMarcacoes : t.ocultarMarcacoes;
-  icAberto.hidden = E.marcasOcultas;
-  icFechado.hidden = !E.marcasOcultas;
-  btn.setAttribute("aria-pressed", String(E.marcasOcultas));
+  btn.classList.toggle("esta-oculto", !!E.marcasOcultas);
+  btn.setAttribute("aria-pressed", String(!!E.marcasOcultas));
   btn.setAttribute("data-tip", rotulo);
   btn.setAttribute("title", rotulo);
   btn.setAttribute("aria-label", rotulo);

@@ -294,9 +294,8 @@ function atualizarBotaoOlhoDemo() {
   const t = T();
   const btn = $("btn-olho-demo");
   const rotulo = marcasOcultasDemo ? t.mostrarMarcas : t.ocultarMarcas;
-  $("demo-olho-aberto").hidden = marcasOcultasDemo;
-  $("demo-olho-fechado").hidden = !marcasOcultasDemo;
-  btn.setAttribute("aria-pressed", String(marcasOcultasDemo));
+  btn.classList.toggle("esta-oculto", !!marcasOcultasDemo);
+  btn.setAttribute("aria-pressed", String(!!marcasOcultasDemo));
   btn.setAttribute("data-tip", rotulo);
   btn.setAttribute("title", rotulo);
   btn.setAttribute("aria-label", rotulo);
