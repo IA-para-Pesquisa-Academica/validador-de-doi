@@ -365,13 +365,13 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   flex: none;
   display: block;
 }
-.btn-olho .olho-fechado {
-  display: none;
-}
-.btn-olho.esta-oculto .olho-aberto {
+.btn-olho .olho-aberto {
   display: none;
 }
 .btn-olho.esta-oculto .olho-fechado {
+  display: none;
+}
+.btn-olho.esta-oculto .olho-aberto {
   display: block;
 }
 .btn-olho[aria-pressed="true"] {
