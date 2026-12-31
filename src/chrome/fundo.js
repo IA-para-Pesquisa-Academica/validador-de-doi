@@ -442,10 +442,6 @@ async function executarVarredura(abaId, urlAba) {
     const viaPdf = await analisarPdfAbertoNaAba(abaId, urlAba, urlAba);
     if (viaPdf) return viaPdf;
 
-    /* Recusa mais comum desde que a extensão deixou de pedir `<all_urls>`:
-     * o painel lateral seguiu a aba ativa, mas `activeTab` só vale para a aba
-     * em que você acionou a extensão. Ou você clica no ícone de novo, ou
-     * libera o site. */
     /* Sem `activeTab` nem permissão de site o Chrome esconde até o endereço da
      * aba (`tab.url` volta vazio), e aí não há origem para nomear no pedido:
      * o painel oferece liberar todos os sites. */
@@ -454,6 +450,10 @@ async function executarVarredura(abaId, urlAba) {
         "A extensão não tem acesso a esta aba. Clique no ícone dela nesta aba, " +
         "ou libere todos os sites nas configurações.");
     }
+    /* Recusa mais comum desde que a extensão deixou de pedir `<all_urls>`:
+     * o painel lateral seguiu a aba ativa, mas `activeTab` só vale para a aba
+     * em que você acionou a extensão. Ou você clica no ícone de novo, ou
+     * libera o site. */
     if (!(await temAcessoAoSite(urlAba))) {
       return faltaPermissao(urlAba, "varredura",
         "Para varrer esta aba sem clicar no ícone da extensão é preciso liberar este site.");
