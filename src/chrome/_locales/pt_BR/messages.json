@@ -3,7 +3,7 @@
     "message": "Validador de DOI"
   },
   "appDesc": {
-    "message": "Acha DOIs e PubMed IDs (PMID) em páginas, editores ou PDFs abertos em aba e confere em 1 passo no Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI e Unpaywall."
+    "message": "Acha DOIs e PMIDs em páginas, editores e PDFs abertos em aba e confere no Crossref, PubMed, DataCite, mEDRA, JaLC e KISTI."
   },
   "actionTitle": {
     "message": "Validar os DOIs e PMIDs desta aba"
