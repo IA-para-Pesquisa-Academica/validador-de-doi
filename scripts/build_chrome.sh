@@ -8,7 +8,10 @@ SAIDA="$RAIZ/chrome-unpacked"
 rm -rf "$SAIDA"
 mkdir -p "$SAIDA/nucleo" "$SAIDA/icones"
 
-(cd "$RAIZ/src/chrome" && find . -type f ! -name ".DS_Store" \
+# Os .md ficam de fora do pacote: o que vai no .zip é lido por qualquer
+# pessoa que o descompacte, e documentação de repositório não é lugar dele.
+# O CHANGELOG vive na raiz deste repositório, ao lado do README.
+(cd "$RAIZ/src/chrome" && find . -type f ! -name ".DS_Store" ! -name "*.md" \
    -exec sh -c 'mkdir -p "$2/$(dirname "$1")" && cp "$1" "$2/$1"' _ {} "$SAIDA" \;)
 
 cp "$RAIZ/nucleo/doi.js"      "$SAIDA/nucleo/doi.js"
