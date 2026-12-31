@@ -165,8 +165,10 @@ function linhasDeAviso(r) {
         (a.data ? " em " + a.data : "") + (a.doi ? " -> " + a.doi : "") + fonte);
     }
   }
-  if (r.preprintDe) {
-    L.push("Preprint do " + r.preprintDe + ", sem revisão por pares.");
+  if (r.ehPreprint || r.preprintDe) {
+    L.push(r.preprintDe
+      ? "Preprint do " + r.preprintDe + ", sem revisão por pares."
+      : "Preprint, sem revisão por pares.");
     if (r.publicadoComo && r.publicadoComo.doi) {
       L.push("Saiu publicado como " + r.publicadoComo.doi + ".");
     } else if (r.preprintSemPublicacao) {
@@ -303,11 +305,14 @@ function gerarXlsx(grupos, resultado) {
   const colAviso = (r) => (r.avisos && r.avisos.length && ROTULO_ALERTA[r.alerta])
     ? ROTULO_ALERTA[r.alerta] + " (" + r.avisos.length + ")" : "";
   const colPreprint = (r) => {
-    if (!r.preprintDe) return "";
+    if (!r.ehPreprint && !r.preprintDe) return "";
+    /* Aqui é célula de planilha, não frase: sem nome de servidor, a palavra
+     * genérica serve de valor da coluna. */
+    const nome = r.preprintDe || "preprint";
     if (r.publicadoComo && r.publicadoComo.doi) {
-      return r.preprintDe + " -> publicado como " + r.publicadoComo.doi;
+      return nome + " -> publicado como " + r.publicadoComo.doi;
     }
-    return r.preprintDe + (r.preprintSemPublicacao ? " (sem versão publicada)" : "");
+    return nome + (r.preprintSemPublicacao ? " (sem versão publicada)" : "");
   };
   const colConferencia = (r) => {
     const c = r.conferencia;
