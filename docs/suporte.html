@@ -190,6 +190,25 @@
   </details>
 
   <details class="pergunta">
+    <summary>Na página de um preprint apareceram vários identificadores em vermelho que eu
+    não citei.</summary>
+    <div class="resposta">
+      <p>Era a extensão lendo os links da própria página. No bioRxiv e no medRxiv a versão e a
+      rota vêm <em>coladas</em> no DOI, sem separador nenhum: o endereço do PDF é
+      <code>…/10.1101/2024.05.30.596730v1.full.pdf</code>, e o DOI é só
+      <code>10.1101/2024.05.30.596730</code>. Cada link da barra lateral — a versão, o texto
+      completo, o histórico, as métricas, o PDF — virava um identificador que agência nenhuma
+      reconhece, e aparecia em vermelho ao lado do DOI verdadeiro.</p>
+      <p>Desde a versão 0.4.0 a versão e a rota são removidas antes da consulta, e todos esses
+      links apontam para o mesmo registro: uma marca só, do mesmo DOI. O corte é estreito de
+      propósito — ele não toca em DOI que de fato termina em <code>/v1</code>, como os do
+      Research Square, nem nos periódicos do Cold Spring Harbor, que dividem o prefixo
+      <code>10.1101</code> com o bioRxiv. Se você vir esse falso alarme em outro servidor,
+      <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/issues">me conte</a>.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
     <summary>Quais bases são consultadas?</summary>
     <div class="resposta">
       <table>
@@ -244,6 +263,9 @@
       pergunta ao <code>api.biorxiv.org</code>, em que vai só o identificador. Para o arXiv
       existe a mesma pergunta, desligada por padrão porque o serviço limita a taxa de
       consultas.</p>
+      <p>Quando o prefixo não é de nenhum servidor dessa lista, mas o registro se declara
+      preprint, o aviso aparece assim mesmo — sem nomear o servidor, porque a ferramenta não
+      sabe qual é.</p>
       <p>Citar o preprint é legítimo quando é essa a versão que você leu. O que vale conferir
       é se a versão revisada mudou o que está sendo citado.</p>
     </div>
