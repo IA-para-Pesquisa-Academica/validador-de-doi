@@ -41,7 +41,7 @@ jobs:
           import json, os, zipfile
           with zipfile.ZipFile("dist/extensao-chrome-doi.zip") as zf:
               nomes = set(zf.namelist())
-              for obg in ("manifest.json", "fundo.js", "popup/popup.html", "popup/popup.js", "nucleo/doi.js", "nucleo/crossref.js", "nucleo/exportar.js", "pdf.js", "i18n.js", "icones/logo.svg"):
+              for obg in ("manifest.json", "fundo.js", "popup/popup.html", "popup/popup.js", "nucleo/doi.js", "nucleo/crossref.js", "nucleo/conferencia.js", "nucleo/exportar.js", "pdf.js", "i18n.js", "icones/logo.svg"):
                   assert obg in nomes, f"Arquivo obrigatório ausente do zip: {obg}"
               man = json.loads(zf.read("manifest.json").decode("utf-8"))
               assert man["manifest_version"] == 3

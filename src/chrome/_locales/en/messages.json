@@ -3,7 +3,7 @@
     "message": "DOI Validator"
   },
   "appDesc": {
-    "message": "Finds DOIs and PMIDs on pages, editors and open PDF tabs and checks them on Crossref, PubMed, DataCite, mEDRA, JaLC and KISTI."
+    "message": "Finds DOIs and PMIDs on pages, editors and PDFs, checks them against the official registries and flags retracted works."
   },
   "actionTitle": {
     "message": "Validate DOIs and PMIDs on this tab"

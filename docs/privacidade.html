@@ -32,7 +32,7 @@
 
   <h1>Política de privacidade</h1>
   <p class="data">Extensão <strong>Validador de DOI &amp; PMID</strong> para Google Chrome ·
-     versão 0.3.5 · atualizada em 30 de dezembro de 2026.</p>
+     versão 0.4.0 · atualizada em 31 de dezembro de 2026.</p>
 
   <div class="destaque">
     <p><strong>Em uma frase:</strong> o texto que você está lendo ou escrevendo não sai do
@@ -54,8 +54,14 @@
   visível daquela aba: a página, os campos de texto, o editor do Google Docs ou do
   Word Online, ou a camada de texto do PDF aberto. Esse texto serve a um único fim —
   localizar identificadores — e é descartado quando a validação termina.</p>
+  <p>Desde a versão 0.4.0 a extensão também guarda, <strong>na memória</strong> e enquanto
+  aquela validação dura, o <strong>trecho de texto em volta de cada identificador</strong> —
+  o item da lista de referências, o parágrafo, a célula — para comparar com o registro o ano,
+  a autoria e o periódico que estão escritos ali. Essa comparação é feita inteiramente dentro
+  do navegador.</p>
   <p>Esse conteúdo <strong>não é enviado</strong> a lugar nenhum, <strong>não é
-  gravado</strong> em disco e <strong>não é compartilhado</strong> com terceiros.</p>
+  gravado</strong> em disco e <strong>não é compartilhado</strong> com terceiros. O trecho da
+  referência também não: <strong>em nenhum momento ele sai do navegador</strong>.</p>
 
   <h2>3. O que sai do seu navegador</h2>
   <table>
@@ -65,10 +71,17 @@
     <tr><td>DOIs encontrados</td><td>api.datacite.org</td><td>Obter o registro de dados, software ou tese</td></tr>
     <tr><td>DOIs encontrados</td><td>doi.org</td><td>Descobrir a agência de registro (mEDRA, JaLC, KISTI e outras) e obter os metadados</td></tr>
     <tr><td>DOIs encontrados + e-mail</td><td>api.unpaywall.org</td><td>Só se você ligar o Unpaywall: procurar uma versão legal em acesso aberto</td></tr>
+    <tr><td>DOI de preprint do bioRxiv ou medRxiv</td><td>api.biorxiv.org</td><td>Perguntar se aquele preprint já saiu publicado em revista, e qual é o DOI da versão publicada</td></tr>
+    <tr><td>Identificador do arXiv</td><td>export.arxiv.org</td><td>O mesmo, para preprint do arXiv — desligado por padrão, porque o serviço limita a taxa de consultas</td></tr>
     <tr><td>Endereço do arquivo da aba</td><td>o próprio site onde o arquivo está</td><td>Baixar o PDF aberto na aba, ou a exportação em texto do Google Docs, para ler a camada de texto</td></tr>
   </table>
   <p>Nada disso acontece sozinho: a consulta só parte depois do seu clique. Antes
   dele, a extensão não faz nenhuma requisição de rede.</p>
+  <p>Repare no que <strong>não</strong> está na tabela: o aviso de retratação e a comparação
+  entre a referência escrita e o registro não acrescentam destino nenhum. O aviso vem no mesmo
+  registro do Crossref que já era pedido (a base do Retraction Watch está lá dentro desde
+  2023), e a comparação acontece na memória do navegador. As duas consultas de preprint são as
+  únicas linhas novas, e nelas vai só o identificador.</p>
 
   <h2>4. O e-mail opcional</h2>
   <p>Você pode informar um e-mail nas configurações do painel. Ele serve a dois propósitos,
@@ -100,7 +113,8 @@
   <h2>7. Terceiros envolvidos</h2>
   <p>As consultas vão diretamente do seu navegador para as APIs públicas de registro.
   Cada uma tem política própria: Crossref, NCBI/PubMed, DataCite, doi.org (Fundação
-  Internacional do DOI) e Unpaywall (OurResearch). O endereço IP da sua conexão
+  Internacional do DOI), Unpaywall (OurResearch), bioRxiv/medRxiv (openRxiv, antigo Cold
+  Spring Harbor Laboratory) e arXiv (Cornell University). O endereço IP da sua conexão
   chega a esses serviços, como em qualquer acesso à web.</p>
 
   <h2>8. Sigilo de pesquisa</h2>
@@ -132,7 +146,12 @@
   after you click, are the identifiers themselves, sent to the public registry APIs
   (Crossref, NCBI/PubMed, DataCite, doi.org and, if you enable it, Unpaywall), plus the
   URL of the PDF or Google Docs export open in the tab, fetched from the site that hosts
-  it. The optional e-mail is kept in your browser's local storage and is sent only as a
+  it. For preprint DOIs the identifier alone is also sent to api.biorxiv.org — and to
+  export.arxiv.org if you enable arXiv — to ask whether a published version exists. The
+  retraction notices and the comparison between the written reference and the record add no
+  destination at all: the notices arrive inside the Crossref record already being requested,
+  and the comparison runs in browser memory, so the text around the identifier never leaves
+  the browser either. The optional e-mail is kept in your browser's local storage and is sent only as a
   parameter of those API calls, to join the Crossref/NCBI polite pool and to satisfy
   Unpaywall's requirement; the developer never receives it. There is no account, no
   login, no telemetry, no third-party script and no remote code. Preferences (language,
@@ -144,13 +163,18 @@
   pestaña que pides comprobar, con un único fin: localizar DOI y PMID. Ese texto no se
   envía, no se guarda y no se comparte. Lo que sale del navegador, y solo después de tu
   clic, son los identificadores, enviados a las API públicas de registro (Crossref,
-  NCBI/PubMed, DataCite, doi.org y, si lo activas, Unpaywall), además de la dirección del
+  NCBI/PubMed, DataCite, doi.org y, si lo activas, Unpaywall; para DOI de preprint, también
+  api.biorxiv.org, y export.arxiv.org si activas arXiv, para preguntar si ya hay versión
+  publicada), además de la dirección del
   PDF o de la exportación de Google Docs abierta en la pestaña, que se descarga del propio
   sitio. El correo electrónico es opcional, se guarda solo en tu navegador y únicamente se
   envía como parámetro de esas consultas, para la cola cortés de Crossref/NCBI y porque
   Unpaywall lo exige; el desarrollador nunca lo recibe. No hay cuenta, ni inicio de sesión,
-  ni telemetría, ni scripts de terceros, ni código remoto. Las preferencias se guardan
-  localmente y desaparecen al desinstalar la extensión. El código es abierto, con licencia
+  ni telemetría, ni scripts de terceros, ni código remoto. Los avisos de retractación y la
+  comparación entre la referencia escrita y el registro no agregan ningún destino: los avisos
+  vienen dentro del registro de Crossref que ya se pedía, y la comparación ocurre en la memoria
+  del navegador, así que el texto alrededor del identificador tampoco sale de ahí. Las
+  preferencias se guardan localmente y desaparecen al desinstalar la extensión. El código es abierto, con licencia
   MIT.</p>
 </main>
 

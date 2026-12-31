@@ -18,7 +18,7 @@
 
 "use strict";
 
-importScripts("nucleo/doi.js", "nucleo/crossref.js", "pdf.js");
+importScripts("nucleo/doi.js", "nucleo/crossref.js", "nucleo/conferencia.js", "pdf.js");
 
 const I = globalThis.VDOI;
 
@@ -79,6 +79,8 @@ async function lerOpcoesSalvas() {
     medra: true,
     jalc: true,
     kisti: true,
+    preprint: true,
+    arxiv: false,
     unpaywall: false,
   };
   try {
@@ -118,6 +120,10 @@ function obterSessao(abaId, url) {
       dois: [],
       resultados: new Map(),
       unpaywall: new Map(),
+      /* chave do identificador -> texto da referência em que ele apareceu na
+       * página. Fica aqui, na memória do service worker, e é descartado com a
+       * sessão: serve só para comparar com o registro e nunca vai para a rede. */
+      referencias: new Map(),
       consultando: false,
       feitos: 0,
       total: 0,
@@ -471,6 +477,7 @@ async function executarVarredura(abaId, urlAba) {
   let aviso = "";
   let enderecoReal = urlAba || "";
   const resultadosExistentes = [];
+  const refsDaVarredura = new Map();
 
   for (const fid of prep.frameIds) {
     const r = await falarFrame(abaId, fid, { tipo: "varrer" }).catch(() => null);
@@ -478,6 +485,9 @@ async function executarVarredura(abaId, urlAba) {
     if (r.docs) achouDocs = true;
     if (r.aviso && !aviso) aviso = r.aviso;
     if (fid === 0 && r.endereco) enderecoReal = r.endereco;
+    for (const [ch, texto] of r.referencias || []) {
+      if (ch && texto && !refsDaVarredura.has(ch)) refsDaVarredura.set(ch, texto);
+    }
     totalMarcas += r.n || 0;
     for (const d of r.dois || []) {
       const ch = I.DOI.chave(d);
@@ -504,6 +514,7 @@ async function executarVarredura(abaId, urlAba) {
   }
 
   const s = obterSessao(abaId, enderecoReal);
+  for (const [ch, texto] of refsDaVarredura) s.referencias.set(ch, texto);
   s.docs = achouDocs;
   s.pdf = false;
   s.pdfStatus = "";
@@ -551,6 +562,28 @@ async function consultarEstadoAba(abaId, urlAba) {
 
 /* ─────────────────────────── 6. Bases de referência + Unpaywall em 1 passo ── */
 
+/* ─────────────────────────── Conferência do metadado contra o texto citado ──
+ *
+ * O registro já veio; o texto da referência já está na sessão. Comparar os dois
+ * é trabalho local, feito aqui mesmo, e é o que pega o erro que o "existe" não
+ * pega: o identificador certo colado na referência errada.
+ *
+ * Nada é enviado a lugar nenhum para isso. A comparação acontece dentro do
+ * service worker, com o que já estava em memória, e o resultado viaja junto do
+ * registro para o painel e para a dica na página. */
+function anexarConferencia(s, res) {
+  if (!s || !res || res.estado !== "ok" || res.conferencia) return res;
+  const ch = I.DOI.chave(res.pedido || res.doi);
+  const ref = s.referencias && s.referencias.get(ch);
+  if (!ref) return res;
+  try {
+    res.conferencia = I.CONFERENCIA.conferir(ref, res, res.doi || res.pedido);
+  } catch (e) {
+    /* Comparação é conveniência: se ela falhar, o registro continua valendo. */
+  }
+  return res;
+}
+
 async function conferirBases(dois, op, abaId, urlAba) {
   const o = op || {};
   const fontes = I.CROSSREF.normalizarFontes(o.fontes);
@@ -565,12 +598,13 @@ async function conferirBases(dois, op, abaId, urlAba) {
     s.fase = "lote";
   }
 
-  return I.CROSSREF.conferir(dois, {
+  const saida = await I.CROSSREF.conferir(dois, {
     mailto: o.mailto,
     fontes,
     aoProgredir: (fase) => { if (s) s.fase = fase; },
     aoResultado: (res, feitos, total) => {
       const ch = I.DOI.chave(res.pedido || res.doi);
+      anexarConferencia(s, res);
       if (s) {
         s.resultados.set(ch, res);
         s.feitos = feitos;
@@ -590,6 +624,11 @@ async function conferirBases(dois, op, abaId, urlAba) {
       });
     },
   });
+
+  /* Resultado que veio do cache não passa por `aoResultado`: a comparação é
+   * refeita aqui para todos, e `anexarConferencia` não repete o que já fez. */
+  for (const r of saida) anexarConferencia(s, r);
+  return saida;
 }
 
 async function consultarUnpaywall(doi, email, abaId, chaveSessao) {

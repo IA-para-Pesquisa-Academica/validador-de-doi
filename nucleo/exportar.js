@@ -8,6 +8,8 @@
  * Convenção visual pedida nos dois formatos:
  *   - amarelo = DOI encontrado no Crossref ("ok")
  *   - vermelho = DOI não encontrado no Crossref ("inexistente")
+ *   - âmbar = encontrado, com aviso no registro ("alerta": retratação,
+ *     retratação parcial, expressão de preocupação)
  *   - dados do Crossref anexados na forma de comentário nativo (nota de
  *     célula no Excel / LibreOffice Calc e balão de comentário no Word /
  *     LibreOffice Writer / Google Docs).
@@ -130,10 +132,64 @@ function escXml(v) {
     .replace(/"/g, "&quot;");
 }
 
+/* Avisos graves do registro: a obra existe, e o registro diz algo sobre ela
+ * que muda o peso da citação. Amarelo diria só "encontrado". */
+const ALERTAS_GRAVES = ["retratado", "retratado-em-parte", "preocupacao"];
+
+const ROTULO_ALERTA = {
+  "retratado": "RETRATADO",
+  "retratado-em-parte": "RETRATADO EM PARTE",
+  "preocupacao": "EXPRESSÃO DE PREOCUPAÇÃO",
+  "corrigido": "TEM CORREÇÃO PUBLICADA",
+};
+
 function estadoDe(resultado, chave) {
   const r = resultado && typeof resultado.get === "function"
     ? resultado.get(chave) : null;
-  return r && r.estado ? r.estado : "pendente";
+  if (!r || !r.estado) return "pendente";
+  if (r.estado === "ok" && ALERTAS_GRAVES.indexOf(r.alerta) >= 0) return "alerta";
+  return r.estado;
+}
+
+/* As três linhas novas do comentário: o que o registro avisa sobre a obra,
+ * se é preprint, e como a referência escrita se compara ao registro. Tudo
+ * metadado — nada disso exigiu mandar o documento a lugar nenhum. */
+function linhasDeAviso(r) {
+  const L = [];
+  if (r.avisos && r.avisos.length && ROTULO_ALERTA[r.alerta]) {
+    L.push("AVISO DO REGISTRO: " + ROTULO_ALERTA[r.alerta]);
+    for (const a of r.avisos.slice(0, 4)) {
+      const fonte = /retraction-watch/i.test(a.fonte) ? " (Retraction Watch)"
+                  : (/publisher/i.test(a.fonte) ? " (editora)" : "");
+      L.push("  " + (a.rotulo || a.tipo) +
+        (a.data ? " em " + a.data : "") + (a.doi ? " -> " + a.doi : "") + fonte);
+    }
+  }
+  if (r.preprintDe) {
+    L.push("Preprint do " + r.preprintDe + ", sem revisão por pares.");
+    if (r.publicadoComo && r.publicadoComo.doi) {
+      L.push("Saiu publicado como " + r.publicadoComo.doi + ".");
+    } else if (r.preprintSemPublicacao) {
+      L.push("Não consta versão publicada até agora.");
+    }
+  }
+  const c = r.conferencia;
+  if (c && c.comparavel) {
+    if (c.ano && c.ano.estado === "diverge") {
+      L.push("Referência × registro — ano: a referência diz " + c.ano.naReferencia +
+        ", o registro diz " + c.ano.noRegistro + ".");
+    }
+    if (c.autor && c.autor.estado === "ausente" && c.autor.noRegistro) {
+      L.push("Referência × registro — autoria: nenhum autor do registro (o " +
+        "primeiro é " + c.autor.noRegistro + ") aparece nesta referência.");
+    }
+    if (!(c.divergencias || []).length && c.confere && c.confere.length) {
+      const nomes = { ano: "ano", autor: "autoria", onde: "periódico" };
+      L.push("Referência × registro: confere em " +
+        c.confere.map(k => nomes[k]).join(", ") + ".");
+    }
+  }
+  return L;
 }
 
 function urlDoi(doi) {
@@ -151,6 +207,7 @@ function linhasComentario(doi, chave, resultado) {
   const L = [];
 
   if (est === "ok" && r) {
+    for (const linha of linhasDeAviso(r)) L.push(linha);
     L.push((r.agencia || "Crossref") + ": DOI encontrado");
     L.push("DOI: " + (r.doi || doi));
     if (r.titulo) L.push("Título: " + r.titulo);
@@ -195,9 +252,12 @@ function linhasComentario(doi, chave, resultado) {
 }
 
 /* Cor do realce no Word (<w:highlight w:val="..."/>).
- * Amarelo = encontrado; vermelho = não encontrado. */
+ * Amarelo = encontrado; vermelho = não encontrado; verde-oliva ("darkYellow",
+ * a cor mais próxima de âmbar que o Word oferece) = encontrado com aviso
+ * grave no registro, que não é a mesma coisa que estar errado. */
 function corHighlightWord(est) {
   if (est === "ok") return "yellow";
+  if (est === "alerta") return "darkYellow";
   if (est === "inexistente") return "red";
   if (est === "erro") return "lightGray";
   return null;
@@ -226,14 +286,36 @@ function gerarXlsx(grupos, resultado) {
   const cabecalho = [
     "DOI", "Ocorrências", "Estado", "Título (Crossref)", "Autores",
     "Publicação / Periódico", "Ano", "Tipo", "Volume", "Número",
-    "Páginas", "Editora", "ISSN", "ISBN", "Citações", "URL", "Detalhe",
+    "Páginas", "Editora", "ISSN", "ISBN", "Citações",
+    "Aviso do registro", "Preprint", "Referência × registro",
+    "URL", "Detalhe",
   ];
 
   const ROTULO_ESTADO = {
     ok: "Encontrado no Crossref",
+    alerta: "Encontrado, com aviso no registro",
     inexistente: "Não encontrado no Crossref",
     erro: "Erro na consulta",
     pendente: "Não conferido",
+  };
+
+  /* Uma célula por sinal, para quem filtra a planilha. */
+  const colAviso = (r) => (r.avisos && r.avisos.length && ROTULO_ALERTA[r.alerta])
+    ? ROTULO_ALERTA[r.alerta] + " (" + r.avisos.length + ")" : "";
+  const colPreprint = (r) => {
+    if (!r.preprintDe) return "";
+    if (r.publicadoComo && r.publicadoComo.doi) {
+      return r.preprintDe + " -> publicado como " + r.publicadoComo.doi;
+    }
+    return r.preprintDe + (r.preprintSemPublicacao ? " (sem versão publicada)" : "");
+  };
+  const colConferencia = (r) => {
+    const c = r.conferencia;
+    if (!c || !c.comparavel) return "";
+    if (c.divergencias && c.divergencias.length) {
+      return "diverge em " + c.divergencias.join(", ");
+    }
+    return c.confere && c.confere.length ? "confere em " + c.confere.join(", ") : "";
   };
 
   const linhas = grupos.map((g) => {
@@ -255,6 +337,9 @@ function gerarXlsx(grupos, resultado) {
       { t: "s", v: r.issn || "" },
       { t: "s", v: r.isbn || "" },
       typeof r.citacoes === "number" ? { t: "n", v: r.citacoes } : { t: "s", v: "" },
+      { t: "s", v: colAviso(r) },
+      { t: "s", v: colPreprint(r) },
+      { t: "s", v: colConferencia(r) },
       { t: "s", v: urlDoi(g.doi) },
       { t: "s", v: r.detalhe || "" },
     ];
@@ -262,7 +347,8 @@ function gerarXlsx(grupos, resultado) {
   });
 
   const larguras = [
-    36, 13, 28, 48, 36, 32, 8, 18, 10, 10, 14, 24, 14, 16, 12, 42, 34,
+    36, 13, 32, 48, 36, 32, 8, 18, 10, 10, 14, 24, 14, 16, 12,
+    26, 34, 24, 42, 34,
   ];
   return gerarXlsxTabela({ cabecalho, linhas, larguras });
 }
@@ -286,23 +372,26 @@ function gerarXlsxTabela(op) {
    *   1 = cabeçalho (fundo azul-marinho #15365C, texto branco em negrito)
    *   2 = encontrado -> amarelo (#FFF59D, texto #1A1A1A)
    *   3 = não encontrado -> vermelho (#FFCDD2, texto #7F1D1D, negrito no DOI)
-   *   4 = erro / pendente -> cinza neutro (#F3F4F6) */
+   *   4 = erro / pendente -> cinza neutro (#F3F4F6)
+   *   5 = aviso no registro -> âmbar (#FFE9C7, texto #7A4E00) */
   const stylesXml =
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    '<fonts count="4">' +
+    '<fonts count="5">' +
       '<font><sz val="11"/><color rgb="FF1A1A1A"/><name val="Calibri"/></font>' +
       '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
       '<font><sz val="11"/><color rgb="FF1A1A1A"/><name val="Calibri"/></font>' +
       '<font><b/><sz val="11"/><color rgb="FF7F1D1D"/><name val="Calibri"/></font>' +
+      '<font><b/><sz val="11"/><color rgb="FF7A4E00"/><name val="Calibri"/></font>' +
     '</fonts>' +
-    '<fills count="6">' +
+    '<fills count="7">' +
       '<fill><patternFill patternType="none"/></fill>' +
       '<fill><patternFill patternType="gray125"/></fill>' +
       '<fill><patternFill patternType="solid"><fgColor rgb="FF15365C"/><bgColor indexed="64"/></patternFill></fill>' +
       '<fill><patternFill patternType="solid"><fgColor rgb="FFFFF59D"/><bgColor indexed="64"/></patternFill></fill>' +
       '<fill><patternFill patternType="solid"><fgColor rgb="FFFFCDD2"/><bgColor indexed="64"/></patternFill></fill>' +
       '<fill><patternFill patternType="solid"><fgColor rgb="FFF3F4F6"/><bgColor indexed="64"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFFFE9C7"/><bgColor indexed="64"/></patternFill></fill>' +
     '</fills>' +
     '<borders count="2">' +
       '<border><left/><right/><top/><bottom/><diagonal/></border>' +
@@ -315,12 +404,13 @@ function gerarXlsxTabela(op) {
       '</border>' +
     '</borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="5">' +
+    '<cellXfs count="6">' +
       '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
       '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
       '<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
       '<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
       '<xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="4" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
     '</cellXfs>' +
     '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
     '</styleSheet>';
@@ -344,7 +434,8 @@ function gerarXlsxTabela(op) {
   linhasEnt.forEach((ln, idx) => {
     const numLinha = idx + 2;
     const est = ln.estado;
-    const s = est === "ok" ? 2 : (est === "inexistente" ? 3 : 4);
+    const s = est === "ok" ? 2
+            : (est === "inexistente" ? 3 : (est === "alerta" ? 5 : 4));
     const valores = ln.valores || [];
 
     const cels = valores.map((item, j) => {
@@ -1002,6 +1093,7 @@ async function gerarDocx(op) {
 }
 
 raiz.EXPORTAR = {
+  estadoDe,
   gerarXlsx,
   gerarXlsxTabela,
   gerarDocx,

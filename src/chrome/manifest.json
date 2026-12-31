@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_appName__",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "description": "__MSG_appDesc__",
   "default_locale": "pt_BR",
 
@@ -24,6 +24,8 @@
     "https://doi.or.kr/*",
     "https://doi.org/*",
     "https://eutils.ncbi.nlm.nih.gov/*",
+    "https://api.biorxiv.org/*",
+    "https://export.arxiv.org/*",
     "https://japanlinkcenter.org/*"
   ],
 

@@ -65,8 +65,8 @@ function abrirDicaElemento(el) {
 }
 
 function atualizarVisualElemento(el, baseClasse, doiTxt, res) {
-  const est = res ? res.estado : "pendente";
-  el.classList.remove("vd-e-pendente", "vd-e-ok", "vd-e-inexistente", "vd-e-erro");
+  const est = I.DICA.estadoVisual(res);
+  el.classList.remove("vd-e-pendente", "vd-e-ok", "vd-e-alerta", "vd-e-inexistente", "vd-e-erro");
   el.classList.add(baseClasse, "vd-e-" + est);
   el.dataset.vdSinal = I.DICA.ESTADOS[est].sinal;
   if (baseClasse === CLASSE || baseClasse === "vd-overlay") {
@@ -141,6 +141,43 @@ function fazerMarca(doi, textoVisivel) {
   a.addEventListener("mouseleave", I.DICA.esconder);
   a.addEventListener("blur", I.DICA.esconder);
   return a;
+}
+
+/* ─────────────────────────── Texto da referência em volta do identificador ──
+ *
+ * Para comparar o que está escrito com o que o registro diz, é preciso o texto
+ * da referência, não só o identificador. O bloco que o contém é o recorte certo:
+ * numa lista de referências cada item é um `<li>`, num texto corrido é o `<p>`,
+ * numa tabela é a `<td>`.
+ *
+ * O recorte para no bloco mais próximo de propósito. Subir mais pegaria a lista
+ * inteira, e a comparação acharia o ano e o autor de qualquer referência
+ * vizinha — daria "confere" sempre, que é pior do que não comparar.
+ *
+ * Nada disto sai do navegador: o texto fica aqui, a comparação acontece no
+ * painel, e para a rede vai só o identificador. */
+
+const BLOCO_REFERENCIA = "li,p,td,th,dd,dt,blockquote,figcaption,div,section,article,body";
+const MAX_REFERENCIA = 600;
+
+function textoDaReferencia(no) {
+  const el = no && no.parentElement;
+  if (!el) return "";
+  const bloco = el.closest ? el.closest(BLOCO_REFERENCIA) : null;
+  const alvo = bloco || el;
+  const t = String(alvo.textContent || "").replace(/\s+/g, " ").trim();
+  if (t.length > MAX_REFERENCIA * 3) {
+    /* Bloco grande demais para ser uma referência: fica só a vizinhança do
+     * identificador dentro dele. */
+    const dentro = String(no.nodeValue || "").replace(/\s+/g, " ").trim();
+    const i = dentro ? t.indexOf(dentro) : -1;
+    if (i >= 0) {
+      return t.slice(Math.max(0, i - MAX_REFERENCIA / 2),
+                     i + dentro.length + MAX_REFERENCIA / 2).trim();
+    }
+    return t.slice(0, MAX_REFERENCIA);
+  }
+  return t.slice(0, MAX_REFERENCIA);
 }
 
 function marcarNo(no, achados) {
@@ -615,6 +652,8 @@ function varrer(doisExtras) {
   for (const [k, v] of cacheAnterior) estado.set(k, v);
 
   const porChave = new Map();
+  /* chave do identificador -> texto da referência em que ele apareceu */
+  const referencias = new Map();
   if (Array.isArray(doisExtras)) {
     for (const d of doisExtras) {
       const ch = I.DOI.chave(d);
@@ -639,6 +678,10 @@ function varrer(doisExtras) {
     const porNo = new Map();
     for (const a of I.DOI.acharEmPedacos(nos.map(n => n.nodeValue), { remendarQuebras: false })) {
       if (!porChave.has(a.chave)) porChave.set(a.chave, a.doi);
+      if (!referencias.has(a.chave)) {
+        const ref = textoDaReferencia(nos[a.indice]);
+        if (ref) referencias.set(a.chave, ref);
+      }
       let fila = porNo.get(a.indice);
       if (!fila) { fila = []; porNo.set(a.indice, fila); }
       fila.push(a);
@@ -683,6 +726,7 @@ function varrer(doisExtras) {
     resultados: Array.from(estado.values()),
     titulo: document.title,
     endereco: location.href,
+    referencias: Array.from(referencias.entries()),
     aviso: ehDocs && doisVarridos.length === 0
       ? "Google Docs detectado: use “Ler documento completo do Google Docs” abaixo para buscar todos os DOIs do arquivo (e ativar os tooltips nas linhas visíveis)."
       : "",

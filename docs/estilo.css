@@ -27,6 +27,9 @@
   --verde-fundo: rgba(27, 107, 58, .12);
   --vermelho: #B42318;
   --vermelho-fundo: rgba(180, 35, 24, .12);
+  /* Âmbar: o identificador existe, e o registro avisa algo sobre a obra. */
+  --ambar: #8A5A00;
+  --ambar-fundo: rgba(138, 90, 0, .12);
   --marca-amarela: rgba(250, 204, 21, .52);
   --marca-amarela-borda: #CA8A04;
 
@@ -55,6 +58,8 @@
     --verde-fundo: rgba(110, 207, 147, .15);
     --vermelho: #F97066;
     --vermelho-fundo: rgba(249, 112, 102, .15);
+    --ambar: #E8B34B;
+    --ambar-fundo: rgba(232, 179, 75, .16);
     --marca-amarela: rgba(250, 204, 21, .36);
     --marca-amarela-borda: #EAB308;
   }
@@ -77,6 +82,8 @@
   --verde-fundo: rgba(110, 207, 147, .15);
   --vermelho: #F97066;
   --vermelho-fundo: rgba(249, 112, 102, .15);
+  --ambar: #E8B34B;
+  --ambar-fundo: rgba(232, 179, 75, .16);
   --marca-amarela: rgba(250, 204, 21, .36);
   --marca-amarela-borda: #EAB308;
 }
@@ -691,6 +698,10 @@ code {
   color: var(--marinho);
   margin-bottom: .5rem;
 }
+.num-recurso.num-aviso {
+  font-size: 1.1rem;
+  color: var(--ambar);
+}
 .cartao-recurso h3 {
   margin: 0 0 .5rem;
   font-size: 1.05rem;
@@ -1074,6 +1085,8 @@ code {
 .mini-item.ok .mini-sinal { color: var(--verde); }
 .mini-item.erro { border-left-color: var(--vermelho); background: var(--vermelho-fundo); }
 .mini-item.erro .mini-sinal { color: var(--vermelho); }
+.mini-item.alerta { border-left-color: var(--ambar); background: var(--ambar-fundo); }
+.mini-item.alerta .mini-sinal { color: var(--ambar); }
 .mini-item.pendente { border-left-color: var(--marca-amarela-borda); }
 .mini-item.pendente .mini-sinal { color: var(--marca-amarela-borda); }
 .mini-item.ativa { outline: 2px solid var(--marinho); outline-offset: 1px; }
@@ -1124,6 +1137,13 @@ code {
   font-weight: 600;
 }
 .marca-demo.est-erro .sinal-demo { opacity: 1; color: var(--vermelho); }
+.marca-demo.est-alerta {
+  background-image: none;
+  background-color: var(--ambar-fundo);
+  border-bottom: 3px double var(--ambar);
+  font-weight: 600;
+}
+.marca-demo.est-alerta .sinal-demo { opacity: 1; color: var(--ambar); }
 .marca-demo:hover,
 .marca-demo:focus-visible,
 .marca-demo.ativa {
@@ -1133,6 +1153,9 @@ code {
 .marca-demo.est-erro:hover,
 .marca-demo.est-erro:focus-visible,
 .marca-demo.est-erro.ativa { outline-color: var(--vermelho); }
+.marca-demo.est-alerta:hover,
+.marca-demo.est-alerta:focus-visible,
+.marca-demo.est-alerta.ativa { outline-color: var(--ambar); }
 
 /* ── a dica, igual à que a extensão desenha na página ── */
 .tooltip-demo {
@@ -1149,6 +1172,7 @@ code {
   text-align: left;
 }
 .tooltip-demo.tt-erro { border-left-color: var(--vermelho); }
+.tooltip-demo.tt-alerta { border-left-color: var(--ambar); }
 .tooltip-titulo {
   display: block;
   margin: 0 0 .35rem;
@@ -1202,6 +1226,22 @@ code {
   font-size: 13px;
   font-weight: 600;
   color: var(--vermelho);
+}
+/* Os três blocos de metadado: o aviso do registro, o preprint e a comparação
+ * com a referência escrita. Mesmas cores da dica real. */
+#demo-tt-blocos .tooltip-grave { margin: .4rem 0 .2rem; }
+.tooltip-nota-aviso {
+  margin: .35rem 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ambar);
+}
+.tooltip-confira {
+  margin: .4rem 0 0;
+  padding-top: .35rem;
+  border-top: 1px solid var(--linha);
+  font-size: 12px;
+  color: var(--cinza);
 }
 .legenda-nota {
   margin-top: .3rem;

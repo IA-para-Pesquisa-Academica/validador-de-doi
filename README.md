@@ -92,7 +92,8 @@ de manuscritos inéditos:
 .
 ├── nucleo/
 │   ├── doi.js           # Regex ISO 26324, equilíbrio de parênteses SICI, limpeza de URLs/GET
-│   ├── crossref.js      # Cliente único de rede das agências DOI com suporte a toggles por fonte
+│   ├── crossref.js      # Cliente único de rede das agências DOI, avisos de retratação e rastreio de preprint
+│   ├── conferencia.js   # Compara a referência escrita (ano, autoria, periódico) com o registro — sem rede
 │   ├── docx.js          # Leitor OOXML (.docx) puro em JS (usado pelo núcleo compartilhado e testes)
 │   ├── exportar.js      # Gerador OOXML (.xlsx e .docx) do núcleo compartilhado
 │   ├── pdf.js           # Extrator local de texto/OCR e links /URI de PDFs abertos em aba
