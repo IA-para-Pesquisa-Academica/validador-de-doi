@@ -42,7 +42,7 @@ const TEXTOS = {
       ],
       [
         "A extensão avisa quando a referência é um preprint?",
-        "Sim, pelo prefixo do DOI (bioRxiv, medRxiv, arXiv, ChemRxiv, Research Square, SSRN, OSF, SciELO Preprints e outros), lembrando que o preprint não passou por revisão por pares. Quando existe versão publicada, a extensão mostra o DOI dela — do próprio registro do Crossref ou, para bioRxiv/medRxiv e arXiv, de uma pergunta ao servidor do preprint em que vai só o identificador."
+        "Sim, pelo prefixo do DOI (bioRxiv, medRxiv, arXiv, ChemRxiv, Research Square, SSRN, OSF, SciELO Preprints e outros), lembrando que o preprint não passou por revisão por pares. Quando existe versão publicada, a extensão mostra o DOI dela — do próprio registro do Crossref ou, para bioRxiv/medRxiv e arXiv, de uma pergunta ao servidor do preprint em que vai só o identificador. Prefixo que a lista não conhece, mas cujo registro se declara preprint, recebe o mesmo aviso, sem nomear o servidor. Na página do próprio preprint, os links de versão e de PDF (…v1, …v1.full.pdf) são lidos como o mesmo DOI, e não como identificadores inexistentes."
       ],
       [
         "O que é a comparação da referência com o registro?",
@@ -229,7 +229,7 @@ const TEXTOS = {
       ],
       [
         "Does the extension flag preprints?",
-        "Yes, by the DOI prefix (bioRxiv, medRxiv, arXiv, ChemRxiv, Research Square, SSRN, OSF, SciELO Preprints and others), noting that a preprint has not been peer reviewed. When a published version exists, the extension shows its DOI — from the Crossref record itself or, for bioRxiv/medRxiv and arXiv, from a query to the preprint server carrying the identifier alone."
+        "Yes, by the DOI prefix (bioRxiv, medRxiv, arXiv, ChemRxiv, Research Square, SSRN, OSF, SciELO Preprints and others), noting that a preprint has not been peer reviewed. When a published version exists, the extension shows its DOI — from the Crossref record itself or, for bioRxiv/medRxiv and arXiv, from a query to the preprint server carrying the identifier alone. A prefix the list does not know, whose record declares itself a preprint, gets the same notice, without naming a server. On a preprint\u2019s own page, the version and PDF links (…v1, …v1.full.pdf) are read as the same DOI rather than as identifiers that do not exist."
       ],
       [
         "What is the comparison between the reference and the record?",
@@ -416,7 +416,7 @@ const TEXTOS = {
       ],
       [
         "¿La extensión avisa cuando la referencia es un preprint?",
-        "Sí, por el prefijo del DOI (bioRxiv, medRxiv, arXiv, ChemRxiv, Research Square, SSRN, OSF, SciELO Preprints y otros), recordando que el preprint no pasó por revisión por pares. Cuando existe versión publicada, la extensión muestra su DOI — del propio registro de Crossref o, para bioRxiv/medRxiv y arXiv, de una consulta al servidor del preprint en la que solo va el identificador."
+        "Sí, por el prefijo del DOI (bioRxiv, medRxiv, arXiv, ChemRxiv, Research Square, SSRN, OSF, SciELO Preprints y otros), recordando que el preprint no pasó por revisión por pares. Cuando existe versión publicada, la extensión muestra su DOI — del propio registro de Crossref o, para bioRxiv/medRxiv y arXiv, de una consulta al servidor del preprint en la que solo va el identificador. Un prefijo que la lista no conoce, pero cuyo registro se declara preprint, recibe el mismo aviso, sin nombrar el servidor. En la página del propio preprint, los enlaces de versión y de PDF (…v1, …v1.full.pdf) se leen como el mismo DOI y no como identificadores inexistentes."
       ],
       [
         "¿Qué es la comparación de la referencia con el registro?",
