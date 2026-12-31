@@ -134,10 +134,6 @@ const I18N_SITE = {
     inst4: "Opcional para PDFs locais (file://): nos detalhes da extensão, ative Permitir acesso a URLs de arquivo.",
     rodapeAutor: "Projeto IA para Pesquisa Acadêmica · Frederico Schmitt Kremer",
     rodapePrivacidade: "Privacidade",
-    videoSobre: "Em 13 segundos",
-    videoTitulo: "Veja a extensão em movimento",
-    videoSub: "Um clique, os identificadores achados na aba e a conferência nas bases oficiais.",
-    videoLegenda: "Vídeo de apresentação, com imagens geradas por IA. A interface real aparece nas capturas desta página e na ficha da Chrome Web Store.",
     rodapeLicencaHtml: 'Código-fonte sob licença <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>; textos e documentação sob <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.',
   },
 
@@ -206,10 +202,6 @@ const I18N_SITE = {
     inst4: "Optional for local PDFs (file://): open extension details and enable Allow access to file URLs.",
     rodapeAutor: "IA para Pesquisa Acadêmica Project · Frederico Schmitt Kremer",
     rodapePrivacidade: "Privacy",
-    videoSobre: "In 13 seconds",
-    videoTitulo: "See the extension in motion",
-    videoSub: "One click, the identifiers found in the tab and the check against the official registries.",
-    videoLegenda: "Presentation video, with AI-generated imagery. The real interface is in the screenshots on this page and in the Chrome Web Store listing.",
     rodapeLicencaHtml: 'Source code licensed under <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>; text and documentation under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.',
   },
 
@@ -278,10 +270,6 @@ const I18N_SITE = {
     inst4: "Opcional para PDF locales (file://): en los detalles de la extensión, activa Permitir acceso a URL de archivo.",
     rodapeAutor: "Proyecto IA para Pesquisa Acadêmica · Frederico Schmitt Kremer",
     rodapePrivacidade: "Privacidad",
-    videoSobre: "En 13 segundos",
-    videoTitulo: "Mira la extensión en movimiento",
-    videoSub: "Un clic, los identificadores encontrados en la pestaña y la comprobación en los registros oficiales.",
-    videoLegenda: "Vídeo de presentación, con imágenes generadas por IA. La interfaz real está en las capturas de esta página y en la ficha de la Chrome Web Store.",
     rodapeLicencaHtml: 'Código fuente bajo licencia <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>; textos y documentación bajo <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.',
   },
 };
@@ -395,10 +383,6 @@ function aplicarIdioma(novo) {
     "t-inst-4": t.inst4,
     "t-rodape-autor": t.rodapeAutor,
     "t-rodape-privacidade": t.rodapePrivacidade,
-    "t-video-sobre": t.videoSobre,
-    "t-video-titulo": t.videoTitulo,
-    "t-video-sub": t.videoSub,
-    "t-video-legenda": t.videoLegenda,
   };
 
   for (const [id, valor] of Object.entries(mapaTexto)) {
