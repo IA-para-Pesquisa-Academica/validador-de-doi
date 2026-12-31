@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suporte e perguntas frequentes — Validador de DOI &amp; PMID</title>
+<meta name="description" content="Suporte do Validador de DOI &amp; PMID: como instalar, o que cada cor significa, por que um DOI real pode aparecer em vermelho, o que a extensão não faz e como relatar um problema.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header class="barra-topo">
+  <div class="conteiner barra-topo-miolo">
+    <a href="index.html" class="marca-link" aria-label="Validador de DOI — IA para Pesquisa Acadêmica">
+      <img src="logo.svg" width="34" height="34" alt="" class="marca-img" aria-hidden="true">
+      <div class="marca-txt">
+        <strong>Validador de DOI</strong>
+        <span>IA para Pesquisa Acadêmica</span>
+      </div>
+    </a>
+    <nav class="abas-topo" aria-label="Páginas">
+      <a class="aba-topo" href="index.html">Extensão</a>
+      <a class="aba-topo ativa" href="suporte.html" aria-current="page">Suporte</a>
+      <a class="aba-topo" href="privacidade.html">Privacidade</a>
+    </nav>
+  </div>
+</header>
+
+<main class="pagina-texto">
+  <a class="voltar" href="index.html">← Voltar à página da extensão</a>
+
+  <h1>Suporte</h1>
+  <p class="data">Extensão <strong>Validador de DOI &amp; PMID</strong> para Google Chrome ·
+     versão 0.3.5 · atualizada em 30 de dezembro de 2026.</p>
+
+  <div class="destaque">
+    <p><strong>Precisa de ajuda agora?</strong> Procure a resposta nas perguntas abaixo.
+    Se não estiver aqui — ou se algo estiver errado —
+    <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/issues">abra uma issue no GitHub</a>.
+    Toda pergunta recebida vira, quando couber, uma linha nova nesta página.</p>
+  </div>
+
+  <h2>Instalação</h2>
+
+  <details class="pergunta" open>
+    <summary>Como instalo a extensão?</summary>
+    <div class="resposta">
+      <p>Ela está em avaliação na Chrome Web Store. Até a ficha ficar pública, dá para
+      instalar pelo pacote do repositório:</p>
+      <ol>
+        <li>baixe <code>extensao-chrome-doi.zip</code> na página de
+        <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/releases">Releases</a>
+        e descompacte a pasta;</li>
+        <li>abra <code>chrome://extensions</code> e ligue o <strong>Modo do desenvolvedor</strong>,
+        no canto superior direito;</li>
+        <li>clique em <strong>Carregar sem compactação</strong> e escolha a pasta descompactada.</li>
+      </ol>
+      <p>O ícone aparece na barra do Chrome. Clicar nele abre o painel lateral.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Funciona em Edge, Brave, Opera ou Firefox?</summary>
+    <div class="resposta">
+      <p>A extensão é Manifest V3 e usa o painel lateral do Chrome
+      (<code>chrome.sidePanel</code>). Nos navegadores baseados em Chromium — Edge, Brave,
+      Opera, Vivaldi — ela costuma carregar pelo mesmo caminho do modo do desenvolvedor,
+      mas não há teste automatizado garantindo isso, então não prometo. O Firefox usa outra
+      API de painel e <strong>não</strong> é suportado hoje.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Quanto custa? Preciso criar conta?</summary>
+    <div class="resposta">
+      <p>Nada e não. Não há conta, login, cadastro, assinatura nem versão paga. O código é
+      aberto sob licença MIT.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Existe versão para o Microsoft Word?</summary>
+    <div class="resposta">
+      <p>Sim: o mesmo núcleo roda como suplemento do Word (Office.js), com instaladores de
+      duplo clique para macOS e Windows. Os arquivos ficam na mesma página de
+      <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/releases">Releases</a>.</p>
+    </div>
+  </details>
+
+  <h2>Uso no dia a dia</h2>
+
+  <details class="pergunta" open>
+    <summary>Onde a extensão consegue achar DOIs e PMIDs?</summary>
+    <div class="resposta">
+      <p>Em páginas comuns de periódicos e repositórios, no Google Docs, no Word Online, em
+      campos de texto editáveis e em PDFs abertos em uma aba do Chrome. Em todos os casos
+      ela lê o texto visível da aba que você mandou conferir — e nada mais.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Como faço a conferência?</summary>
+    <div class="resposta">
+      <p>Abra o painel lateral e clique em <strong>Validar DOIs e PMIDs</strong>. Também dá
+      para clicar com o botão direito em qualquer ponto da página (ou sobre um trecho
+      selecionado) e escolher <em>Validar os DOIs desta página</em>.</p>
+      <p>Enquanto você não clica, nada sai do navegador.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>O que significam o verde, o vermelho e o “?”</summary>
+    <div class="resposta">
+      <table>
+        <tr><th>Sinal</th><th>Significa</th></tr>
+        <tr><td>✓ verde</td><td>o identificador existe e o registro respondeu: a dica mostra título, autoria, veículo, ano e a agência</td></tr>
+        <tr><td>✗ vermelho</td><td>nenhuma das fontes habilitadas reconhece o identificador</td></tr>
+        <tr><td>? cinza</td><td>ainda não verificado — a consulta não foi feita</td></tr>
+        <tr><td>— </td><td>a consulta de rede não completou; isso não diz nada sobre o identificador</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Posso esconder as marcas coloridas da página?</summary>
+    <div class="resposta">
+      <p>Pode: o botão do olho, ao lado de <em>Validar</em>, apaga e devolve as marcas sem
+      perder o resultado já obtido.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Dá para exportar a conferência?</summary>
+    <div class="resposta">
+      <p>Sim, por três caminhos, no fim do painel: <strong>Copiar relatório</strong> (texto),
+      <strong>Baixar CSV</strong> (UTF-8) e <strong>Baixar XLSX</strong> (planilha com as
+      linhas coloridas por estado e um comentário em cada uma).</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Em que idiomas a extensão está?</summary>
+    <div class="resposta">
+      <p>Português do Brasil, inglês e espanhol. Ela segue o idioma do Chrome e aceita
+      troca manual no seletor do painel; a escolha vale também para as dicas na página.</p>
+    </div>
+  </details>
+
+  <h2>Resultados: o que eles dizem e o que não dizem</h2>
+
+  <details class="pergunta" open>
+    <summary>Verde quer dizer que a referência está correta?</summary>
+    <div class="resposta">
+      <p><strong>Não.</strong> Verde quer dizer que o identificador existe e que alguma
+      agência tem registro dele. Um DOI real pode estar colado na referência errada — é um
+      caso comum em texto gerado por modelo de linguagem. Por isso a dica mostra o título,
+      a autoria e o ano que o registro traz: a comparação com o que a referência afirma é
+      sua, e só sua.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Vermelho prova que a referência foi inventada por IA?</summary>
+    <div class="resposta">
+      <p><strong>Não, e a extensão nunca afirma isso.</strong> Vermelho significa
+      “não encontrado nas fontes habilitadas”. As causas possíveis incluem erro de
+      digitação, DOI recém-registrado que ainda não propagou, agência que você desligou nas
+      configurações, obra antiga sem DOI e falha de rede. Fabricação é uma hipótese entre
+      várias, e nenhuma ferramenta — esta inclusive — prova autoria por IA.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Um DOI que eu sei que existe apareceu em vermelho. Por quê?</summary>
+    <div class="resposta">
+      <p>Vale conferir, nesta ordem:</p>
+      <ul>
+        <li>a agência dele está ligada na gaveta de configurações? (Crossref, PubMed,
+        DataCite, mEDRA, JaLC e KISTI vêm ligadas; Unpaywall vem desligada);</li>
+        <li>o DOI foi registrado nos últimos dias? A propagação entre as bases leva um tempo;</li>
+        <li>o texto de origem quebrou o identificador em duas linhas, ou colou um caractere
+        invisível no meio dele;</li>
+        <li>a conexão caiu no meio do lote — nesse caso o sinal costuma ser o traço, não o ✗.</li>
+      </ul>
+      <p>Se nada disso explicar, é bug: me conte, com o identificador, na
+      <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/issues">página de issues</a>.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Quais bases são consultadas?</summary>
+    <div class="resposta">
+      <table>
+        <tr><th>Fonte</th><th>Para quê</th><th>Padrão</th></tr>
+        <tr><td>Crossref</td><td>artigos, livros e anais (consulta em lote)</td><td>ligada</td></tr>
+        <tr><td>PubMed (NCBI Entrez)</td><td>PMIDs e o DOI associado a eles</td><td>ligada</td></tr>
+        <tr><td>DataCite</td><td>dados, Zenodo, Figshare, software e teses</td><td>ligada</td></tr>
+        <tr><td>mEDRA, JaLC, KISTI</td><td>agências europeia, japonesa e coreana, via doi.org</td><td>ligadas</td></tr>
+        <tr><td>Unpaywall</td><td>procura um PDF legal em acesso aberto</td><td><strong>desligada</strong> (exige e-mail)</td></tr>
+      </table>
+      <p>Cada uma pode ser ligada e desligada na gaveta de configurações do painel.</p>
+    </div>
+  </details>
+
+  <h2>PDFs e Google Docs</h2>
+
+  <details class="pergunta">
+    <summary>O PDF da aba não foi lido. O que houve?</summary>
+    <div class="resposta">
+      <p>Duas causas comuns, e o painel diz qual é:</p>
+      <ul>
+        <li><strong>PDF só de imagem</strong> — sem camada de texto nem OCR, não há o que
+        procurar. Passe o arquivo por um OCR e tente de novo;</li>
+        <li><strong>arquivo local</strong> (<code>file://</code>) — o Chrome esconde esses
+        arquivos das extensões até você autorizar. Abra <code>chrome://extensions</code>,
+        entre nos detalhes do Validador de DOI, ligue <em>Permitir acesso a URLs de
+        arquivo</em> e clique em validar outra vez.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Dá para ver as dicas dentro de um PDF?</summary>
+    <div class="resposta">
+      <p>O visualizador de PDF do Chrome não aceita marcação por cima. Quando a aba é um
+      PDF, o painel oferece <strong>Ver texto do PDF com tooltips nos DOIs e PMIDs</strong>:
+      abre o texto extraído em uma aba comum, aí com as marcas e as dicas funcionando.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>E no Google Docs?</summary>
+    <div class="resposta">
+      <p>Funciona, inclusive em documentos longos: a extensão pede sua autorização para ler
+      todas as páginas do documento. Sem essa autorização ela enxerga apenas o trecho
+      visível na tela.</p>
+    </div>
+  </details>
+
+  <h2>Privacidade e dados</h2>
+
+  <details class="pergunta" open>
+    <summary>O texto do meu manuscrito é enviado para algum lugar?</summary>
+    <div class="resposta">
+      <p><strong>Não.</strong> O texto é lido em memória, só para achar identificadores.
+      O que sai do navegador — e só depois do seu clique — são os DOIs e PMIDs
+      encontrados, enviados às APIs públicas dos registros. Nada de conta, telemetria,
+      script de terceiro ou código remoto.</p>
+      <p>É o que os art. 7º da Portaria CNPq nº 3.004/2026 e art. 18 da Portaria CAPES
+      nº 494/2026 exigem de quem lida com texto inédito ou parecer sob sigilo. Os detalhes
+      inteiros estão na <a href="privacidade.html">política de privacidade</a>.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Para que serve o campo de e-mail nas configurações?</summary>
+    <div class="resposta">
+      <p>É opcional e serve a duas coisas: entrar na <em>fila educada</em> do Crossref e do
+      NCBI, que dão prioridade a quem se identifica, e atender à exigência do Unpaywall, que
+      só responde com um e-mail no pedido. O endereço fica guardado no seu navegador e vai
+      apenas como parâmetro dessas consultas — eu nunca o recebo. Deixar em branco mantém
+      tudo funcionando, menos o Unpaywall.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Por que a extensão pede acesso a todos os sites?</summary>
+    <div class="resposta">
+      <p>Porque a referência pode estar em qualquer domínio — o site de um periódico, um
+      repositório institucional, o Google Docs, um PDF hospedado em qualquer lugar. A
+      permissão é larga; o uso não é: nada é lido antes de você clicar em validar naquela
+      aba. A justificativa de cada permissão está na
+      <a href="privacidade.html">política de privacidade</a>.</p>
+    </div>
+  </details>
+
+  <h2>Relatar um problema ou pedir um recurso</h2>
+
+  <details class="pergunta" open>
+    <summary>Como relato um erro?</summary>
+    <div class="resposta">
+      <p>Pela <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/issues">página de issues</a>.
+      Ajuda muito incluir:</p>
+      <ul>
+        <li>o identificador exato (DOI ou PMID) e, se puder, o endereço da página;</li>
+        <li>o que você esperava e o que apareceu;</li>
+        <li>a versão da extensão (aparece em <code>chrome://extensions</code>) e a do Chrome;</li>
+        <li>se o problema repete em outra aba, e em qual sistema operacional.</li>
+      </ul>
+      <p>Não cole trechos do seu manuscrito inédito: para reproduzir o problema basta o
+      identificador.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Posso sugerir uma fonte nova ou um recurso?</summary>
+    <div class="resposta">
+      <p>Pode, pelo mesmo caminho. Para fonte nova, diga qual é a API pública e o que ela
+      responde — o critério é consultar registros oficiais e devolver o que eles dizem, sem
+      inventar julgamento sobre a referência.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Onde vejo o código e o histórico de versões?</summary>
+    <div class="resposta">
+      <p>Tudo em
+      <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi">github.com/IA-para-Pesquisa-Academica/validador-de-doi</a>,
+      sob licença MIT. O núcleo de identificação e consulta tem uma bateria de testes que
+      roda a cada envio.</p>
+    </div>
+  </details>
+
+  <hr>
+
+  <h2 id="en">Support (English)</h2>
+  <p class="outro-idioma"><strong>Install:</strong> while the Chrome Web Store listing is
+  under review, download <code>extensao-chrome-doi.zip</code> from the GitHub Releases page,
+  unzip it, open <code>chrome://extensions</code>, turn on Developer mode and choose
+  <em>Load unpacked</em>. <strong>Use:</strong> open the side panel and click
+  <em>Validate DOIs &amp; PMIDs</em>, or right-click the page. <strong>Green</strong> means
+  the identifier exists in a registry — not that the reference is the right one; the tooltip
+  shows the title, authors and year so you can compare. <strong>Red</strong> means it was not
+  found in the enabled sources: a typo, a brand-new DOI, a disabled agency or a network
+  failure are all possible, and no tool proves AI authorship. <strong>Privacy:</strong> the
+  text of your document never leaves the browser; only the identifiers do, and only after you
+  click. The optional e-mail joins the Crossref/NCBI polite pool and satisfies Unpaywall's
+  requirement; it stays in your browser. <strong>Problems and requests:</strong>
+  <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/issues">open an issue
+  on GitHub</a> with the identifier, what you expected, what you saw and your extension and
+  Chrome versions — never with excerpts of unpublished work.</p>
+
+  <h2 id="es">Soporte (español)</h2>
+  <p class="outro-idioma"><strong>Instalación:</strong> mientras la ficha de la Chrome Web
+  Store está en revisión, descarga <code>extensao-chrome-doi.zip</code> en la página de
+  Releases de GitHub, descomprime, abre <code>chrome://extensions</code>, activa el Modo de
+  desarrollador y elige <em>Cargar descomprimida</em>. <strong>Uso:</strong> abre el panel
+  lateral y pulsa <em>Validar DOI y PMID</em>, o usa el clic derecho en la página.
+  <strong>Verde</strong> significa que el identificador existe en un registro — no que la
+  referencia sea la correcta; la ventana emergente muestra título, autoría y año para que tú
+  compares. <strong>Rojo</strong> significa que no se encontró en las fuentes habilitadas:
+  puede ser un error tipográfico, un DOI recién registrado, una agencia desactivada o un
+  fallo de red, y ninguna herramienta prueba autoría por IA. <strong>Privacidad:</strong> el
+  texto de tu documento nunca sale del navegador; solo salen los identificadores, y solo tras
+  tu clic. El correo es opcional, sirve para la cola cortés de Crossref/NCBI y para Unpaywall,
+  y se queda en tu navegador. <strong>Problemas y sugerencias:</strong>
+  <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/issues">abre una
+  issue en GitHub</a> con el identificador, lo que esperabas, lo que viste y las versiones de
+  la extensión y de Chrome — nunca con fragmentos de trabajo inédito.</p>
+</main>
+
+<footer class="rodape">
+  <div class="conteiner rodape-miolo">
+    <div class="rodape-esq">
+      <p class="rodape-autoria"><strong>Projeto IA para Pesquisa Acadêmica</strong> · Frederico Schmitt Kremer</p>
+      <p class="rodape-licenca">Código-fonte sob licença MIT.</p>
+    </div>
+    <div class="rodape-dir">
+      <a href="index.html">Extensão</a>
+      <a href="privacidade.html">Privacidade</a>
+      <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
