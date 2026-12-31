@@ -3,7 +3,7 @@
     "message": "Validador de DOI"
   },
   "appDesc": {
-    "message": "Encuentra DOI y PubMed ID (PMID) en páginas, editores o PDF abiertos en pestañas y verifica todo en 1 paso en Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI y Unpaywall."
+    "message": "Encuentra DOI y PMID en páginas, editores y PDF en pestañas y los verifica en Crossref, PubMed, DataCite, mEDRA, JaLC y KISTI."
   },
   "actionTitle": {
     "message": "Validar los DOI y PMID de esta pestaña"
