@@ -145,6 +145,25 @@
       </label>
     </div>
   </div>
+
+  <div class="config-bloco">
+    <h3 class="config-subtitulo" id="t-sites-titulo">Acesso aos sites</h3>
+    <p class="config-ajuda" id="t-sites-ajuda">De fábrica a extensão só lê a aba em que você clica no ícone dela. Libere todos os sites para que o painel varra também a aba para a qual você apenas trocou, PDFs abertos em aba e quadros embutidos como o editor do Word Online.</p>
+
+    <div class="lista-toggles">
+      <label class="linha-toggle">
+        <span class="toggle-texto">
+          <strong id="t-todos-sites">Liberar todos os sites</strong>
+          <small id="t-desc-todos-sites">Permissão opcional; pode ser retirada a qualquer momento</small>
+        </span>
+        <span class="chave-switch">
+          <input type="checkbox" id="chk-todos-sites">
+          <span class="trilho-switch" aria-hidden="true"></span>
+        </span>
+      </label>
+    </div>
+    <p class="config-status" id="status-sites" hidden></p>
+  </div>
 </section>
 
 <section id="painel-faq" class="painel-gaveta" hidden>
@@ -183,6 +202,11 @@ texto da página ou do PDF aberto na aba não é enviado, não é guardado e nã
 <div class="progresso-linha" id="bloco-progresso" hidden>
   <span class="spinner" id="spinner" aria-hidden="true" hidden></span>
   <p class="progresso" id="progresso"></p>
+</div>
+
+<div id="aviso-permissao" hidden>
+  <p class="aviso" id="aviso-permissao-txt"></p>
+  <button type="button" id="liberar-site" class="btn">Liberar este site</button>
 </div>
 
 <div id="aviso-docs" hidden>

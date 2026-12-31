@@ -17,7 +17,19 @@
   ],
 
   "host_permissions": [
-    "<all_urls>"
+    "https://api.crossref.org/*",
+    "https://api.datacite.org/*",
+    "https://api.unpaywall.org/*",
+    "https://data.medra.org/*",
+    "https://doi.or.kr/*",
+    "https://doi.org/*",
+    "https://eutils.ncbi.nlm.nih.gov/*",
+    "https://japanlinkcenter.org/*"
+  ],
+
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
   ],
 
   "action": {
