@@ -849,6 +849,52 @@ test("remove parâmetros GET, fragmentos e sufixos de caminho PDF de editoras", 
   );
 });
 
+/* Na página de um preprint, a versão e a rota vêm coladas no DOI, sem
+ * separador. Cada link da barra lateral virava um identificador que agência
+ * nenhuma reconhece, e o leitor via meia dúzia de marcas vermelhas ao lado
+ * do DOI verdadeiro — falso alarme onde a ferramenta precisa ser confiável. */
+test("bioRxiv/medRxiv: a versão e a rota da página saem do DOI", () => {
+  const certo = "10.1101/2024.05.30.596730";
+  const rotas = [
+    "", "v1", "v1.full", "v1.full-text", "v1.article-info", "v1.article-metrics",
+    "v1.external-links", "v1.supplementary-material", "v1.full.pdf", "v1.full.pdf+html",
+  ];
+  for (const rota of rotas) {
+    assert.strictEqual(
+      DOI.daUrl("https://www.biorxiv.org/content/" + certo + rota),
+      certo, "rota " + JSON.stringify(rota)
+    );
+  }
+  /* medRxiv usa o mesmo prefixo, e o formato antigo de seis dígitos também. */
+  assert.strictEqual(
+    DOI.daUrl("https://www.medrxiv.org/content/10.1101/2021.03.01.21252653v3.full"),
+    "10.1101/2021.03.01.21252653"
+  );
+  assert.strictEqual(
+    DOI.daUrl("https://www.biorxiv.org/content/10.1101/857482v1.full"),
+    "10.1101/857482"
+  );
+  /* Pontuação da frase em volta não pode fazer a poda escapar. */
+  assert.strictEqual(DOI.normalizar("Veja 10.1101/857482v2."), "10.1101/857482");
+  /* Na mesma página, a URL com rota e o DOI nu são o MESMO identificador:
+   * uma marca só, não duas. */
+  const ach = DOI.achar(
+    "Tormentor https://www.biorxiv.org/content/10.1101/2024.05.30.596730v1.full.pdf " +
+    "e doi:10.1101/2024.05.30.596730");
+  assert.strictEqual(new Set(ach.map(a => a.chave)).size, 1);
+});
+
+test("a poda do preprint não alcança DOI que de fato termina assim", () => {
+  /* Research Square versiona DOI de verdade, com barra antes do `v1`. */
+  assert.strictEqual(DOI.normalizar("10.21203/rs.3.rs-1234567/v1"), "10.21203/rs.3.rs-1234567/v1");
+  /* O prefixo 10.1101 é compartilhado com os periódicos do Cold Spring
+   * Harbor, que não usam nenhuma das duas formas de sufixo do preprint. */
+  for (const d of ["10.1101/gad.1234567.110", "10.1101/gr.123456.111",
+                   "10.1101/pdb.prot5432", "10.1101/cshperspect.a000711"]) {
+    assert.strictEqual(DOI.normalizar(d), d);
+  }
+});
+
 /* ─────────────────────────────── exportação .xlsx e .docx ── */
 
 function resultadoFicticio() {

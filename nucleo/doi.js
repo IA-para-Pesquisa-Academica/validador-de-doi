@@ -174,6 +174,28 @@ function limparCaminhoUrl(s) {
   );
   /* 3. Arquivo `.pdf` pendurado como segmento extra após o identificador */
   r = r.replace(/^(10\.\d{4,9}\/[^/\s]+\/[^/\s]+)\/[^/\s]+\.pdf$/i, "$1");
+
+  /* 4. bioRxiv e medRxiv: a versão e a rota da página vêm COLADAS no DOI,
+   *    sem barra nem separador nenhum —
+   *      /content/10.1101/2024.05.30.596730v1.full.pdf
+   *    e o DOI é só `10.1101/2024.05.30.596730`. Sem esta poda, cada link
+   *    da própria página do preprint (`v1`, `v1.full-text`, `v1.article-info`,
+   *    `v1.article-metrics`, `v1.external-links`, `v1.full.pdf+html`) vira um
+   *    identificador que agência nenhuma reconhece, e o leitor vê meia dúzia
+   *    de marcas vermelhas ao lado do DOI verdadeiro — falso alarme no lugar
+   *    exato onde a ferramenta precisa ser confiável.
+   *
+   *    O corte é estreito de propósito: só o prefixo 10.1101, só as duas
+   *    formas de sufixo que esses dois servidores emitem (`AAAA.MM.DD.nnnnnn`
+   *    e o número antigo de seis ou sete dígitos) e só quando vem `v` seguido
+   *    de dígito. Research Square, que versiona DOI DE VERDADE com `/v1`, tem
+   *    barra antes e não é tocado; os periódicos do Cold Spring Harbor, que
+   *    dividem o prefixo 10.1101 (`10.1101/gad...`, `10.1101/gr...`,
+   *    `10.1101/pdb.prot...`), não casam com nenhuma das duas formas. */
+  r = r.replace(
+    /^(10\.1101\/(?:\d{4}\.\d{2}\.\d{2}\.\d{6,}|\d{6,7}))v\d+(?:[.+][\w.+-]*)?$/i,
+    "$1"
+  );
   return r;
 }
 
@@ -186,7 +208,6 @@ function aparar(s) {
   const qIdx = base.search(/[?&]/);
   if (qIdx >= 0) base = base.slice(0, qIdx);
   base = base.replace(/#[a-zA-Z][a-zA-Z0-9_-]*(?:=.*)?$/, "");
-  base = limparCaminhoUrl(base);
 
   let fim = base.length;
   for (;;) {
@@ -208,7 +229,10 @@ function aparar(s) {
 
     break;
   }
-  return base.slice(0, fim);
+  /* A poda de rota de servidor web vem por último: as regras são ancoradas
+   * no fim da string, e um DOI citado entre parênteses ou com ponto final
+   * escaparia delas se rodasse antes da limpeza da pontuação da frase. */
+  return limparCaminhoUrl(base.slice(0, fim));
 }
 
 /* Tira as quebras de linha que remendamos e os espaços em volta. */
