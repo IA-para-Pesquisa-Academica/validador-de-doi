@@ -615,8 +615,9 @@ function linhasDeAviso(r, t) {
   }
 
   /* 2. Preprint e versão publicada */
-  if (r.preprintDe) {
-    saida.push(linhaAviso("aviso-nota", t.preprintEh(r.preprintDe)));
+  if (r.ehPreprint || r.preprintDe) {
+    saida.push(linhaAviso("aviso-nota",
+      r.preprintDe ? t.preprintEh(r.preprintDe) : t.preprintSemNome));
     if (r.publicadoComo && r.publicadoComo.doi) {
       saida.push(linhaAviso("aviso-nota", t.preprintSaiu(r.publicadoComo.doi)));
     } else if (r.preprintSemPublicacao) {

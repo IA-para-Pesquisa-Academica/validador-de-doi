@@ -753,12 +753,16 @@ async function completarPreprints(resultados, op) {
   if (!fontes.preprint) return resultados;
 
   for (const r of resultados) {
-    if (!r || r.estado !== "ok" || r.preprintDe) continue;
+    if (!r || r.estado !== "ok" || r.ehPreprint) continue;
     const doi = String(r.doi || r.pedido || "");
     const servidor = servidorDePreprint(doi);
     if (!servidor && !ehRegistroDePreprint(r, doi)) continue;
 
-    r.preprintDe = servidor || "preprint";
+    /* `ehPreprint` diz QUE é preprint; `preprintDe` diz DE ONDE, e só existe
+     * quando o prefixo identifica o servidor. Guardar a palavra genérica
+     * neste campo era o que fazia a tela escrever "Preprint de preprint". */
+    r.ehPreprint = true;
+    r.preprintDe = servidor;
     if (r.publicadoComo) continue; /* o próprio registro já disse */
 
     let info = null;
@@ -1131,7 +1135,7 @@ async function conferir(dois, op) {
   if (o.aoProgredir) o.aoProgredir("preprint", 0, saida.length);
   await completarPreprints(saida, o);
   for (const r of saida) {
-    if (r && (r.publicadoComo || r.preprintDe)) avisar(r);
+    if (r && (r.publicadoComo || r.ehPreprint || r.preprintDe)) avisar(r);
   }
 
   if (o.aoProgredir) o.aoProgredir("fim", unicos.length, unicos.length);

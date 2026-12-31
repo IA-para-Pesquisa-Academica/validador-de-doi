@@ -34,7 +34,19 @@ const TEXTOS = {
       ],
       [
         "Quais fontes são consultadas e como ativar/desativar cada uma?",
-        "No ícone de engrenagem (ao lado do botão “i”), você escolhe individualmente quais fontes consultar: Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI e Unpaywall. Ao clicar no botão principal, a extensão acha DOIs e PMIDs e consulta todas as ferramentas habilitadas em um único passo."
+        "No ícone de engrenagem (ao lado do botão “i”), você escolhe individualmente quais fontes consultar: Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI, Unpaywall, o rastreio de preprint no bioRxiv/medRxiv e o do arXiv. Ao clicar no botão principal, a extensão acha DOIs e PMIDs e consulta todas as ferramentas habilitadas em um único passo."
+      ],
+      [
+        "O que significa o sinal âmbar (⚠)?",
+        "Que o identificador existe e que o registro traz um aviso grave sobre a obra: retratação, retratação parcial ou expressão de preocupação. O Crossref carrega a base do Retraction Watch, e a extensão lê esse campo. Errata e corrigendum aparecem como nota, sem mudar a cor — errata não é retratação. E o aviso é sobre a obra, não sobre quem a citou: citar artigo retratado às vezes é exatamente o que o texto precisa fazer."
+      ],
+      [
+        "A extensão avisa quando a referência é um preprint?",
+        "Sim, pelo prefixo do DOI (bioRxiv, medRxiv, arXiv, ChemRxiv, Research Square, SSRN, OSF, SciELO Preprints e outros), lembrando que o preprint não passou por revisão por pares. Quando existe versão publicada, a extensão mostra o DOI dela — do próprio registro do Crossref ou, para bioRxiv/medRxiv e arXiv, de uma pergunta ao servidor do preprint em que vai só o identificador."
+      ],
+      [
+        "O que é a comparação da referência com o registro?",
+        "A extensão lê o trecho de texto em volta do identificador e compara o ano, a autoria e o periódico escritos ali com o que o registro devolveu. Tudo dentro do navegador: o texto da referência não sai daqui. Divergência não é prova de nada — periódico abreviado, ano de fascículo e autoria corporativa produzem o mesmo sinal —, por isso os dois lados aparecem e a conclusão é sua."
       ],
       [
         "Por que o Unpaywall vem desabilitado por padrão e exige e-mail?",
@@ -145,6 +157,7 @@ const TEXTOS = {
     avisoFonteRw: " (Retraction Watch)",
     avisoFonteEd: " (editora)",
     preprintEh: (servidor) => "Preprint do " + servidor + ", sem revisão por pares.",
+    preprintSemNome: "Preprint, sem revisão por pares.",
     preprintSaiu: (doi) => "Saiu publicado como " + doi + ".",
     preprintSemSaida: "Não consta versão publicada até agora.",
     confAnoDiverge: (naRef, noReg) => "Ano: a referência diz " + naRef + ", o registro diz " + noReg + ".",
@@ -208,7 +221,19 @@ const TEXTOS = {
       ],
       [
         "Which sources are queried and how do I toggle them?",
-        "Click the gear icon (next to the “i” button) to enable or disable Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI, and Unpaywall individually. Clicking the main button extracts DOIs and PMIDs and queries all enabled tools in one step."
+        "Click the gear icon (next to the “i” button) to enable or disable Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI, Unpaywall, bioRxiv/medRxiv preprint tracking and arXiv individually. Clicking the main button extracts DOIs and PMIDs and queries all enabled tools in one step."
+      ],
+      [
+        "What does the amber sign (⚠) mean?",
+        "That the identifier exists and that the record carries a serious notice about the work: a retraction, a partial retraction or an expression of concern. Crossref holds the Retraction Watch database, and the extension reads that field. Errata and corrigenda appear as a note without changing the colour — an erratum is not a retraction. And the notice is about the work, not about whoever cited it: citing a retracted article is sometimes exactly what a text needs to do."
+      ],
+      [
+        "Does the extension flag preprints?",
+        "Yes, by the DOI prefix (bioRxiv, medRxiv, arXiv, ChemRxiv, Research Square, SSRN, OSF, SciELO Preprints and others), noting that a preprint has not been peer reviewed. When a published version exists, the extension shows its DOI — from the Crossref record itself or, for bioRxiv/medRxiv and arXiv, from a query to the preprint server carrying the identifier alone."
+      ],
+      [
+        "What is the comparison between the reference and the record?",
+        "The extension reads the stretch of text around the identifier and compares the year, authorship and journal written there against what the record returned. All inside the browser: the reference text never leaves. A mismatch proves nothing on its own — abbreviated journal names, issue years and corporate authorship produce the same signal — so both sides are shown and the conclusion is yours."
       ],
       [
         "Why is Unpaywall disabled by default and why does it require an email?",
@@ -319,6 +344,7 @@ const TEXTOS = {
     avisoFonteRw: " (Retraction Watch)",
     avisoFonteEd: " (publisher)",
     preprintEh: (servidor) => "Preprint from " + servidor + ", not peer reviewed.",
+    preprintSemNome: "Preprint, not peer reviewed.",
     preprintSaiu: (doi) => "Published as " + doi + ".",
     preprintSemSaida: "No published version on record so far.",
     confAnoDiverge: (naRef, noReg) => "Year: the reference says " + naRef + ", the registry says " + noReg + ".",
@@ -382,7 +408,19 @@ const TEXTOS = {
       ],
       [
         "¿Qué fuentes se consultan y cómo activarlas o desactivarlas?",
-        "En el icono de engranaje (junto al botón “i”) puedes habilitar o deshabilitar Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI y Unpaywall. Al pulsar el botón principal, la extensión extrae los DOI y PMID y consulta todas las herramientas activas en un único paso."
+        "En el icono de engranaje (junto al botón “i”) puedes habilitar o deshabilitar Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI, Unpaywall, el rastreo de preprints en bioRxiv/medRxiv y el de arXiv. Al pulsar el botón principal, la extensión extrae los DOI y PMID y consulta todas las herramientas activas en un único paso."
+      ],
+      [
+        "¿Qué significa la señal ámbar (⚠)?",
+        "Que el identificador existe y que el registro trae un aviso grave sobre la obra: retractación, retractación parcial o expresión de preocupación. Crossref incorpora la base de Retraction Watch, y la extensión lee ese campo. La fe de erratas y el corrigendum aparecen como nota, sin cambiar el color — una errata no es una retractación. Y el aviso es sobre la obra, no sobre quien la citó: citar un artículo retractado a veces es exactamente lo que el texto necesita hacer."
+      ],
+      [
+        "¿La extensión avisa cuando la referencia es un preprint?",
+        "Sí, por el prefijo del DOI (bioRxiv, medRxiv, arXiv, ChemRxiv, Research Square, SSRN, OSF, SciELO Preprints y otros), recordando que el preprint no pasó por revisión por pares. Cuando existe versión publicada, la extensión muestra su DOI — del propio registro de Crossref o, para bioRxiv/medRxiv y arXiv, de una consulta al servidor del preprint en la que solo va el identificador."
+      ],
+      [
+        "¿Qué es la comparación de la referencia con el registro?",
+        "La extensión lee el fragmento de texto alrededor del identificador y compara el año, la autoría y la revista escritos ahí con lo que devolvió el registro. Todo dentro del navegador: el texto de la referencia no sale de aquí. Una divergencia no prueba nada — una revista abreviada, el año de fascículo y la autoría corporativa producen la misma señal —, por eso se muestran los dos lados y la conclusión es tuya."
       ],
       [
         "¿Por qué Unpaywall viene deshabilitado por defecto y exige correo?",
@@ -493,6 +531,7 @@ const TEXTOS = {
     avisoFonteRw: " (Retraction Watch)",
     avisoFonteEd: " (editorial)",
     preprintEh: (servidor) => "Preprint de " + servidor + ", sin revisión por pares.",
+    preprintSemNome: "Preprint, sin revisión por pares.",
     preprintSaiu: (doi) => "Se publicó como " + doi + ".",
     preprintSemSaida: "No consta versión publicada hasta ahora.",
     confAnoDiverge: (naRef, noReg) => "Año: la referencia dice " + naRef + ", el registro dice " + noReg + ".",

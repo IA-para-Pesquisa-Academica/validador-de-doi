@@ -143,8 +143,8 @@ function linhasDeAvisoPainel(div, r, t) {
       nota("meta", t.avisoLinha(a.rotulo || a.tipo, a.data, a.doi) + fonte);
     }
   }
-  if (r.preprintDe) {
-    nota("aviso-nota", t.preprintEh(r.preprintDe));
+  if (r.ehPreprint || r.preprintDe) {
+    nota("aviso-nota", r.preprintDe ? t.preprintEh(r.preprintDe) : t.preprintSemNome);
     if (r.publicadoComo && r.publicadoComo.doi) nota("aviso-nota", t.preprintSaiu(r.publicadoComo.doi));
     else if (r.preprintSemPublicacao) nota("meta", t.preprintSemSaida);
   }

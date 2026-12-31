@@ -504,6 +504,30 @@ test("completarPreprints desligado não faz nada", async () => {
   const r = { estado: "ok", doi: "10.1101/857482", tipo: "posted-content" };
   await CROSSREF.completarPreprints([r], { fontes: { preprint: false } });
   assert.ok(!r.preprintDe);
+  assert.ok(!r.ehPreprint);
+});
+
+/* Prefixo desconhecido + type posted-content: a ferramenta sabe QUE é
+ * preprint e não sabe DE ONDE. O campo do nome tem de ficar vazio — se
+ * receber a palavra genérica, a tela escreve "Preprint de preprint". */
+test("preprint de servidor desconhecido fica sem nome de servidor", async () => {
+  const r = { estado: "ok", doi: "10.9999/qeios.abc123", tipo: "posted-content" };
+  await CROSSREF.completarPreprints([r], {});
+  assert.strictEqual(r.ehPreprint, true);
+  assert.ok(!r.preprintDe, "sem prefixo conhecido, não se inventa nome de servidor");
+});
+
+test("o comentário de um preprint sem servidor conhecido não se repete", () => {
+  const chave = "10.9999/qeios.abc123";
+  const resultado = new Map([[chave, {
+    estado: "ok", doi: chave, titulo: "Um preprint de servidor desconhecido",
+    tipo: "posted-content", ehPreprint: true, preprintSemPublicacao: true,
+  }]]);
+  const t = EXPORTAR.linhasComentario(chave, chave, resultado).join("\n");
+  assert.ok(/Preprint, sem revisão por pares\./.test(t),
+    "diz que é preprint sem inventar servidor");
+  assert.ok(!/de preprint|do preprint/i.test(t),
+    "e não escreve 'Preprint de preprint'");
 });
 
 test("a caixa de rede prevê a consulta ao servidor do preprint", () => {

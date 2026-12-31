@@ -1058,8 +1058,15 @@ code {
   font-weight: 800;
   font-size: 13px;
   text-align: center;
-  grid-row: 1 / span 3;
+  grid-row: 1;
 }
+
+/* O sinal ocupa sozinho a coluna estreita; todo o resto vai para a segunda.
+ * Sem esta regra o sinal reservava um número fixo de linhas, e o primeiro
+ * bloco que passasse desse número caía na coluna do sinal — o texto saía
+ * uma palavra por linha. Aviso de retratação, preprint e comparação da
+ * referência passam desse número com facilidade. */
+.mini-item > *:not(.mini-sinal) { grid-column: 2; }
 .mini-doi {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;

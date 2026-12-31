@@ -40,6 +40,7 @@ const DIC = {
     avisoFonteEd: " (editora)",
     retratadoConfira: "O registro continua existindo; o que mudou é o estado dele. Citar artigo retratado às vezes é proposital — num texto que discute a retratação, por exemplo. A ferramenta mostra o que o registro diz, e a leitura é sua.",
     preprintEh: (servidor) => "Preprint do " + servidor + ", sem revisão por pares.",
+    preprintSemNome: "Preprint, sem revisão por pares.",
     preprintSaiu: (doi) => "Saiu publicado como " + doi + ".",
     preprintSemSaida: "Não consta versão publicada até agora.",
     preprintConfira: "Citar o preprint é legítimo quando é essa a versão que você leu; vale conferir se a versão revisada mudou o que você está citando.",
@@ -82,6 +83,7 @@ const DIC = {
     avisoFonteEd: " (publisher)",
     retratadoConfira: "The record still exists; what changed is its status. Citing a retracted article is sometimes deliberate — in a text discussing the retraction, for instance. The tool reports what the registry says; the reading is yours.",
     preprintEh: (servidor) => "Preprint from " + servidor + ", not peer reviewed.",
+    preprintSemNome: "Preprint, not peer reviewed.",
     preprintSaiu: (doi) => "Published as " + doi + ".",
     preprintSemSaida: "No published version on record so far.",
     preprintConfira: "Citing the preprint is legitimate when that is the version you read; it is worth checking whether the reviewed version changed what you are citing.",
@@ -124,6 +126,7 @@ const DIC = {
     avisoFonteEd: " (editorial)",
     retratadoConfira: "El registro sigue existiendo; lo que cambió es su estado. Citar un artículo retractado a veces es deliberado — en un texto que discute la retractación, por ejemplo. La herramienta muestra lo que dice el registro; la lectura es tuya.",
     preprintEh: (servidor) => "Preprint de " + servidor + ", sin revisión por pares.",
+    preprintSemNome: "Preprint, sin revisión por pares.",
     preprintSaiu: (doi) => "Se publicó como " + doi + ".",
     preprintSemSaida: "No consta versión publicada hasta ahora.",
     preprintConfira: "Citar el preprint es legítimo cuando es la versión que leíste; conviene revisar si la versión revisada cambió lo que estás citando.",
@@ -298,8 +301,9 @@ function blocoAvisos(d, r, T) {
 
 /* Preprint e a versão publicada. */
 function blocoPreprint(d, r, T) {
-  if (!r.preprintDe) return;
-  d.appendChild(p("vd-nota", T.preprintEh(r.preprintDe)));
+  if (!r.ehPreprint && !r.preprintDe) return;
+  d.appendChild(p("vd-nota",
+    r.preprintDe ? T.preprintEh(r.preprintDe) : T.preprintSemNome));
   if (r.publicadoComo && r.publicadoComo.doi) {
     d.appendChild(p("vd-nota", T.preprintSaiu(r.publicadoComo.doi)));
     d.appendChild(p("vd-confira", T.preprintConfira));

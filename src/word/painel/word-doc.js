@@ -79,6 +79,7 @@ const FRASE_AVISO_WORD = {
     rw: " (Retraction Watch)",
     ed: " (editora)",
     preprint: (serv) => "Preprint do " + serv + ", sem revisão por pares.",
+    preprintSemNome: "Preprint, sem revisão por pares.",
     saiu: (d) => "Saiu publicado como " + d + ".",
     semSaida: "Não consta versão publicada até agora.",
     ano: (ref, reg) => "Referência × registro — ano: a referência diz " + ref + ", o registro diz " + reg + ".",
@@ -92,6 +93,7 @@ const FRASE_AVISO_WORD = {
     rw: " (Retraction Watch)",
     ed: " (publisher)",
     preprint: (serv) => "Preprint from " + serv + ", not peer reviewed.",
+    preprintSemNome: "Preprint, not peer reviewed.",
     saiu: (d) => "Published as " + d + ".",
     semSaida: "No published version on record so far.",
     ano: (ref, reg) => "Reference vs. registry — year: the reference says " + ref + ", the registry says " + reg + ".",
@@ -105,6 +107,7 @@ const FRASE_AVISO_WORD = {
     rw: " (Retraction Watch)",
     ed: " (editorial)",
     preprint: (serv) => "Preprint de " + serv + ", sin revisión por pares.",
+    preprintSemNome: "Preprint, sin revisión por pares.",
     saiu: (d) => "Salió publicado como " + d + ".",
     semSaida: "No consta versión publicada hasta ahora.",
     ano: (ref, reg) => "Referencia × registro — año: la referencia dice " + ref + ", el registro dice " + reg + ".",
@@ -128,8 +131,8 @@ function linhasDeAvisoWord(res, idm) {
         (a.data ? T.em + a.data : "") + (a.doi ? " -> " + a.doi : "") + fonte);
     }
   }
-  if (res.preprintDe) {
-    L.push(T.preprint(res.preprintDe));
+  if (res.ehPreprint || res.preprintDe) {
+    L.push(res.preprintDe ? T.preprint(res.preprintDe) : T.preprintSemNome);
     if (res.publicadoComo && res.publicadoComo.doi) L.push(T.saiu(res.publicadoComo.doi));
     else if (res.preprintSemPublicacao) L.push(T.semSaida);
   }
