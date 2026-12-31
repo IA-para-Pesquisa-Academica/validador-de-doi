@@ -99,7 +99,15 @@ function dentroDeEditavel(no) {
 function* nosDeTextoSeguros(raizDom) {
   const it = document.createTreeWalker(raizDom, NodeFilter.SHOW_TEXT, {
     acceptNode(no) {
-      if (!no.nodeValue || no.nodeValue.length < 5) return NodeFilter.FILTER_REJECT;
+      if (!no.nodeValue) return NodeFilter.FILTER_REJECT;
+      /* O corte por tamanho existe para não varrer o texto curto de toda
+       * página. A exceção é o nó que é só dígitos: ele pode ser o número de
+       * um PMID separado do rótulo "PMID:" que ficou no nó anterior, e um
+       * PMID antigo tem menos de cinco algarismos. Sozinho ele nunca vira
+       * identificador — a exigência do rótulo continua de pé. */
+      if (no.nodeValue.length < 5 && !/^\s*\d+\s*$/.test(no.nodeValue)) {
+        return NodeFilter.FILTER_REJECT;
+      }
       for (let p = no.parentElement; p; p = p.parentElement) {
         if (PROIBIDO_DOM.has(p.tagName)) return NodeFilter.FILTER_REJECT;
         if (p.isContentEditable) return NodeFilter.FILTER_REJECT;
@@ -618,46 +626,24 @@ function varrer(doisExtras) {
 
   /* 1. Nós de texto normais (sites, periódicos, PDF.js `.textLayer`, leitor-pdf)
    *
-   * Um nó que é só um número merece uma segunda olhada junto com o texto
-   * que vem antes dele. A página de um artigo do PubMed escreve o rótulo e
-   * o número em elementos diferentes:
+   * A decisão de o que casa mora no núcleo, em `I.DOI.acharEmPedacos`: ele
+   * recebe os nós de texto na ordem da página e sabe que um identificador
+   * pode estar partido entre elementos — o rótulo "PMID:" num `<span>`, a
+   * indentação do HTML, e o número num `<strong>`. Aqui ficou só a parte que
+   * precisa do DOM: percorrer os nós e sublinhar o trecho devolvido.
    *
-   *     <span class="identifier pubmed">PMID: <strong>43257855</strong></span>
-   *
-   * Nó por nó, "PMID:" não tem número e "43257855" não tem rótulo — e o
-   * número sozinho nunca vale como PMID, senão todo ano e toda página de
-   * revista viraria identificador. Juntar a cauda do nó anterior resolve
-   * sem afrouxar nada: a exigência do rótulo continua de pé, só deixa de
-   * exigir que ele esteja no mesmo nó. */
+   * `indice` diz em que nó o identificador TERMINA, e é nele que a marca
+   * entra: o rótulo, que ficou no nó anterior, não é sublinhado. */
   if (!ehDocsEditor()) {
-    let caudaAnterior = "";
-    for (const no of Array.from(nosDeTextoSeguros(document.body))) {
-      const achados = I.DOI.achar(no.nodeValue, { remendarQuebras: false });
-
-      if (!achados.length && /^\s*[1-9]\d{0,8}\s*$/.test(no.nodeValue) && caudaAnterior) {
-        const combinado = caudaAnterior + no.nodeValue;
-        for (const a of I.DOI.achar(combinado, { remendarQuebras: false })) {
-          /* Só interessa o que termina dentro DESTE nó: o que acabou na
-           * cauda já foi marcado quando o nó anterior passou por aqui. */
-          if (a.fim <= caudaAnterior.length) continue;
-          if (!porChave.has(a.chave)) porChave.set(a.chave, a.doi);
-          const inicioLocal = Math.max(0, a.inicio - caudaAnterior.length);
-          const fimLocal = a.fim - caudaAnterior.length;
-          total += marcarNo(no, [{
-            doi: a.doi, chave: a.chave, inicio: inicioLocal, fim: fimLocal,
-          }]);
-        }
-        caudaAnterior = "";
-        continue;
-      }
-
-      caudaAnterior = no.nodeValue.slice(-40);
-      if (!achados.length) continue;
-      total += marcarNo(no, achados);
-      for (const a of achados) {
-        if (!porChave.has(a.chave)) porChave.set(a.chave, a.doi);
-      }
+    const nos = Array.from(nosDeTextoSeguros(document.body));
+    const porNo = new Map();
+    for (const a of I.DOI.acharEmPedacos(nos.map(n => n.nodeValue), { remendarQuebras: false })) {
+      if (!porChave.has(a.chave)) porChave.set(a.chave, a.doi);
+      let fila = porNo.get(a.indice);
+      if (!fila) { fila = []; porNo.set(a.indice, fila); }
+      fila.push(a);
     }
+    for (const [i, achados] of porNo) total += marcarNo(nos[i], achados);
   }
 
   /* 2. Links <a href> já existentes na página */
