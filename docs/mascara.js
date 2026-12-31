@@ -74,6 +74,9 @@
      * são milhares e um objeto por célula seria lixo para o coletor a cada
      * redimensionamento. */
     var de = null, para = null, desde = null, dura = null;
+    /* O instante do último quadro, na mesma contagem de `desde`: é dele que
+     * partem as células criadas numa remedição. */
+    var relogio = 0;
     var rgb = "78, 134, 190", forca = 0.12, vazio = 0.05;
 
     /* As cores vêm do CSS, não daqui: o tema diurno precisa de menos tinta
@@ -98,24 +101,41 @@
       tela.height = Math.round(alt * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+      var colsV = cols, linhasV = linhas;
       cols = Math.ceil(larg / CELULA) + 1;
       linhas = Math.ceil(alt / CELULA) + 1;
       var n = cols * linhas;
+      var deV = de, paraV = para, desdeV = desde, duraV = dura;
       de = new Float32Array(n);
       para = new Float32Array(n);
       desde = new Float32Array(n);
       dura = new Float32Array(n);
-      for (var k = 0; k < n; k++) {
-        de[k] = sorteio();
-        para[k] = sorteio();
-        /* Começos espalhados no passado: sem isto a grade inteira partiria
-         * do mesmo instante e as primeiras travessias andariam em bloco. */
-        desde[k] = -Math.random() * TRAVESSIA_MAX;
-        dura[k] = TRAVESSIA_MIN + Math.random() * (TRAVESSIA_MAX - TRAVESSIA_MIN);
+      for (var j = 0; j < linhas; j++) {
+        for (var i = 0; i < cols; i++) {
+          var k = j * cols + i;
+          if (deV && i < colsV && j < linhasV) {
+            /* A célula já existia: herda o sorteio em curso. Resortear tudo
+             * a cada remedição é o que fazia a grade inteira piscar quando o
+             * hero mudava de altura — e ele muda sempre que o demo começa. */
+            var kv = j * colsV + i;
+            de[k] = deV[kv];
+            para[k] = paraV[kv];
+            desde[k] = desdeV[kv];
+            dura[k] = duraV[kv];
+            continue;
+          }
+          de[k] = sorteio();
+          para[k] = sorteio();
+          /* Começos espalhados no passado: sem isto as células novas
+           * partiriam todas do mesmo instante e andariam em bloco. */
+          desde[k] = relogio - Math.random() * TRAVESSIA_MAX;
+          dura[k] = TRAVESSIA_MIN + Math.random() * (TRAVESSIA_MAX - TRAVESSIA_MIN);
+        }
       }
     }
 
     function desenhar(ms) {
+      relogio = ms;
       ctx.clearRect(0, 0, larg, alt);
       var lado = CELULA - VAO;
       var corVazio = "rgba(" + rgb + ", " + vazio.toFixed(3) + ")";

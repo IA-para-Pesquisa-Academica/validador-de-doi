@@ -363,7 +363,11 @@ code {
   display: grid;
   grid-template-columns: 1fr;
   gap: 2.5rem;
-  align-items: center;
+  /* `start`, e não `center`. Centralizar amarrava a posição do texto à
+   * altura da coluna do lado: o painel do demo cresce enquanto a varredura
+   * roda, e o título descia junto, debaixo do olho de quem estava lendo.
+   * Alinhado ao topo, onde o texto começa depende só do texto. */
+  align-items: start;
 }
 
 @media (min-width: 1024px) {

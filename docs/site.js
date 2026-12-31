@@ -423,12 +423,29 @@ function textoDe(campo) {
 
 /* ───────────────────────── Tema Visual (Auto / Diurno / Noturno) ── */
 
+/* O seletor de tema dentro da janela fingida não é enfeite: ele mostra o
+ * que a extensão de verdade mostraria. Quando alguém escolhe "Diurno" na
+ * engrenagem, a página clareia e a folha dentro da janela clareia junto —
+ * se o painel fingido continuasse dizendo "Auto", a demonstração estaria
+ * contradizendo, na mesma tela, o que acabou de acontecer. O seletor de
+ * idioma ao lado já acompanhava; este faltava. */
+function rotularMiniTema() {
+  const alvo = $("t-mini-tema");
+  if (!alvo) return;
+  const t = T();
+  const m = $("site-tema").value;
+  alvo.textContent = m === "diurno" ? t.optDiurno
+                   : m === "noturno" ? t.optNoturno
+                   : t.optAuto;
+}
+
 function aplicarTema(modo) {
   const m = modo === "diurno" || modo === "noturno" ? modo : "auto";
   $("site-tema").value = m;
   if (m === "auto") document.documentElement.removeAttribute("data-tema");
   else document.documentElement.setAttribute("data-tema", m);
   try { localStorage.setItem("vdoi_site_tema", m); } catch (e) {}
+  rotularMiniTema();
 }
 
 /* ───────────────────────── Tradução da Página ── */
@@ -536,10 +553,15 @@ function aplicarIdioma(novo) {
   }
 
   atualizarBotaoOlhoDemo();
-  selecionarExemploDemo(indiceSelecionado);
-  /* Desenha o estado final e, de passagem, remede a reserva: trocar de
-   * idioma troca o comprimento dos títulos e, com ele, a altura da lista. */
-  reservarAlturaDaLista();
+  /* Depois do mapa: o rótulo do tema fingido é traduzido, e quem o traduz é
+   * esta função, não o mapa — o texto depende do tema escolhido. */
+  rotularMiniTema();
+  /* Remede as duas reservas: trocar de idioma troca o comprimento dos
+   * textos e, com ele, a altura da lista e a do balão. A do balão já deixa
+   * o exemplo selecionado no lugar. */
+  reservarAlturaDoTooltip();
+  reservarAlturaDaLista(true);
+  reservarAlturaDoResumo();
   $("demo-mini-estado").textContent = t.demoEstadoFinal;
   $("demo-mini-status").textContent = t.demoResumoFinal;
 }
@@ -692,9 +714,67 @@ function renderizarMiniLista(modo, ateIndice) {
  * A altura é MEDIDA do estado final, não escrita à mão: depende do idioma
  * (o espanhol é mais longo que o português) e da largura da tela. Medir
  * custa um layout síncrono, uma vez por partida. */
-function reservarAlturaDaLista() {
+/* As duas linhas de estado do painel também encolhem e crescem: durante a
+ * varredura dizem "Varrendo…", em uma linha, e no fim trazem o resumo, que
+ * ocupa duas. Vinte pixels, que empurravam a página inteira a cada vez que
+ * alguém apertava "Validar". Reserva-se a altura do texto final, que é o
+ * maior dos dois. */
+function reservarAlturaDoResumo() {
+  const t = T();
+  for (const [id, texto] of [["demo-mini-estado", t.demoEstadoFinal],
+                             ["demo-mini-status", t.demoResumoFinal]]) {
+    const el = $(id);
+    if (!el) continue;
+    const guardado = el.textContent;
+    el.style.minHeight = "";
+    el.textContent = texto;
+    el.style.minHeight = Math.ceil(el.getBoundingClientRect().height) + "px";
+    el.textContent = guardado;
+  }
+}
+
+/* O balão de inspeção muda de tamanho a cada exemplo: o vermelho não tem
+ * obra nem detalhe, o retratado tem três parágrafos a mais. Como ele mora na
+ * folha do artigo, essa variação mexia na altura da janela inteira, e com
+ * ela na do hero — o que fazia o fundo animado, que é 130% do hero, deslizar
+ * alguns pixels a cada troca. Reservar o mais alto dos seis custa um pouco
+ * de branco embaixo do balão e deixa a caixa parada.
+ *
+ * A medida é tomada passando por todos os exemplos de verdade, e não por
+ * conta: ela depende do idioma e da largura, e qualquer número escrito aqui
+ * envelheceria no primeiro texto que mudasse. */
+function reservarAlturaDoTooltip() {
+  const tt = $("demo-tooltip");
+  const nota = $("demo-legenda-nota");
+  if (!tt) return;
+  const antes = indiceSelecionado;
+  tt.style.minHeight = "";
+  if (nota) nota.style.minHeight = "";
+  let maiorTt = 0, maiorNota = 0;
+  for (let i = 0; i < EXEMPLOS_DEMO.length; i++) {
+    selecionarExemploDemo(i);
+    maiorTt = Math.max(maiorTt, tt.getBoundingClientRect().height);
+    /* A nota embaixo da janela troca com o exemplo pela mesma razão e com o
+     * mesmo efeito: uma linha a mais ou a menos move o hero inteiro. */
+    if (nota) maiorNota = Math.max(maiorNota, nota.getBoundingClientRect().height);
+  }
+  selecionarExemploDemo(antes);
+  tt.style.minHeight = Math.ceil(maiorTt) + "px";
+  if (nota) nota.style.minHeight = Math.ceil(maiorNota) + "px";
+}
+
+function reservarAlturaDaLista(remedir) {
   const lista = $("demo-mini-lista");
   if (!lista) return;
+  /* Medir exige soltar a reserva por um instante, e soltá-la encolhe o hero
+   * inteiro por um quadro — o fundo animado enxerga a mudança de tamanho e
+   * pisca junto. Por isso só se remede quando a altura pode ter mudado de
+   * verdade: ao trocar de idioma e ao mudar a largura da janela. Repetir a
+   * varredura não muda nada, e não remede. */
+  if (!remedir && lista.style.minHeight) {
+    renderizarMiniLista("final");
+    return;
+  }
   lista.style.minHeight = "";
   renderizarMiniLista("final");
   lista.style.minHeight = Math.ceil(lista.getBoundingClientRect().height) + "px";
@@ -715,6 +795,7 @@ function rodarAnimacaoVarredura() {
     b.classList.remove("est-marcando", "est-ok", "est-erro", "est-alerta", "ativa");
   });
 
+  reservarAlturaDoResumo();
   $("demo-mini-estado").textContent = T().demoEstadoInicial;
   $("demo-mini-status").textContent = T().demoVarrendo;
   reservarAlturaDaLista();
@@ -836,7 +917,11 @@ function iniciar() {
   window.addEventListener("resize", () => {
     clearTimeout(remedir);
     remedir = setTimeout(() => {
-      if (!timersDemo.length) reservarAlturaDaLista();
+      if (!timersDemo.length) {
+        reservarAlturaDoTooltip();
+        reservarAlturaDaLista(true);
+        reservarAlturaDoResumo();
+      }
     }, 200);
   });
 
