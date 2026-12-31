@@ -115,6 +115,9 @@ const I18N_SITE = {
     pular: "Pular para o conteúdo principal",
     navTitulo: "Validador de DOI",
     navProjeto: "IA para Pesquisa Acadêmica",
+    lblPrefs: "Preferências",
+    lblTema: "Tema visual",
+    lblIdioma: "Idioma",
     optAuto: "Auto",
     optDiurno: "Diurno",
     optNoturno: "Noturno",
@@ -207,6 +210,9 @@ const I18N_SITE = {
     pular: "Skip to main content",
     navTitulo: "DOI Validator",
     navProjeto: "IA para Pesquisa Acadêmica",
+    lblPrefs: "Preferences",
+    lblTema: "Theme",
+    lblIdioma: "Language",
     optAuto: "Auto",
     optDiurno: "Light",
     optNoturno: "Dark",
@@ -299,6 +305,9 @@ const I18N_SITE = {
     pular: "Saltar al contenido principal",
     navTitulo: "Validador de DOI",
     navProjeto: "IA para Pesquisa Acadêmica",
+    lblPrefs: "Preferencias",
+    lblTema: "Tema visual",
+    lblIdioma: "Idioma",
     optAuto: "Auto",
     optDiurno: "Diurno",
     optNoturno: "Nocturno",
@@ -448,6 +457,9 @@ function aplicarIdioma(novo) {
     "t-pular": t.pular,
     "t-nav-titulo": t.navTitulo,
     "t-nav-projeto": t.navProjeto,
+    "t-lbl-prefs": t.lblPrefs,
+    "t-lbl-tema": t.lblTema,
+    "t-lbl-idioma": t.lblIdioma,
     "t-opt-auto": t.optAuto,
     "t-opt-diurno": t.optDiurno,
     "t-opt-noturno": t.optNoturno,
@@ -525,7 +537,9 @@ function aplicarIdioma(novo) {
 
   atualizarBotaoOlhoDemo();
   selecionarExemploDemo(indiceSelecionado);
-  renderizarMiniLista("final");
+  /* Desenha o estado final e, de passagem, remede a reserva: trocar de
+   * idioma troca o comprimento dos títulos e, com ele, a altura da lista. */
+  reservarAlturaDaLista();
   $("demo-mini-estado").textContent = t.demoEstadoFinal;
   $("demo-mini-status").textContent = t.demoResumoFinal;
 }
@@ -667,6 +681,25 @@ function renderizarMiniLista(modo, ateIndice) {
   if (ativo) ativo.classList.add("ativa");
 }
 
+/* Reserva a altura que a lista terá no fim, ANTES de a animação começar.
+ *
+ * A lista nasce vazia e ganha um cartão a cada 420 ms, e cada cartão ainda
+ * cresce ao sair de "pendente" para o resultado. Sem a reserva, o bloco do
+ * demo ganhava uns 410 px enquanto a animação rodava, o hero crescia junto e
+ * o texto ao lado descia mais de 200 px — a pessoa está lendo e a linha
+ * foge debaixo do olho.
+ *
+ * A altura é MEDIDA do estado final, não escrita à mão: depende do idioma
+ * (o espanhol é mais longo que o português) e da largura da tela. Medir
+ * custa um layout síncrono, uma vez por partida. */
+function reservarAlturaDaLista() {
+  const lista = $("demo-mini-lista");
+  if (!lista) return;
+  lista.style.minHeight = "";
+  renderizarMiniLista("final");
+  lista.style.minHeight = Math.ceil(lista.getBoundingClientRect().height) + "px";
+}
+
 function limparTimersDemo() {
   for (const id of timersDemo) clearTimeout(id);
   timersDemo = [];
@@ -684,6 +717,7 @@ function rodarAnimacaoVarredura() {
 
   $("demo-mini-estado").textContent = T().demoEstadoInicial;
   $("demo-mini-status").textContent = T().demoVarrendo;
+  reservarAlturaDaLista();
   $("demo-mini-lista").textContent = "";
 
   /* Passo a passo:
@@ -793,6 +827,17 @@ function iniciar() {
     b.addEventListener("mouseenter", () => selecionarExemploDemo(idx));
     b.addEventListener("focus", () => selecionarExemploDemo(idx));
     b.addEventListener("click", () => selecionarExemploDemo(idx));
+  });
+
+  /* Mudar a largura muda a quebra dos títulos e, com ela, a altura final.
+   * Só remede com a animação parada: no meio dela a lista está incompleta e
+   * a medida sairia curta. */
+  let remedir;
+  window.addEventListener("resize", () => {
+    clearTimeout(remedir);
+    remedir = setTimeout(() => {
+      if (!timersDemo.length) reservarAlturaDaLista();
+    }, 200);
   });
 
   iniciarParallaxEReveal();

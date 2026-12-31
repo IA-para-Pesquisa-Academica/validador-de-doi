@@ -8,43 +8,87 @@
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="estilo.css">
 <script>
-/* Menu sanduíche da barra superior.
+/* Menu sanduíche e engrenagem da barra superior.
  *
  * Vai inline, e repetido nas três páginas, porque suporte.html e
  * privacidade.html não carregam script nenhum — e não vale puxar o site.js
- * inteiro, que espera o DOM da página inicial, só por causa de um botão.
+ * inteiro, que espera o DOM da página inicial, por causa de dois botões.
  *
  * A marca `com-js` entra antes da primeira pintura: é ela que autoriza o CSS
- * a esconder o painel. Sem JS a classe nunca aparece, o painel continua no
+ * a esconder os painéis. Sem JS a classe nunca aparece, tudo continua no
  * fluxo e a barra volta a quebrar em linhas — feio, mas navegável. */
 document.documentElement.classList.add("com-js");
 document.addEventListener("DOMContentLoaded", function () {
-  var b = document.getElementById("btn-menu");
-  var m = document.getElementById("menu-topo");
-  if (!b || !m) return;
-  function fechar() {
-    m.classList.remove("aberto");
-    b.setAttribute("aria-expanded", "false");
+  var btnMenu = document.getElementById("btn-menu");
+  var menu = document.getElementById("menu-topo");
+  var btnEng = document.getElementById("btn-engrenagem");
+  var caixaEng = document.getElementById("caixa-engrenagem");
+
+  function mostrar(caixa, botao, sim) {
+    if (!caixa || !botao) return;
+    caixa.classList.toggle("aberto", sim);
+    botao.setAttribute("aria-expanded", sim ? "true" : "false");
   }
-  b.addEventListener("click", function (ev) {
-    ev.stopPropagation();
-    var abrir = !m.classList.contains("aberto");
-    m.classList.toggle("aberto", abrir);
-    b.setAttribute("aria-expanded", abrir ? "true" : "false");
-  });
-  /* Clique fora e Esc fecham; o <select> aberto desenha fora do painel, por
-   * isso o teste é pelo alvo e não pela posição. */
+
+  if (btnMenu && menu) {
+    btnMenu.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      var vai = !menu.classList.contains("aberto");
+      /* Fechar o sanduíche deixaria o painel da engrenagem pairando sobre
+       * o nada: ele é desenhado a partir de um botão que acabou de sumir. */
+      mostrar(caixaEng, btnEng, false);
+      mostrar(menu, btnMenu, vai);
+    });
+  }
+  if (btnEng && caixaEng) {
+    btnEng.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      mostrar(caixaEng, btnEng, !caixaEng.classList.contains("aberto"));
+    });
+  }
+
+  /* Clique fora fecha. O teste é pelo alvo, e não pela posição: o <select>
+   * aberto é desenhado pelo sistema, fora da caixa. */
   document.addEventListener("click", function (ev) {
-    if (m.classList.contains("aberto") && !m.contains(ev.target) && !b.contains(ev.target)) fechar();
+    if (caixaEng && caixaEng.classList.contains("aberto") && !caixaEng.contains(ev.target)) {
+      mostrar(caixaEng, btnEng, false);
+    }
+    if (menu && menu.classList.contains("aberto") && !menu.contains(ev.target) &&
+        !(btnMenu && btnMenu.contains(ev.target))) {
+      mostrar(menu, btnMenu, false);
+    }
   });
+
+  /* Esc fecha de dentro para fora: a engrenagem antes do sanduíche que a
+   * contém, para não tirar duas camadas com uma tecla só. */
   document.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape" && m.classList.contains("aberto")) { fechar(); b.focus(); }
+    if (ev.key !== "Escape") return;
+    if (caixaEng && caixaEng.classList.contains("aberto")) {
+      mostrar(caixaEng, btnEng, false);
+      btnEng.focus();
+    } else if (menu && menu.classList.contains("aberto")) {
+      mostrar(menu, btnMenu, false);
+      btnMenu.focus();
+    }
   });
-  /* Ao passar de volta para tela larga o painel não pode ficar "aberto":
-   * ali ele é parte da barra, e a classe só confundiria o aria-expanded. */
-  window.addEventListener("resize", function () {
-    if (window.innerWidth >= 880) fechar();
-  });
+
+  /* Quem liga o seletor de tema nas páginas sem site.js. São poucas linhas;
+   * carregar o site.js, que espera o DOM da página inicial, custaria muito
+   * mais para fazer a mesma coisa. */
+  if (!document.querySelector('script[src="site.js"]')) {
+    var sel = document.getElementById("site-tema");
+    if (sel) {
+      var guardado = "auto";
+      try { guardado = localStorage.getItem("vdoi_site_tema") || "auto"; } catch (e) {}
+      sel.value = guardado;
+      sel.addEventListener("change", function () {
+        var m = sel.value;
+        if (m === "auto") document.documentElement.removeAttribute("data-tema");
+        else document.documentElement.setAttribute("data-tema", m);
+        try { localStorage.setItem("vdoi_site_tema", m); } catch (e) {}
+      });
+    }
+  }
 });
 </script>
 </head>
@@ -59,7 +103,51 @@ document.addEventListener("DOMContentLoaded", function () {
         <span>IA para Pesquisa Acadêmica</span>
       </div>
     </a>
-    <!-- Abre o painel do menu abaixo de 880 px; escondido acima disso. -->
+    <div class="menu-topo" id="menu-topo">
+      <nav class="abas-topo" aria-label="Páginas">
+        <a class="aba-topo" href="index.html">Extensão</a>
+        <a class="aba-topo ativa" href="suporte.html" aria-current="page">Suporte</a>
+        <a class="aba-topo" href="privacidade.html">Privacidade</a>
+      </nav>
+
+      <div class="acoes-topo">
+        <!-- Tema e idioma são ajuste, não navegação: entram atrás de um
+             ícone em vez de ocupar meia barra escrevendo "Diurno" e
+             "🇧🇷 Português" por extenso. -->
+        <div class="caixa-engrenagem" id="caixa-engrenagem">
+          <button type="button" class="btn-icone-topo" id="btn-engrenagem"
+                  aria-controls="painel-engrenagem" aria-expanded="false" title="Preferências">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+              <path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Zm7.43-2.53c.04-.32.07-.64.07-.97s-.03-.65-.07-.97l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.3 7.3 0 0 0-1.69-.98l-.38-2.65A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.38 2.65c-.61.25-1.17.58-1.69.98l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.5.5 0 0 0 .12.64l2.11 1.65c-.04.32-.07.65-.07.97s.03.65.07.97L2.46 14.6a.5.5 0 0 0-.12.64l2 3.46c.14.25.44.33.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.04.24.25.42.49.42h4c.24 0 .45-.18.49-.42l.38-2.65c.61-.25 1.17-.58 1.69-.98l2.49 1c.17.11.47.03.61-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.63Z"/>
+            </svg>
+            <span class="sr-only" id="t-lbl-prefs">Preferências</span>
+          </button>
+
+          <div class="painel-engrenagem" id="painel-engrenagem">
+            <div class="pref-linha">
+              <label class="rotulo-pref" for="site-tema" id="t-lbl-tema">Tema visual</label>
+              <div class="grupo-select">
+                <select id="site-tema" class="select-topo">
+                  <option value="auto" id="t-opt-auto">Auto</option>
+                  <option value="diurno" id="t-opt-diurno">Diurno</option>
+                  <option value="noturno" id="t-opt-noturno">Noturno</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi"
+           target="_blank" rel="noopener noreferrer" class="btn-icone-topo"
+           aria-label="GitHub" title="GitHub">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+            <path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+    <!-- Abre o menu. Fica depois do painel no HTML para cair no canto
+         direito da barra, que é onde a mão procura. -->
     <button type="button" class="btn-sanduiche" id="btn-menu"
             aria-controls="menu-topo" aria-expanded="false" aria-label="Menu">
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -68,13 +156,6 @@ document.addEventListener("DOMContentLoaded", function () {
       </svg>
     </button>
 
-    <div class="menu-topo" id="menu-topo">
-      <nav class="abas-topo" aria-label="Páginas">
-        <a class="aba-topo" href="index.html">Extensão</a>
-        <a class="aba-topo ativa" href="suporte.html" aria-current="page">Suporte</a>
-        <a class="aba-topo" href="privacidade.html">Privacidade</a>
-      </nav>
-    </div>
   </div>
 </header>
 

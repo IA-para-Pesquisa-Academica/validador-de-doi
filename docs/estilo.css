@@ -38,6 +38,13 @@
   --hero-cinza: #9FB0C6;
   --hero-linha: #1B2838;
   --hero-acento: #4E86BE;
+
+  /* Tinta da máscara causal animada do hero (mascara.js). Quem a usa é só o
+   * hero, que é escuro nos dois temas: por isso estes três valores não têm
+   * versão diurna nem noturna. */
+  --mascara-rgb: 78, 134, 190;
+  --mascara-forca: .20;
+  --mascara-vazio: .07;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -197,21 +204,23 @@ code {
   color: var(--hero-cinza);
 }
 
-.controles-topo {
-  display: flex;
+.acoes-topo {
+  display: inline-flex;
   align-items: center;
-  gap: .5rem;
-  flex-wrap: wrap;
+  gap: .4rem;
+  flex: none;
 }
 
-/* Os três controles do topo — dois selects e o botão do GitHub — são de
- * espécies diferentes (<select> e <a>) e precisam parecer irmãos. Três
- * coisas fazem isso, e nenhuma é opcional:
+/* Os controles do topo — os dois selects da engrenagem e os dois botões de
+ * ícone ao lado das abas — são de espécies diferentes (<select>, <button> e
+ * <a>) e precisam parecer irmãos. Três coisas fazem isso, e nenhuma é
+ * opcional:
  *
  * 1. ALTURA COMUM declarada (--alto-topo), em vez de deixar cada um
  *    resolver a sua a partir do padding. Padding igual em caixas
  *    diferentes NÃO dá altura igual: o <select> nativo soma a métrica
- *    interna dele por cima.
+ *    interna dele por cima. Os botões de ícone usam a mesma medida nos
+ *    dois lados, para sair quadrados sem número solto.
  * 2. `appearance: none` nos selects. Sem isso o Chrome mantém a seta
  *    dele, que vem com um recuo próprio à direita — daí o vão largo entre
  *    o texto e a seta, e o desalinhamento com o botão ao lado.
@@ -265,23 +274,35 @@ code {
  * opções saem em texto escuro sobre fundo escuro em parte dos sistemas. */
 .select-topo option { background: #0E1623; color: #E6ECF3; }
 
-.btn-topo-gh {
+/* Engrenagem e GitHub: quadrados, só o ícone. O nome do serviço escrito
+ * por extenso na barra não ajudava ninguém a decidir nada e empurrava as
+ * abas para a esquerda; o rótulo continua lá para quem usa leitor de tela,
+ * e como `title` para quem passa o mouse. */
+.btn-icone-topo {
   display: inline-flex;
   align-items: center;
-  gap: .4rem;
+  justify-content: center;
+  flex: none;
+  width: var(--alto-topo);
   height: var(--alto-topo);
+  padding: 0;
   box-sizing: border-box;
-  padding: 0 .8rem;
   border-radius: 6px;
   border: 1px solid #263649;
   background: #0E1623;
   color: var(--hero-tinta);
   text-decoration: none;
-  font-size: .82rem;
-  font-weight: 600;
-  line-height: 1;
+  cursor: pointer;
 }
-.btn-topo-gh:hover {
+.btn-icone-topo:hover {
+  border-color: var(--hero-acento);
+  color: #8FC0F2;
+}
+.btn-icone-topo:focus-visible {
+  outline: 2px solid var(--hero-acento);
+  outline-offset: 2px;
+}
+.btn-icone-topo[aria-expanded="true"] {
   border-color: var(--hero-acento);
   color: #8FC0F2;
 }
@@ -304,14 +325,20 @@ code {
   overflow: hidden;
 }
 
-/* Malha sutil inspirada na máscara causal da atenção da capa do livro */
+/* A máscara causal do logo, ladrilhada e respirando, atrás do hero — e só
+ * dele: é a faixa escura do alto da página, onde o desenho tem contraste
+ * para aparecer sem disputar com o texto das seções de baixo. Aqui ela é um
+ * <canvas> (ver mascara.js), e não a grade de linhas estáticas que havia
+ * antes; o recorte radial continua apagando as bordas. */
 .grade-causal {
   position: absolute;
   inset: -15% -5%;
-  background-image:
-    linear-gradient(to right, rgba(78, 134, 190, .08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(78, 134, 190, .08) 1px, transparent 1px);
-  background-size: 44px 44px;
+  /* <canvas> é elemento substituído: com `width: auto` ele fica no tamanho
+   * intrínseco de 300×150 e o `inset` não o estica, ao contrário do que faz
+   * com uma <div>. As medidas repetem o inset: 100% + 2×5% na largura,
+   * 100% + 2×15% na altura. */
+  width: 110%;
+  height: 130%;
   mask-image: radial-gradient(ellipse 75% 70% at 65% 45%, #000 20%, transparent 78%);
   -webkit-mask-image: radial-gradient(ellipse 75% 70% at 65% 45%, #000 20%, transparent 78%);
   transform: translate3d(0, var(--py, 0px), 0);
@@ -1292,55 +1319,110 @@ code {
   background: #0E1623;
 }
 
-/* ───────────────────────── Menu sanduíche ──
+/* ───────────────────────── Engrenagem e menu sanduíche ──
  *
- * A barra tem três blocos — marca, abas e controles — e eles deixam de caber
- * lado a lado em 870 px na página inicial (medido). Até aqui o `flex-wrap`
- * resolvia quebrando em duas ou três linhas, e o cabeçalho virava um bloco
- * alto, com as abas penduradas embaixo do nome. Abaixo de 880 px os dois
- * últimos blocos passam a viver num painel que o botão ☰ abre.
+ * Duas caixas, cada uma com o seu botão, e cada uma resolvendo um problema
+ * diferente da barra.
  *
- * O ponto de quebra é um só para as três páginas, embora suporte.html e
- * privacidade.html (que não têm os controles) só quebrassem em 520 px: o
- * cabeçalho tem de ser o mesmo nas três, senão ele muda de forma quando se
- * navega entre elas na mesma largura de tela.
+ * ENGRENAGEM. Tema e idioma são ajuste, não navegação, e ocupavam dois
+ * terços do cabeçalho escrevendo "Diurno" e "🇧🇷 Português" por extenso,
+ * competindo com as abas pela atenção de quem chega. Agora vivem num painel
+ * que um ícone abre, em qualquer largura. O que fica na barra é o que serve
+ * para ir a algum lugar: as três abas e o GitHub.
  *
- * Em tela larga o invólucro some do layout com `display: contents` — abas e
- * controles voltam a ser filhos diretos da barra, e o `space-between`
- * distribui os três blocos exatamente como antes do menu existir. */
-.btn-sanduiche { display: none; }
+ * SANDUÍCHE. Abaixo de 880 px tudo — abas, engrenagem e GitHub — entra num
+ * painel só. É a largura em que os blocos deixam de caber lado a lado
+ * (medido: 870 px na página inicial), e até aqui o `flex-wrap` quebrava o
+ * cabeçalho em duas ou três linhas, com as abas penduradas embaixo do nome
+ * do projeto. O ponto de quebra é o mesmo nas três páginas, embora suporte e
+ * privacidade — que têm menos coisa na barra — só quebrassem em 520 px: o
+ * cabeçalho tem de ter a mesma forma nas três, senão muda de cara quando se
+ * navega entre elas na mesma largura.
+ *
+ * `display: contents` no invólucro é o que permite as duas formas com um
+ * único <div> no HTML: em tela larga ele some do layout e abas, engrenagem e
+ * GitHub voltam a ser filhas diretas da barra; em tela estreita ele vira o
+ * balão que as guarda.
+ *
+ * Tudo depende de `com-js`, que o script inline do <head> põe no <html>
+ * antes da primeira pintura. Sem JS a classe não aparece, nada é escondido e
+ * a barra volta ao que era: blocos que quebram em linhas na tela estreita.
+ * Feio, e navegável — que é a ordem certa de prioridade. */
 .menu-topo { display: contents; }
 
+/* ── O painel da engrenagem ── */
+.caixa-engrenagem {
+  position: relative;
+  display: inline-flex;
+}
+.com-js .painel-engrenagem {
+  position: absolute;
+  top: calc(100% + .4rem);
+  right: 0;
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+  gap: .6rem;
+  min-width: 12.5rem;
+  padding: .75rem;
+  border: 1px solid var(--hero-linha);
+  border-radius: 12px;
+  background: #080D15;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .45);
+}
+.com-js .caixa-engrenagem.aberto .painel-engrenagem { display: flex; }
+
+.pref-linha {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+}
+/* No painel o rótulo é visível: dois selects soltos não dizem qual é qual
+ * antes de a pessoa abrir os dois. Na barra eles eram dispensáveis porque
+ * o próprio valor — "Diurno", "Português" — fazia as vezes de rótulo. */
+.rotulo-pref {
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--hero-cinza);
+}
+.painel-engrenagem .grupo-select,
+.painel-engrenagem .select-topo {
+  width: 100%;
+}
+.painel-engrenagem .select-topo { height: 2.3rem; }
+
+/* ── O botão do sanduíche ── */
+.btn-sanduiche {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 1px solid var(--hero-linha);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--hero-tinta);
+  cursor: pointer;
+}
+.btn-sanduiche:hover { border-color: var(--hero-acento); }
+.btn-sanduiche:focus-visible {
+  outline: 2px solid var(--hero-acento);
+  outline-offset: 2px;
+}
+.btn-sanduiche[aria-expanded="true"] {
+  border-color: var(--hero-acento);
+  background: #0E1623;
+}
+
+/* ── Tela estreita: o painel inteiro vira o balão ── */
 @media (max-width: 879px) {
   .barra-topo-miolo { flex-wrap: nowrap; }
+  .com-js .btn-sanduiche { display: inline-flex; }
 
-  .btn-sanduiche {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    width: 2.4rem;
-    height: 2.4rem;
-    padding: 0;
-    border: 1px solid var(--hero-linha);
-    border-radius: 8px;
-    background: transparent;
-    color: var(--hero-tinta);
-    cursor: pointer;
-  }
-  .btn-sanduiche:hover { border-color: var(--hero-acento); }
-  .btn-sanduiche:focus-visible {
-    outline: 2px solid var(--hero-acento);
-    outline-offset: 2px;
-  }
-  .btn-sanduiche[aria-expanded="true"] {
-    border-color: var(--hero-acento);
-    background: #0E1623;
-  }
-
-  /* `com-js` vem do script inline do <head>. Sem JS a regra não vale, o
-   * painel continua no fluxo e a barra apenas quebra em linhas, como antes:
-   * ninguém fica sem navegação por causa de um botão que não funciona. */
   .com-js .menu-topo {
     display: none;
     position: absolute;
@@ -1371,25 +1453,18 @@ code {
     font-size: .9rem;
   }
 
-  /* Os controles ficam de uma coluna só: dois selects e o botão do GitHub
-   * com a mesma largura, que é o que os faz parecer irmãos quando perdem o
-   * alinhamento horizontal da barra. */
-  .menu-topo .controles-topo {
-    flex-direction: column;
-    align-items: stretch;
-    gap: .4rem;
+  /* Engrenagem e GitHub ficam numa fileira no pé do balão, separados das
+   * abas por um fio: ajuste e saída de um lado, navegação do site do
+   * outro. */
+  .menu-topo .acoes-topo {
     padding-top: .55rem;
     border-top: 1px solid var(--hero-linha);
   }
-  .menu-topo .grupo-select,
-  .menu-topo .select-topo,
-  .menu-topo .btn-topo-gh {
-    width: 100%;
-  }
-  .menu-topo .select-topo,
-  .menu-topo .btn-topo-gh {
-    height: 2.3rem;
-    justify-content: center;
+  /* O painel da engrenagem abre para a esquerda do balão, que é estreito:
+   * ancorado à direita do botão ele sairia pela borda da tela. */
+  .com-js .menu-topo .painel-engrenagem {
+    left: 0;
+    right: auto;
   }
 }
 
