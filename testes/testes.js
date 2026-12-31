@@ -141,6 +141,93 @@ test("sem remendo, o DOI partido por espaço também fica partido", () => {
     ["10.1111/j.1742-"]);
 });
 
+/* ─── Identificador partido entre elementos da página (acharEmPedacos) ───
+ *
+ * A página do PubMed escreve o rótulo e o número em elementos diferentes, com
+ * a indentação do HTML entre eles:
+ *
+ *     <span class="id-label"> PMID: </span>
+ *     <strong class="current-id">43258576</strong>
+ *
+ * São três nós de texto e nenhum casa sozinho. Estes testes existem porque o
+ * caso já escapou duas vezes: primeiro quando a varredura olhava um nó por vez,
+ * depois quando o nó de espaço entre os elementos apagava a cauda guardada. */
+
+test("PMID partido entre dois elementos, com nó de espaço no meio, é achado", () => {
+  const pedacos = [" PMID: ", "\n            ", "43258576"];
+  const r = DOI.acharEmPedacos(pedacos, { remendarQuebras: false });
+  assert.equal(r.length, 1);
+  assert.equal(r[0].doi, "PMID:43258576");
+  /* A marca entra no nó do NÚMERO, não no do rótulo */
+  assert.equal(r[0].indice, 2);
+  assert.equal(pedacos[2].slice(r[0].inicio, r[0].fim), "43258576");
+});
+
+test("quanta indentação houver entre rótulo e número dá no mesmo", () => {
+  for (const meio of ["", " ", "\n", "\n      ", "\t\t", "\n\n    \n  "]) {
+    const r = DOI.acharEmPedacos([" PMID: ", meio, "43258576"], { remendarQuebras: false });
+    assert.equal(r.length, 1, "falhou com o meio " + JSON.stringify(meio));
+    assert.equal(r[0].doi, "PMID:43258576");
+  }
+});
+
+test("as outras formas do rótulo também atravessam o elemento", () => {
+  for (const rotulo of ["PMID: ", "PMID ", "PubMed ID: ", "PubMed: ", "pmid:"]) {
+    const r = DOI.acharEmPedacos([rotulo, "43258576"], { remendarQuebras: false });
+    assert.equal(r.length, 1, "falhou com o rótulo " + JSON.stringify(rotulo));
+    assert.equal(r[0].doi, "PMID:43258576");
+  }
+});
+
+test("número sozinho continua não valendo: rótulo errado, ano e texto no meio", () => {
+  /* Rótulo que não é de identificador */
+  assert.deepEqual(DOI.acharEmPedacos([" Volume: ", "\n ", "43258999"], { remendarQuebras: false }), []);
+  /* Ano seguido de número em outro elemento — o caso que faria toda página de
+   * revista virar identificador */
+  assert.deepEqual(DOI.acharEmPedacos(["Publicado em 2008\n  ", "15000000"], { remendarQuebras: false }), []);
+  /* Texto de verdade entre o rótulo e o número corta a cauda */
+  assert.deepEqual(DOI.acharEmPedacos([" PMID: ", "algum texto no meio", "43258576"], { remendarQuebras: false }), []);
+  /* Nada antes do número */
+  assert.deepEqual(DOI.acharEmPedacos(["43258576"], { remendarQuebras: false }), []);
+});
+
+test("identificador que já estava inteiro não cresce com o dígito do elemento seguinte", () => {
+  /* O erro que a exigência do rótulo pendurado impede: numa tabela, uma célula
+   * com "1" logo depois de "PMID: 3426584" não pode virar PMID:34265841. */
+  const pmid = DOI.acharEmPedacos(["PMID: 3426584", "1"], { remendarQuebras: false });
+  assert.deepEqual(pmid.map(a => a.doi), ["PMID:3426584"]);
+  assert.equal(pmid[0].indice, 0);
+
+  const doi = DOI.acharEmPedacos(["doi: 10.1038/nature1237", "3"], { remendarQuebras: false });
+  assert.deepEqual(doi.map(a => a.doi), ["10.1038/nature1237"]);
+  assert.equal(doi[0].indice, 0);
+});
+
+test("espaço acumulado não faz um rótulo solto alcançar número distante", () => {
+  /* Dez nós de espaço entre o rótulo e o número ainda juntam (é indentação),
+   * mas texto de verdade em qualquer um deles corta. */
+  const soEspaco = [" PMID: "].concat(Array(10).fill("\n    "), ["43258576"]);
+  assert.equal(DOI.acharEmPedacos(soEspaco, { remendarQuebras: false }).length, 1);
+
+  const comTexto = [" PMID: "].concat(Array(5).fill("\n    "), ["Resumo"], Array(5).fill("\n    "), ["43258576"]);
+  assert.deepEqual(DOI.acharEmPedacos(comTexto, { remendarQuebras: false }), []);
+});
+
+test("pedaço normal continua valendo pelo que ele mesmo contém", () => {
+  const pedacos = ["Veja ", "em doi: 10.1371/journal.pone.0364750 e também PMID: 34265844 aqui", "\n"];
+  const r = DOI.acharEmPedacos(pedacos, { remendarQuebras: false });
+  assert.deepEqual(r.map(a => a.doi).sort(), ["10.1371/journal.pone.0364750", "PMID:34265844"]);
+  for (const a of r) {
+    assert.equal(a.indice, 1);
+  }
+  /* Num nó só, o trecho marcado é o que achar() devolve: para o DOI, o DOI; para
+   * o PMID, o rótulo junto com o número, como sempre foi em texto corrido. A
+   * diferença do caso partido é que lá o rótulo está noutro nó e fica de fora. */
+  const porDoi = new Map(r.map(a => [a.doi, pedacos[1].slice(a.inicio, a.fim)]));
+  assert.equal(porDoi.get("10.1371/journal.pone.0364750"), "10.1371/journal.pone.0364750");
+  assert.equal(porDoi.get("PMID:34265844"), "PMID: 34265844");
+});
+
 test("sem remendo, o DOI partido fica partido", () => {
   const t = "https://doi.org/10.1038/\ns41586-020-2649-2";
   assert.deepStrictEqual(DOI.achar(t, { remendarQuebras: false }).map(x => x.doi), []);

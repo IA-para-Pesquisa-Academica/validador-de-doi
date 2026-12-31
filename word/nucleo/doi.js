@@ -456,6 +456,84 @@ function achar(texto, op) {
   return saida;
 }
 
+/* Acha identificadores numa SEQUÊNCIA de pedaços de texto — tipicamente os nós
+ * de texto de uma página, na ordem em que aparecem.
+ *
+ * POR QUE ISTO EXISTE E NÃO BASTA CHAMAR achar() EM CADA PEDAÇO
+ * Páginas partem um identificador entre elementos. A do PubMed é o caso que
+ * motivou isto:
+ *
+ *   <span class="id-label"> PMID: </span>
+ *   <strong class="current-id">43258576</strong>
+ *
+ * São três pedaços de texto — " PMID: ", a indentação do HTML, e o número — e
+ * nenhum casa sozinho. Juntar tudo numa string só, por outro lado, inventaria
+ * identificador onde a página não tem nenhum, grudando o fim de um parágrafo
+ * no começo do seguinte. A regra do meio é esta:
+ *
+ *   - pedaço só de espaço não produz nada e não corta a cauda: entra nela como
+ *     UM espaço, por mais indentação que haja. Acumular tudo encheria a janela
+ *     de espaço em branco e faria um rótulo solto alcançar um número vários
+ *     elementos adiante;
+ *   - pedaço que é só dígitos e não casa sozinho é reexaminado junto com a
+ *     cauda do pedaço anterior, e SÓ se essa cauda terminar num rótulo à
+ *     espera de número. Um número sozinho nunca vira PMID: a exigência do
+ *     rótulo continua de pé. A condição do rótulo pendurado é o que impede o
+ *     outro erro, o de somar dígito a um identificador que já estava inteiro —
+ *     ["PMID: 3426584", "1"], numa tabela, não pode virar PMID:34265841;
+ *   - qualquer outro pedaço vale pelo que ele mesmo contém, e sua cauda (os
+ *     últimos 40 caracteres) fica guardada para o pedaço seguinte.
+ *
+ * Devolve achados com `indice` — a posição do pedaço em que o identificador
+ * TERMINA — e `inicio`/`fim` relativos a esse pedaço. Quem marca a página
+ * sublinha só o trecho que cai dentro daquele nó. */
+const JANELA_CAUDA = 40;
+
+/* Cauda que termina em rótulo à espera do número: "PMID:", "PMID", "PubMed ID:",
+ * e o mesmo para DOI. O que vem depois do rótulo até o fim só pode ser espaço —
+ * se houver dígito ali, o identificador já começou nesta cauda e juntar o
+ * pedaço seguinte só faria crescer um número que já estava certo. */
+const ROTULO_PENDURADO =
+  /(?:^|[^0-9A-Za-z])(?:pmid|pubmed(?:\s*id)?|doi)\s*[:.\-\u2013\u2014]?\s*$/i;
+
+function acharEmPedacos(pedacos, op) {
+  const lista = Array.isArray(pedacos) ? pedacos : [];
+  const saida = [];
+  let cauda = "";
+
+  for (let i = 0; i < lista.length; i++) {
+    const texto = String(lista[i] == null ? "" : lista[i]);
+
+    if (!texto.trim()) {
+      if (cauda && !/\s$/.test(cauda)) cauda += " ";
+      continue;
+    }
+
+    const proprios = achar(texto, op);
+
+    if (!proprios.length && /^\s*[1-9]\d{0,8}\s*$/.test(texto) &&
+        cauda && ROTULO_PENDURADO.test(cauda)) {
+      for (const a of achar(cauda + texto, op)) {
+        /* Só interessa o que termina DENTRO deste pedaço: o que acabou na
+         * cauda já saiu quando o pedaço anterior passou por aqui. */
+        if (a.fim <= cauda.length) continue;
+        saida.push(Object.assign({}, a, {
+          indice: i,
+          inicio: Math.max(0, a.inicio - cauda.length),
+          fim: a.fim - cauda.length,
+        }));
+      }
+      cauda = "";
+      continue;
+    }
+
+    cauda = texto.slice(-JANELA_CAUDA);
+    for (const a of proprios) saida.push(Object.assign({}, a, { indice: i }));
+  }
+
+  return saida;
+}
+
 /* Junta as ocorrências do mesmo DOI ou PMID. A página marca todas, mas o registro
  * é consultado uma vez por identificador distinto. */
 function agrupar(achados) {
@@ -471,7 +549,7 @@ function agrupar(achados) {
   return Array.from(porChave.values());
 }
 
-raiz.DOI = { achar, acharPmids, agrupar, normalizar, normalizarPmid,
+raiz.DOI = { achar, acharEmPedacos, acharPmids, agrupar, normalizar, normalizarPmid,
              ehPmid, numeroPmid, daUrl, aparar, forma, chave, url,
              SUFIXO, ROTULOS };
 
