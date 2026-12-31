@@ -52,6 +52,21 @@
  * onde quebrador de linha nenhum inventa caractere: logo depois de "/" ou
  * de "-". Uma quebra depois de letra ou dígito pode ser fim de DOI
  * mesmo, e juntar ali grudaria duas coisas distintas.
+ *
+ * A quebra nem sempre chega como quebra. Extrair texto de PDF costuma
+ * entregar a mudança de linha (e de coluna) como ESPAÇO, e aí
+ *
+ *     10.1111/j.1742-1241.2008.01729.x
+ *
+ * chega como "10.1111/j.1742- 1241.2008.01729.x" e vira "10.1111/j.1742-",
+ * que não existe. Por isso o remendo trata espaço e tabulação como trata
+ * "\n": só depois de "/" ou "-", nunca depois de letra ou dígito.
+ *
+ * Três caracteres invisíveis entram na mesma conta — hífen suave (U+00AD)
+ * e larguras zero (U+200B a U+200D, U+FEFF) —, que páginas e PDFs usam
+ * para marcar onde a palavra PODE quebrar: somem, e o que sobra é o DOI.
+ * E dois hífens tipográficos, U+2010 e U+2011, viram o "-" ASCII: DOI é
+ * ASCII por norma, então quem os imprimiu quis dizer hífen.
  */
 
 "use strict";
@@ -90,8 +105,21 @@ const SUFIXO = "-._;()/:a-zA-Z0-9<>\\[\\]+#*";
  * dado de entrada nesse caso já estava quebrado, e o resultado é um
  * "não encontrado" em vez de um DOI faltando — mas é um falso achado, e
  * por isso o remendo é desligável na página. */
-const INTEIRO = "\\b10\\.\\d{4,9}/(?:[\\r\\n]+[ \\t]*)?" +
-                "(?:[-/][\\r\\n]+[ \\t]*(?=[" + SUFIXO + "])|[" + SUFIXO + "])+";
+/* Onde a linha foi partida: quebra de verdade, ou o espaço em que a
+ * extração de PDF a transformou. O limite de dois espaços é de propósito —
+ * "10.1234/abc-   palavra solta" é prosa, não DOI partido. */
+const QUEBRA = "(?:[\\r\\n]+[ \\t]*|[ \\t]{1,2})";
+
+/* Invisíveis que marcam onde a palavra pode quebrar: somem sem deixar
+ * nada no lugar. Hífen suave e os de largura zero. */
+const INVIS = "[\\u00ad\\u200b\\u200c\\u200d\\ufeff]";
+
+/* Hífen tipográfico e hífen não separável: viram "-" ASCII. */
+const HIFEN_UNI = "[\\u2010\\u2011]";
+
+const INTEIRO = "\\b10\\.\\d{4,9}/(?:" + QUEBRA + ")?" +
+                "(?:[-/" + "\\u2010\\u2011" + "]" + QUEBRA + "(?=[" + SUFIXO + "])" +
+                "|" + INVIS + "+|" + HIFEN_UNI + "|[" + SUFIXO + "])+";
 const SIMPLES = "\\b10\\.\\d{4,9}/[" + SUFIXO + "]+";
 
 /* Rótulos que costumam vir antes do DOI. Marcados para que a página possa
@@ -185,7 +213,11 @@ function aparar(s) {
 
 /* Tira as quebras de linha que remendamos e os espaços em volta. */
 function juntar(s) {
-  return s.replace(/[\r\n]+[ \t]*/g, "").trim();
+  return s
+    .replace(/[\r\n]+[ \t]*|[ \t]+/g, "")
+    .replace(/[\u00ad\u200b\u200c\u200d\ufeff]/g, "")
+    .replace(/[\u2010\u2011]/g, "-")
+    .trim();
 }
 
 /* Normaliza um DOI (ou `PMID: 123456` quando `op.incluirPmid` ou prefixo explícito):
@@ -386,7 +418,7 @@ function achar(texto, op) {
     let k = 0;
     let consumidos = 0;
     while (k < bruto.length && consumidos < aparado.length) {
-      if (!/[\r\n \t]/.test(bruto[k])) consumidos++;
+      if (!/[\r\n \t\u00ad\u200b\u200c\u200d\ufeff]/.test(bruto[k])) consumidos++;
       k++;
     }
     const cortado = bruto.length - k;
@@ -401,7 +433,9 @@ function achar(texto, op) {
       inicio,
       fim,
       inicioRotulo: recuar(t, inicio),
-      remendado: /[\r\n]/.test(t.slice(inicio, fim)),
+      /* Espaço, tabulação e os invisíveis só aparecem no recorte quando
+       * houve remendo: nenhum deles está em SUFIXO. */
+      remendado: /[\r\n \t\u00ad\u200b\u200c\u200d\u2010\u2011]/.test(t.slice(inicio, fim)),
     });
 
     /* Um DOI pode conter outro como sufixo em casos patológicos; seguir de

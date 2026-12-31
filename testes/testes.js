@@ -93,6 +93,54 @@ test("não remenda depois de letra ou dígito", () => {
   assert.strictEqual(DOI.achar("10.1234/abc\ndef")[0].doi, "10.1234/abc");
 });
 
+test("remenda quebra que chegou como espaço (extração de PDF)", () => {
+  /* O caso relatado: 10.1111/j.1742-1241.2008.01729.x sai do PDF como
+   * "10.1111/j.1742- 1241.2008.01729.x" e virava "10.1111/j.1742-". */
+  const t = "Int J Clin Pract. 2008. doi:10.1111/j.1742- 1241.2008.01729.x. Acesso";
+  const r = DOI.achar(t);
+  assert.strictEqual(r.length, 1);
+  assert.strictEqual(r[0].doi, "10.1111/j.1742-1241.2008.01729.x");
+  assert.strictEqual(r[0].remendado, true);
+  /* a marca na página cobre o espaço, e o ponto da frase fica de fora */
+  assert.strictEqual(t.slice(r[0].inicio, r[0].fim),
+    "10.1111/j.1742- 1241.2008.01729.x");
+});
+
+test("remenda espaço depois da barra do prefixo, como remenda a quebra", () => {
+  assert.strictEqual(DOI.achar("https://doi.org/10.1038/ s41586-020-2649-2")[0].doi,
+    "10.1038/s41586-020-2649-2");
+});
+
+test("três espaços são prosa, não DOI partido", () => {
+  /* Dois é o limite: PDF junta linha com um espaço, raramente dois. */
+  assert.strictEqual(DOI.achar("10.1234/abc-   palavra seguinte")[0].doi,
+    "10.1234/abc-");
+});
+
+test("hífen suave e largura zero somem do DOI", () => {
+  for (const invisivel of ["\u00ad", "\u200b", "\u200c", "\u200d", "\ufeff"]) {
+    const t = "10.1111/j.1742-" + invisivel + "1241.2008.01729.x";
+    assert.strictEqual(DOI.achar(t)[0].doi, "10.1111/j.1742-1241.2008.01729.x",
+      "invisível U+" + invisivel.charCodeAt(0).toString(16));
+  }
+});
+
+test("hífen tipográfico e não separável viram hífen ASCII", () => {
+  for (const hifen of ["\u2010", "\u2011"]) {
+    const t = "10.1111/j.1742" + hifen + "1241.2008.01729.x";
+    const a = DOI.achar(t)[0];
+    assert.strictEqual(a.doi, "10.1111/j.1742-1241.2008.01729.x");
+    assert.strictEqual(a.remendado, true);
+  }
+});
+
+test("sem remendo, o DOI partido por espaço também fica partido", () => {
+  const t = "doi:10.1111/j.1742- 1241.2008.01729.x";
+  assert.deepStrictEqual(
+    DOI.achar(t, { remendarQuebras: false }).map(x => x.doi),
+    ["10.1111/j.1742-"]);
+});
+
 test("sem remendo, o DOI partido fica partido", () => {
   const t = "https://doi.org/10.1038/\ns41586-020-2649-2";
   assert.deepStrictEqual(DOI.achar(t, { remendarQuebras: false }).map(x => x.doi), []);
