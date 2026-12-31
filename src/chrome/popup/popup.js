@@ -47,6 +47,8 @@ const E = {
   modoTema: "auto",
   fontes: Object.assign({}, FONTES_PADRAO),
   ultimaSessao: null,
+  origemPedida: "",
+  pedidoPermissao: null,
 };
 
 function T() {
@@ -262,6 +264,12 @@ function aplicarIdiomaNaTela() {
   $("t-desc-kisti").textContent = t.fonteKistiDesc;
   $("t-desc-unpaywall").textContent = t.fonteUnpaywallDesc;
 
+  $("t-sites-titulo").textContent = t.sitesTitulo;
+  $("t-sites-ajuda").textContent = t.sitesAjuda;
+  $("t-todos-sites").textContent = t.todosSites;
+  $("t-desc-todos-sites").textContent = t.descTodosSites;
+  $("liberar-site").textContent = t.btnLiberarSite;
+
   $("btn-faq").title = t.btnFaqTitulo;
   $("btn-faq").setAttribute("aria-label", t.btnFaqTitulo);
   $("t-faq-titulo").textContent = t.faqTitulo;
@@ -283,6 +291,7 @@ function aplicarIdiomaNaTela() {
   atualizarBotaoOlho();
   renderizarFaq();
   aplicarSessaoNaTela(E.ultimaSessao);
+  if (E.pedidoPermissao) mostrarAvisoPermissao(E.pedidoPermissao);
 }
 
 async function definirIdiomaUsuario(novo) {
@@ -732,10 +741,117 @@ async function sincronizarAbaAtiva() {
     aplicarSessaoNaTela(null);
     return;
   }
+  if (E.aba !== aba.id) esconderAvisoPermissao();
   E.aba = aba.id;
   E.urlAba = aba.url || "";
   const sessao = await enviar({ tipo: "estado-aba", abaId: E.aba, url: E.urlAba });
   aplicarSessaoNaTela(sessao);
+}
+
+/* ─────────────────────────── Permissão por site (optional_host_permissions) ── */
+
+/* A extensão instala sem `<all_urls>`. Quando o service worker avisa que não
+ * alcançou a aba, o painel mostra o botão abaixo — e é aqui que
+ * `chrome.permissions.request` tem de ser chamado, porque ele exige gesto do
+ * usuário e o service worker não tem gesto nenhum. */
+
+const TODOS_OS_SITES = ["http://*/*", "https://*/*"];
+
+function esconderAvisoPermissao() {
+  E.origemPedida = "";
+  E.pedidoPermissao = null;
+  $("aviso-permissao").hidden = true;
+  $("aviso-permissao-txt").textContent = "";
+}
+
+/* Mostra o pedido. Devolve `true` quando a resposta era mesmo de permissão,
+ * para quem chamou saber que não precisa escrever erro na tela. */
+function mostrarAvisoPermissao(r) {
+  if (!r || !r.precisaPermissao) return false;
+  const t = T();
+  const porMotivo = {
+    pdf: t.permPdf,
+    varredura: t.permVarredura,
+    docs: t.permDocs,
+    aba: t.permAba,
+  };
+  /* Sem origem nomeada (o Chrome escondeu o endereço da aba), o único pedido
+   * possível é o de todos os sites. */
+  E.origemPedida = r.origem || "";
+  E.pedidoPermissao = r;
+  $("aviso-permissao-txt").textContent = porMotivo[r.motivo] || r.erro || t.permVarredura;
+  $("liberar-site").textContent = r.origem ? t.btnLiberarSite : t.todosSites;
+  $("aviso-permissao").hidden = false;
+  $("bloco-conferir").hidden = true;
+  mostrarProgresso("", false);
+  $("estado").textContent = "";
+  return true;
+}
+
+async function liberarSitePedido() {
+  const t = T();
+  const alvo = E.origemPedida ? [E.origemPedida] : TODOS_OS_SITES;
+  let concedida = false;
+  try {
+    concedida = await chrome.permissions.request({ origins: alvo });
+  } catch (e) {
+    concedida = false;
+  }
+  if (!concedida) {
+    $("aviso-permissao-txt").textContent = t.permNegada;
+    return;
+  }
+  esconderAvisoPermissao();
+  await atualizarChaveTodosSites();
+  await validarTudoEmUmPasso();
+}
+
+/* Deixa a chave das configurações em dia com o que o Chrome realmente
+ * concedeu — o usuário pode ter retirado a permissão em chrome://extensions. */
+async function atualizarChaveTodosSites() {
+  let tem = false;
+  try {
+    tem = await chrome.permissions.contains({ origins: TODOS_OS_SITES });
+  } catch (e) {
+    tem = false;
+  }
+  $("chk-todos-sites").checked = tem;
+  return tem;
+}
+
+function mostrarStatusSites(msg) {
+  const st = $("status-sites");
+  if (!msg) {
+    st.hidden = true;
+    st.textContent = "";
+    return;
+  }
+  st.hidden = false;
+  st.textContent = msg;
+}
+
+async function aoAlternarTodosSites(ligado) {
+  const t = T();
+  if (ligado) {
+    let concedida = false;
+    try {
+      concedida = await chrome.permissions.request({ origins: TODOS_OS_SITES });
+    } catch (e) {
+      concedida = false;
+    }
+    $("chk-todos-sites").checked = concedida;
+    mostrarStatusSites(concedida ? t.todosSitesLigado : t.permNegada);
+    if (concedida) {
+      esconderAvisoPermissao();
+      await sincronizarAbaAtiva();
+    }
+    return;
+  }
+  try {
+    await chrome.permissions.remove({ origins: TODOS_OS_SITES });
+  } catch (e) {}
+  await atualizarChaveTodosSites();
+  mostrarStatusSites(t.todosSitesDesligado);
 }
 
 /* ─────────────────────────── Fluxo único: Achar + Bases + Unpaywall ── */
@@ -767,6 +883,7 @@ async function validarTudoEmUmPasso() {
   }
 
   $("varrer").disabled = true;
+  esconderAvisoPermissao();
   mostrarProgresso(t.procurandoDois, true);
 
   const aba = await abaAtual();
@@ -787,6 +904,7 @@ async function validarTudoEmUmPasso() {
   if (E.aba === abaRef) {
     $("varrer").disabled = false;
     if (!r || r.erro) {
+      if (mostrarAvisoPermissao(r)) return;
       mostrarProgresso("", false);
       $("estado").textContent = (r && r.erro) || "Erro";
       $("bloco-conferir").hidden = true;
@@ -830,6 +948,7 @@ async function lerDocsCompleto() {
   $("ler-docs").disabled = false;
 
   if (!r || r.erro) {
+    if (mostrarAvisoPermissao(r)) return;
     mostrarProgresso("", false);
     $("estado").textContent = (r && r.erro) || "Erro";
     return;
@@ -998,6 +1117,9 @@ async function ligar() {
   $("varrer").addEventListener("click", validarTudoEmUmPasso);
   $("btn-visibilidade").addEventListener("click", alternarVisibilidadeMarcas);
   $("ler-docs").addEventListener("click", lerDocsCompleto);
+  $("liberar-site").addEventListener("click", liberarSitePedido);
+  $("chk-todos-sites").addEventListener("change",
+    (ev) => aoAlternarTodosSites(ev.target.checked));
   $("abrir-visao-pdf").addEventListener("click", () => {
     if (E.leitorId) enviar({ tipo: "abrir-leitor-pdf", leitorId: E.leitorId });
   });
@@ -1049,6 +1171,7 @@ async function ligar() {
     }
   });
 
+  await atualizarChaveTodosSites();
   await sincronizarAbaAtiva();
 }
 

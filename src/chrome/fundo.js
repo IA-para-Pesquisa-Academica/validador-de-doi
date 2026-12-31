@@ -162,8 +162,20 @@ chrome.tabs.onRemoved.addListener((abaId) => {
   sessoesPorAba.delete(abaId);
 });
 
+/* O painel é aberto pelo nosso próprio `action.onClicked`, e NÃO por
+ * `openPanelOnActionClick: true`.
+ *
+ * POR QUE A DIFERENÇA IMPORTA
+ * Quando `openPanelOnActionClick` é true o Chrome consome o clique no ícone
+ * para abrir o painel e não dispara `action.onClicked` — e é justamente o
+ * disparo da ação que concede o `activeTab`. Sem `activeTab` a extensão não
+ * enxerga nem o endereço da aba (`tab.url` volta vazio) nem consegue injetar
+ * `marcar.js`. Como a extensão deixou de pedir `<all_urls>`, abrir o painel
+ * por aqui é o que mantém o uso normal funcionando sem permissão nenhuma:
+ * você clica no ícone, o Chrome concede a aba, o painel abre e a varredura
+ * roda. O preço é que o clique no ícone só abre o painel, não o fecha. */
 chrome.sidePanel
-  .setPanelBehavior({ openPanelOnActionClick: true })
+  .setPanelBehavior({ openPanelOnActionClick: false })
   .catch(() => {});
 
 chrome.action.onClicked.addListener(async (aba) => {
@@ -187,6 +199,65 @@ chrome.contextMenus.onClicked.addListener(async (info, aba) => {
   const r = await validarCompleto(aba.id, aba.url, op);
   avisarPainel({ tipo: "sessao-atualizada", abaId: aba.id, sessao: r });
 });
+
+/* ─────────────────────────── 2b. Permissão por site (optional_host_permissions) ── */
+
+/* POR QUE ISTO EXISTE
+ * A extensão não pede `<all_urls>` na instalação. O que ela traz de fábrica é:
+ *
+ *   - `activeTab`, que dá acesso temporário à aba quando VOCÊ aciona a
+ *     extensão (clique no ícone da barra ou item do menu de contexto);
+ *   - `host_permissions` só para os endereços das bases que ela consulta
+ *     (Crossref, DataCite, PubMed, doi.org, mEDRA, JaLC, KISTI, Unpaywall).
+ *
+ * Isso cobre o uso normal: você abre a página, clica no ícone, a varredura
+ * roda. O que NÃO cobre, e por isso precisa de permissão pedida na hora:
+ *
+ *   - varrer uma aba para a qual você só trocou, sem clicar no ícone de novo
+ *     (o painel lateral fica aberto e segue a aba ativa);
+ *   - baixar os bytes de um PDF aberto na aba, porque esse `fetch` sai do
+ *     service worker e `activeTab` não o alcança;
+ *   - entrar em quadros embutidos de outra origem (o editor do Word Online,
+ *     por exemplo).
+ *
+ * Nesses casos o painel mostra um botão que chama `chrome.permissions.request`
+ * — que exige gesto do usuário e por isso vive no painel, nunca aqui. */
+
+/* Converte a URL de uma aba no padrão de origem que `chrome.permissions` usa.
+ * Devolve null para o que não dá para pedir: `file:`, `chrome:`, `about:`,
+ * páginas da própria extensão. */
+function origemPadrao(url) {
+  try {
+    const u = new URL(String(url || ""));
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    return u.origin + "/*";
+  } catch (e) {
+    return null;
+  }
+}
+
+/* Já temos permissão concedida para este endereço? Para o que não é http(s)
+ * devolve `true`, porque ali o problema nunca é permissão de site. */
+async function temAcessoAoSite(url) {
+  const org = origemPadrao(url);
+  if (!org) return true;
+  try {
+    return await chrome.permissions.contains({ origins: [org] });
+  } catch (e) {
+    return false;
+  }
+}
+
+/* Resposta padrão quando falta permissão para o site da aba. O painel lê
+ * `precisaPermissao` e `origem` e desenha o botão de liberar. */
+function faltaPermissao(url, motivo, texto) {
+  return {
+    erro: texto,
+    precisaPermissao: true,
+    motivo: motivo,
+    origem: origemPadrao(url),
+  };
+}
 
 /* ─────────────────────────── 3. Injeção multi-frame (sites, Word Online, Docs) ── */
 
@@ -299,6 +370,15 @@ async function analisarPdfAbertoNaAba(abaId, urlPdf, urlSessao) {
       s.aviso = "";
       return serializarSessao(abaId, s);
     }
+    /* Os bytes saem daqui, do service worker, e `activeTab` não cobre `fetch`:
+     * sem permissão para este site o pedido falha antes de sair. A conferência
+     * vem DEPOIS da tentativa, de propósito — `permissions.contains` não
+     * enxerga a concessão temporária do `activeTab`, e checar antes recusaria
+     * um pedido que teria funcionado. */
+    if (!(await temAcessoAoSite(urlPdf))) {
+      return faltaPermissao(urlPdf, "pdf",
+        "Para ler o PDF aberto nesta aba a extensão precisa de permissão para este site.");
+    }
     return null;
   }
 }
@@ -362,6 +442,23 @@ async function executarVarredura(abaId, urlAba) {
     const viaPdf = await analisarPdfAbertoNaAba(abaId, urlAba, urlAba);
     if (viaPdf) return viaPdf;
 
+    /* Recusa mais comum desde que a extensão deixou de pedir `<all_urls>`:
+     * o painel lateral seguiu a aba ativa, mas `activeTab` só vale para a aba
+     * em que você acionou a extensão. Ou você clica no ícone de novo, ou
+     * libera o site. */
+    /* Sem `activeTab` nem permissão de site o Chrome esconde até o endereço da
+     * aba (`tab.url` volta vazio), e aí não há origem para nomear no pedido:
+     * o painel oferece liberar todos os sites. */
+    if (!urlAba) {
+      return faltaPermissao("", "aba",
+        "A extensão não tem acesso a esta aba. Clique no ícone dela nesta aba, " +
+        "ou libere todos os sites nas configurações.");
+    }
+    if (!(await temAcessoAoSite(urlAba))) {
+      return faltaPermissao(urlAba, "varredura",
+        "Para varrer esta aba sem clicar no ícone da extensão é preciso liberar este site.");
+    }
+
     return {
       erro: "Nesta aba o navegador não permite ler o conteúdo (" + prep.erro + ").",
     };
@@ -387,6 +484,17 @@ async function executarVarredura(abaId, urlAba) {
       if (!porChave.has(ch)) porChave.set(ch, d);
     }
     for (const res of r.resultados || []) resultadosExistentes.push(res);
+  }
+
+  /* 3b. O endereço da aba também é texto, e às vezes é o único lugar onde o
+   *     identificador aparece inteiro. Na página de um artigo do PubMed o
+   *     rótulo "PMID:" e o número ficam em elementos diferentes, e nenhum
+   *     nó de texto casa sozinho — mas a URL,
+   *     https://pubmed.ncbi.nlm.nih.gov/43257855/, casa. O mesmo vale para
+   *     https://doi.org/10.1038/... aberto direto na barra de endereço.
+   *     Entra sem marca na página: não há nó de texto para sublinhar. */
+  for (const a of I.DOI.achar(enderecoReal || "", { remendarQuebras: false })) {
+    if (!porChave.has(a.chave)) porChave.set(a.chave, a.doi);
   }
 
   /* Caso nenhum DOI tenha saído do DOM e a URL da aba seja um PDF */
@@ -681,7 +789,14 @@ async function lerDocs(url, abaId, op) {
   const temPermissao = await chrome.permissions.contains({
     origins: ["https://docs.google.com/document/*"],
   });
-  if (!temPermissao) return { precisaPermissao: true };
+  if (!temPermissao) {
+    return {
+      erro: "Para ler o documento inteiro a extensão precisa de permissão para o Google Docs.",
+      precisaPermissao: true,
+      motivo: "docs",
+      origem: "https://docs.google.com/document/*",
+    };
+  }
 
   const exportar = "https://docs.google.com/document/d/" + m[1] + "/export?format=txt";
   let texto;

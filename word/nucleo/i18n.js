@@ -47,6 +47,10 @@ const TEXTOS = {
       [
         "Como funciona em PDFs, Google Docs e Word Online?",
         "Em sites, Word Online, Google Docs e campos de texto, os tooltips aparecem direto sobre a página. Para PDFs, basta abrir o PDF em uma aba do navegador e clicar no botão principal (para PDFs locais file://, ative “Permitir acesso a URLs de arquivo” nos detalhes da extensão em chrome://extensions)."
+      ],
+      [
+        "A extensão tem acesso a todos os sites que eu abro?",
+        "Não. Na instalação ela só ganha acesso à aba em que você clica no ícone dela, e só naquele momento. Se você trocar de aba com o painel aberto, ou abrir um PDF em aba, o painel mostra o botão “Liberar este site” — e você decide. Nas configurações há a chave “Liberar todos os sites”, que pode ser ligada por conveniência e desligada quando quiser."
       ]
     ],
     configResumo: "Configurações do usuário",
@@ -90,6 +94,18 @@ const TEXTOS = {
     pdfFileBloqueado: "Este PDF está aberto via arquivo local (file://). Para a extensão lê-lo direto na aba, ative “Permitir acesso a URLs de arquivo” nos detalhes do Validador de DOI em chrome://extensions e clique novamente.",
     lendoDocs: "Lendo todas as páginas do Google Docs…",
     semPermissaoDocs: "Sem a permissão não é possível ler o documento completo.",
+    permVarredura: "Para varrer esta aba sem clicar no ícone da extensão é preciso liberar este site.",
+    permAba: "A extensão não tem acesso a esta aba. Clique no ícone dela nesta aba, ou libere todos os sites aqui nas configurações.",
+    permPdf: "Para ler o PDF aberto nesta aba a extensão precisa de permissão para este site.",
+    permDocs: "Para ler o documento inteiro a extensão precisa de permissão para o Google Docs.",
+    btnLiberarSite: "Liberar este site",
+    permNegada: "Permissão não concedida. A extensão segue lendo a aba quando você clica no ícone dela.",
+    sitesTitulo: "Acesso aos sites",
+    sitesAjuda: "De fábrica a extensão só lê a aba em que você clica no ícone dela. Libere todos os sites para que o painel varra também a aba para a qual você apenas trocou, PDFs abertos em aba e quadros embutidos como o editor do Word Online.",
+    todosSites: "Liberar todos os sites",
+    descTodosSites: "Permissão opcional; pode ser retirada a qualquer momento",
+    todosSitesLigado: "Todos os sites liberados.",
+    todosSitesDesligado: "Permissão retirada. A extensão volta a ler só a aba em que você clica no ícone.",
     buscandoRefs: "Consultando fontes habilitadas",
     buscandoUnpaywallLote: "Consultando Unpaywall",
     consultandoOutrasRa: " · verificando agências habilitadas",
@@ -184,6 +200,10 @@ const TEXTOS = {
       [
         "How does it work on PDFs, Google Docs, and Word Online?",
         "On web pages, Word Online, Google Docs, and textareas, tooltips appear directly over the page. For PDFs, simply open the PDF in a Chrome browser tab and click Validate (for local file:// PDFs, enable “Allow access to file URLs” in chrome://extensions)."
+      ],
+      [
+        "Does the extension have access to every site I open?",
+        "No. On install it only gets access to the tab where you click its icon, and only at that moment. If you switch tabs with the panel open, or open a PDF in a tab, the panel shows an “Allow this site” button — your call. The settings also have an “Allow all sites” switch you can turn on for convenience and off whenever you want."
       ]
     ],
     configResumo: "User settings",
@@ -227,6 +247,18 @@ const TEXTOS = {
     pdfFileBloqueado: "This PDF is opened via a local file:// URL. Enable “Allow access to file URLs” in DOI Validator's details at chrome://extensions and click Validate again.",
     lendoDocs: "Reading all pages from Google Docs…",
     semPermissaoDocs: "Permission is required to read the full Google Docs document.",
+    permVarredura: "To scan this tab without clicking the extension icon, you need to allow this site.",
+    permAba: "The extension has no access to this tab. Click its icon on this tab, or allow all sites here in the settings.",
+    permPdf: "To read the PDF open in this tab, the extension needs permission for this site.",
+    permDocs: "To read the whole document, the extension needs permission for Google Docs.",
+    btnLiberarSite: "Allow this site",
+    permNegada: "Permission not granted. The extension still reads a tab when you click its icon there.",
+    sitesTitulo: "Site access",
+    sitesAjuda: "Out of the box the extension only reads the tab where you click its icon. Allow all sites so the panel also scans a tab you merely switched to, PDFs open in a tab, and embedded frames such as the Word Online editor.",
+    todosSites: "Allow all sites",
+    descTodosSites: "Optional permission; you can withdraw it at any time",
+    todosSitesLigado: "All sites allowed.",
+    todosSitesDesligado: "Permission withdrawn. The extension again reads only the tab where you click its icon.",
     buscandoRefs: "Querying enabled databases",
     buscandoUnpaywallLote: "Querying Unpaywall",
     consultandoOutrasRa: " · checking enabled agencies",
@@ -321,6 +353,10 @@ const TEXTOS = {
       [
         "¿Cómo funciona en PDF, Google Docs y Word Online?",
         "En sitios web, Word Online, Google Docs y áreas de texto, las descripciones emergentes aparecen sobre la página. Para archivos PDF, simplemente abre el PDF en una pestaña del navegador y haz clic en Validar (para archivos locales file://, activa “Permitir acceso a URL de archivo” en chrome://extensions)."
+      ],
+      [
+        "¿La extensión tiene acceso a todos los sitios que abro?",
+        "No. Al instalarse solo obtiene acceso a la pestaña en la que haces clic en su icono, y solo en ese momento. Si cambias de pestaña con el panel abierto, o abres un PDF en pestaña, el panel muestra el botón “Permitir este sitio” — tú decides. En los ajustes hay una llave “Permitir todos los sitios” que puedes activar por comodidad y desactivar cuando quieras."
       ]
     ],
     configResumo: "Configuración del usuario",
@@ -364,6 +400,18 @@ const TEXTOS = {
     pdfFileBloqueado: "Este PDF está abierto como archivo local (file://). Activa “Permitir acceso a URL de archivo” en los detalles de Validador de DOI en chrome://extensions e inténtalo de nuevo.",
     lendoDocs: "Leyendo todas las páginas de Google Docs…",
     semPermissaoDocs: "Sin el permiso no es posible leer el documento completo.",
+    permVarredura: "Para analizar esta pestaña sin hacer clic en el icono de la extensión hay que permitir este sitio.",
+    permAba: "La extensión no tiene acceso a esta pestaña. Haz clic en su icono en esta pestaña, o permite todos los sitios aquí en los ajustes.",
+    permPdf: "Para leer el PDF abierto en esta pestaña la extensión necesita permiso para este sitio.",
+    permDocs: "Para leer el documento completo la extensión necesita permiso para Google Docs.",
+    btnLiberarSite: "Permitir este sitio",
+    permNegada: "Permiso no concedido. La extensión sigue leyendo la pestaña cuando haces clic en su icono.",
+    sitesTitulo: "Acceso a los sitios",
+    sitesAjuda: "De fábrica la extensión solo lee la pestaña en la que haces clic en su icono. Permite todos los sitios para que el panel también analice la pestaña a la que solo cambiaste, PDF abiertos en pestaña y marcos incrustados como el editor de Word Online.",
+    todosSites: "Permitir todos los sitios",
+    descTodosSites: "Permiso opcional; puede retirarse en cualquier momento",
+    todosSitesLigado: "Todos los sitios permitidos.",
+    todosSitesDesligado: "Permiso retirado. La extensión vuelve a leer solo la pestaña en la que haces clic en su icono.",
     buscandoRefs: "Consultando bases habilitadas",
     buscandoUnpaywallLote: "Consultando Unpaywall",
     consultandoOutrasRa: " · verificando agencias habilitadas",

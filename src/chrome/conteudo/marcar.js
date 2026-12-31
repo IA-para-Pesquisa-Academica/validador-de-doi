@@ -616,10 +616,42 @@ function varrer(doisExtras) {
 
   let total = 0;
 
-  /* 1. Nós de texto normais (sites, periódicos, PDF.js `.textLayer`, leitor-pdf) */
+  /* 1. Nós de texto normais (sites, periódicos, PDF.js `.textLayer`, leitor-pdf)
+   *
+   * Um nó que é só um número merece uma segunda olhada junto com o texto
+   * que vem antes dele. A página de um artigo do PubMed escreve o rótulo e
+   * o número em elementos diferentes:
+   *
+   *     <span class="identifier pubmed">PMID: <strong>43257855</strong></span>
+   *
+   * Nó por nó, "PMID:" não tem número e "43257855" não tem rótulo — e o
+   * número sozinho nunca vale como PMID, senão todo ano e toda página de
+   * revista viraria identificador. Juntar a cauda do nó anterior resolve
+   * sem afrouxar nada: a exigência do rótulo continua de pé, só deixa de
+   * exigir que ele esteja no mesmo nó. */
   if (!ehDocsEditor()) {
+    let caudaAnterior = "";
     for (const no of Array.from(nosDeTextoSeguros(document.body))) {
       const achados = I.DOI.achar(no.nodeValue, { remendarQuebras: false });
+
+      if (!achados.length && /^\s*[1-9]\d{0,8}\s*$/.test(no.nodeValue) && caudaAnterior) {
+        const combinado = caudaAnterior + no.nodeValue;
+        for (const a of I.DOI.achar(combinado, { remendarQuebras: false })) {
+          /* Só interessa o que termina dentro DESTE nó: o que acabou na
+           * cauda já foi marcado quando o nó anterior passou por aqui. */
+          if (a.fim <= caudaAnterior.length) continue;
+          if (!porChave.has(a.chave)) porChave.set(a.chave, a.doi);
+          const inicioLocal = Math.max(0, a.inicio - caudaAnterior.length);
+          const fimLocal = a.fim - caudaAnterior.length;
+          total += marcarNo(no, [{
+            doi: a.doi, chave: a.chave, inicio: inicioLocal, fim: fimLocal,
+          }]);
+        }
+        caudaAnterior = "";
+        continue;
+      }
+
+      caudaAnterior = no.nodeValue.slice(-40);
       if (!achados.length) continue;
       total += marcarNo(no, achados);
       for (const a of achados) {

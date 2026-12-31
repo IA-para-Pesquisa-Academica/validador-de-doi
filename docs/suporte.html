@@ -265,13 +265,33 @@
   </details>
 
   <details class="pergunta">
-    <summary>Por que a extensão pede acesso a todos os sites?</summary>
+    <summary>A extensão pede acesso a todos os sites?</summary>
     <div class="resposta">
-      <p>Porque a referência pode estar em qualquer domínio — o site de um periódico, um
-      repositório institucional, o Google Docs, um PDF hospedado em qualquer lugar. A
-      permissão é larga; o uso não é: nada é lido antes de você clicar em validar naquela
-      aba. A justificativa de cada permissão está na
+      <p>Não na instalação. O que ela instala é o acesso à <strong>aba em que você clica no
+      ícone dela</strong> — o Chrome chama isso de <code>activeTab</code> e concede só
+      naquele momento, naquela aba. Fora isso, o manifesto declara apenas os endereços das
+      bases que ela consulta: Crossref, PubMed, DataCite, doi.org, mEDRA, JaLC, KISTI e
+      Unpaywall.</p>
+      <p>Três coisas o <code>activeTab</code> não alcança, e aí a extensão pede permissão na
+      hora, com você vendo o pedido: varrer uma aba para a qual você só <em>trocou</em> com o
+      painel já aberto, baixar os bytes de um PDF aberto na aba, e entrar em quadros
+      embutidos de outro domínio, como o editor do Word Online. Nesses casos aparece o botão
+      <em>Liberar este site</em>. Quem prefere não ser perguntado de novo pode ligar
+      <em>Liberar todos os sites</em> nas configurações do painel — e desligar depois.</p>
+      <p>A justificativa de cada permissão está na
       <a href="privacidade.html">política de privacidade</a>.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>Troquei de aba e o painel disse que não tem acesso. Por quê?</summary>
+    <div class="resposta">
+      <p>Porque o acesso que o Chrome concede ao clique no ícone vale para aquela aba, não
+      para as próximas. Há dois caminhos: clicar no ícone da extensão de novo, já na aba
+      nova, ou usar o botão <em>Liberar este site</em> que aparece no painel. Se você varre
+      muitas abas seguidas, a chave <em>Liberar todos os sites</em> nas configurações evita a
+      pergunta — é a mesma permissão de antes, com a diferença de que agora ela é sua
+      escolha, e pode ser retirada em <code>chrome://extensions</code> ou na própria chave.</p>
     </div>
   </details>
 
