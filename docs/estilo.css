@@ -1292,6 +1292,107 @@ code {
   background: #0E1623;
 }
 
+/* ───────────────────────── Menu sanduíche ──
+ *
+ * A barra tem três blocos — marca, abas e controles — e eles deixam de caber
+ * lado a lado em 870 px na página inicial (medido). Até aqui o `flex-wrap`
+ * resolvia quebrando em duas ou três linhas, e o cabeçalho virava um bloco
+ * alto, com as abas penduradas embaixo do nome. Abaixo de 880 px os dois
+ * últimos blocos passam a viver num painel que o botão ☰ abre.
+ *
+ * O ponto de quebra é um só para as três páginas, embora suporte.html e
+ * privacidade.html (que não têm os controles) só quebrassem em 520 px: o
+ * cabeçalho tem de ser o mesmo nas três, senão ele muda de forma quando se
+ * navega entre elas na mesma largura de tela.
+ *
+ * Em tela larga o invólucro some do layout com `display: contents` — abas e
+ * controles voltam a ser filhos diretos da barra, e o `space-between`
+ * distribui os três blocos exatamente como antes do menu existir. */
+.btn-sanduiche { display: none; }
+.menu-topo { display: contents; }
+
+@media (max-width: 879px) {
+  .barra-topo-miolo { flex-wrap: nowrap; }
+
+  .btn-sanduiche {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0;
+    border: 1px solid var(--hero-linha);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--hero-tinta);
+    cursor: pointer;
+  }
+  .btn-sanduiche:hover { border-color: var(--hero-acento); }
+  .btn-sanduiche:focus-visible {
+    outline: 2px solid var(--hero-acento);
+    outline-offset: 2px;
+  }
+  .btn-sanduiche[aria-expanded="true"] {
+    border-color: var(--hero-acento);
+    background: #0E1623;
+  }
+
+  /* `com-js` vem do script inline do <head>. Sem JS a regra não vale, o
+   * painel continua no fluxo e a barra apenas quebra em linhas, como antes:
+   * ninguém fica sem navegação por causa de um botão que não funciona. */
+  .com-js .menu-topo {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 1rem;
+    right: 1rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: .55rem;
+    margin-top: .35rem;
+    padding: .8rem;
+    border: 1px solid var(--hero-linha);
+    border-radius: 12px;
+    background: #080D15;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, .45);
+  }
+  .com-js .menu-topo.aberto { display: flex; }
+
+  .menu-topo .abas-topo {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: .15rem;
+  }
+  .menu-topo .aba-topo {
+    height: auto;
+    padding: .55rem .7rem;
+    font-size: .9rem;
+  }
+
+  /* Os controles ficam de uma coluna só: dois selects e o botão do GitHub
+   * com a mesma largura, que é o que os faz parecer irmãos quando perdem o
+   * alinhamento horizontal da barra. */
+  .menu-topo .controles-topo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .4rem;
+    padding-top: .55rem;
+    border-top: 1px solid var(--hero-linha);
+  }
+  .menu-topo .grupo-select,
+  .menu-topo .select-topo,
+  .menu-topo .btn-topo-gh {
+    width: 100%;
+  }
+  .menu-topo .select-topo,
+  .menu-topo .btn-topo-gh {
+    height: 2.3rem;
+    justify-content: center;
+  }
+}
+
 /* ═════════════════════ Páginas de texto (privacidade, suporte) ══
  *
  * Uma folha só para as duas: o que mudar aqui muda nas duas, que é o
@@ -1330,6 +1431,15 @@ code {
   padding: .55rem .7rem;
   text-align: left;
   vertical-align: top;
+  /* As tabelas destas páginas listam endereços de servidor —
+   * `eutils.ncbi.nlm.nih.gov`, `export.arxiv.org` — que são palavras únicas
+   * e longas. Sem isto, a largura mínima da coluna é a do endereço inteiro,
+   * a tabela fica mais larga que a tela no celular e a PÁGINA toda passa a
+   * rolar na horizontal. `anywhere`, e não `break-word`: só `anywhere`
+   * encolhe a largura mínima que o cálculo da tabela usa. Texto comum
+   * continua quebrando nos espaços; a quebra dentro da palavra só acontece
+   * quando não há outro jeito. */
+  overflow-wrap: anywhere;
 }
 .pagina-texto th { background: var(--papel); font-weight: 600; }
 .pagina-texto .destaque {
