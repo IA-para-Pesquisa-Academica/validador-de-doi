@@ -48,6 +48,102 @@ function termoBuscaSeguro(bruto, doiLimpo) {
   return s;
 }
 
+/* As três linhas que o registro acrescenta: aviso sobre a obra, preprint e a
+ * comparação com a referência escrita. Tudo metadado — nada disso fez pedaço
+ * nenhum do documento sair do Word. */
+const ROTULO_ALERTA_WORD = {
+  pt: {
+    "retratado": "RETRATADO",
+    "retratado-em-parte": "RETRATADO EM PARTE",
+    "preocupacao": "EXPRESSÃO DE PREOCUPAÇÃO",
+    "corrigido": "TEM CORREÇÃO PUBLICADA",
+  },
+  en: {
+    "retratado": "RETRACTED",
+    "retratado-em-parte": "PARTIALLY RETRACTED",
+    "preocupacao": "EXPRESSION OF CONCERN",
+    "corrigido": "HAS A PUBLISHED CORRECTION",
+  },
+  es: {
+    "retratado": "RETRACTADO",
+    "retratado-em-parte": "RETRACTADO EN PARTE",
+    "preocupacao": "EXPRESIÓN DE PREOCUPACIÓN",
+    "corrigido": "TIENE CORRECCIÓN PUBLICADA",
+  },
+};
+
+const FRASE_AVISO_WORD = {
+  pt: {
+    aviso: "AVISO DO REGISTRO: ",
+    em: " em ",
+    rw: " (Retraction Watch)",
+    ed: " (editora)",
+    preprint: (serv) => "Preprint do " + serv + ", sem revisão por pares.",
+    saiu: (d) => "Saiu publicado como " + d + ".",
+    semSaida: "Não consta versão publicada até agora.",
+    ano: (ref, reg) => "Referência × registro — ano: a referência diz " + ref + ", o registro diz " + reg + ".",
+    autor: (reg) => "Referência × registro — autoria: nenhum autor do registro (o primeiro é " + reg + ") aparece nesta referência.",
+    ok: (campos) => "Referência × registro: confere em " + campos + ".",
+    campos: { ano: "ano", autor: "autoria", onde: "periódico" },
+  },
+  en: {
+    aviso: "REGISTRY NOTICE: ",
+    em: " on ",
+    rw: " (Retraction Watch)",
+    ed: " (publisher)",
+    preprint: (serv) => "Preprint from " + serv + ", not peer reviewed.",
+    saiu: (d) => "Published as " + d + ".",
+    semSaida: "No published version on record so far.",
+    ano: (ref, reg) => "Reference vs. registry — year: the reference says " + ref + ", the registry says " + reg + ".",
+    autor: (reg) => "Reference vs. registry — authorship: no author from the registry (the first is " + reg + ") appears in this reference.",
+    ok: (campos) => "Reference vs. registry: matches on " + campos + ".",
+    campos: { ano: "year", autor: "authorship", onde: "journal" },
+  },
+  es: {
+    aviso: "AVISO DEL REGISTRO: ",
+    em: " el ",
+    rw: " (Retraction Watch)",
+    ed: " (editorial)",
+    preprint: (serv) => "Preprint de " + serv + ", sin revisión por pares.",
+    saiu: (d) => "Salió publicado como " + d + ".",
+    semSaida: "No consta versión publicada hasta ahora.",
+    ano: (ref, reg) => "Referencia × registro — año: la referencia dice " + ref + ", el registro dice " + reg + ".",
+    autor: (reg) => "Referencia × registro — autoría: ningún autor del registro (el primero es " + reg + ") aparece en esta referencia.",
+    ok: (campos) => "Referencia × registro: coincide en " + campos + ".",
+    campos: { ano: "año", autor: "autoría", onde: "revista" },
+  },
+};
+
+function linhasDeAvisoWord(res, idm) {
+  const T = FRASE_AVISO_WORD[idm] || FRASE_AVISO_WORD.pt;
+  const R = ROTULO_ALERTA_WORD[idm] || ROTULO_ALERTA_WORD.pt;
+  const L = [];
+
+  if (res.avisos && res.avisos.length && R[res.alerta]) {
+    L.push(T.aviso + R[res.alerta]);
+    for (const a of res.avisos.slice(0, 4)) {
+      const fonte = /retraction-watch/i.test(a.fonte) ? T.rw
+                  : (/publisher/i.test(a.fonte) ? T.ed : "");
+      L.push("  " + (a.rotulo || a.tipo) +
+        (a.data ? T.em + a.data : "") + (a.doi ? " -> " + a.doi : "") + fonte);
+    }
+  }
+  if (res.preprintDe) {
+    L.push(T.preprint(res.preprintDe));
+    if (res.publicadoComo && res.publicadoComo.doi) L.push(T.saiu(res.publicadoComo.doi));
+    else if (res.preprintSemPublicacao) L.push(T.semSaida);
+  }
+  const c = res.conferencia;
+  if (c && c.comparavel) {
+    if (c.ano && c.ano.estado === "diverge") L.push(T.ano(c.ano.naReferencia, c.ano.noRegistro));
+    if (c.autor && c.autor.estado === "ausente" && c.autor.noRegistro) L.push(T.autor(c.autor.noRegistro));
+    if (!(c.divergencias || []).length && c.confere && c.confere.length) {
+      L.push(T.ok(c.confere.map(k => T.campos[k]).join(", ")));
+    }
+  }
+  return L;
+}
+
 /* Monta o texto do balão de comentário nativo do Word no idioma escolhido. */
 function montarTextoComentarioWord(doi, res, idioma) {
   const idm = String(idioma || "pt").toLowerCase();
@@ -89,6 +185,7 @@ function montarTextoComentarioWord(doi, res, idioma) {
     if (res.citacoes != null) {
       L.push((idm === "en" ? "Citations: " : idm === "es" ? "Citas: " : "Citações: ") + res.citacoes);
     }
+    for (const linha of linhasDeAvisoWord(res, idm)) L.push(linha);
     L.push(I.DOI.url(doi));
   } else if (est === "inexistente") {
     if (idm === "en") {
@@ -216,6 +313,10 @@ async function varrerDocumento(op) {
       achados,
       grupos,
       dois: grupos.map(g => g.doi),
+      /* O texto inteiro volta para o painel poder recortar o parágrafo de cada
+       * referência e compará-lo com o registro. Ele não sai do suplemento: a
+       * comparação roda aqui dentro, como no navegador. */
+      texto: textoCompleto,
     };
   });
 }
@@ -262,7 +363,12 @@ async function anotarResultados(grupos, mapaResultados, op) {
     const podeComentar = usarComentarios && suportaApi("1.4");
     for (const item of fila) {
       const est = item.res.estado;
-      const cor = est === "ok" ? "Yellow" : (est === "inexistente" ? "Red" : "LightGray");
+      /* Existe, e o registro avisa algo grave sobre a obra: amarelo diria só
+       * "encontrado". "DarkYellow" é o âmbar que o Word oferece. */
+      const grave = est === "ok" &&
+                    I.CROSSREF.ALERTAS_GRAVES.indexOf(item.res.alerta) >= 0;
+      const cor = grave ? "DarkYellow"
+                : (est === "ok" ? "Yellow" : (est === "inexistente" ? "Red" : "LightGray"));
       const txtCom = podeComentar
         ? montarTextoComentarioWord(item.g.doi, item.res, idioma)
         : "";

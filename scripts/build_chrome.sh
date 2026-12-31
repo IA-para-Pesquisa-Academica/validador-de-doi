@@ -13,6 +13,7 @@ mkdir -p "$SAIDA/nucleo" "$SAIDA/icones"
 
 cp "$RAIZ/nucleo/doi.js"      "$SAIDA/nucleo/doi.js"
 cp "$RAIZ/nucleo/crossref.js" "$SAIDA/nucleo/crossref.js"
+cp "$RAIZ/nucleo/conferencia.js" "$SAIDA/nucleo/conferencia.js"
 cp "$RAIZ/nucleo/exportar.js" "$SAIDA/nucleo/exportar.js"
 cp "$RAIZ/nucleo/pdf.js"      "$SAIDA/pdf.js"
 cp "$RAIZ/nucleo/i18n.js"     "$SAIDA/i18n.js"

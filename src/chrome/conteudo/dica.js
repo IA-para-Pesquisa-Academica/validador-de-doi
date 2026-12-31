@@ -30,6 +30,27 @@ const DIC = {
     erroConfira: "Isto não diz nada sobre o identificador — diz que a consulta de rede não completou.",
     pendTitulo: "Ainda não verificado",
     pendConfira: "Nada saiu deste navegador. Clique em Validar no painel lateral.",
+    alertaEstado: "existe no registro, com aviso grave",
+    alertaRetratado: "RETRATADO",
+    alertaRetratadoEmParte: "RETRATADO EM PARTE",
+    alertaPreocupacao: "EXPRESSÃO DE PREOCUPAÇÃO",
+    alertaCorrigido: "TEM CORREÇÃO PUBLICADA",
+    avisoLinha: (rotulo, data, doi) => rotulo + (data ? " em " + data : "") + (doi ? " · " + doi : ""),
+    avisoFonteRw: " (Retraction Watch)",
+    avisoFonteEd: " (editora)",
+    retratadoConfira: "O registro continua existindo; o que mudou é o estado dele. Citar artigo retratado às vezes é proposital — num texto que discute a retratação, por exemplo. A ferramenta mostra o que o registro diz, e a leitura é sua.",
+    preprintEh: (servidor) => "Preprint do " + servidor + ", sem revisão por pares.",
+    preprintSaiu: (doi) => "Saiu publicado como " + doi + ".",
+    preprintSemSaida: "Não consta versão publicada até agora.",
+    preprintConfira: "Citar o preprint é legítimo quando é essa a versão que você leu; vale conferir se a versão revisada mudou o que você está citando.",
+    confTitulo: "Referência escrita × registro",
+    confAnoDiverge: (naRef, noReg) => "Ano: a referência diz " + naRef + ", o registro diz " + noReg + ".",
+    confAutorAusente: (noReg) => "Autoria: nenhum autor do registro (o primeiro é " + noReg + ") aparece nesta referência.",
+    confOk: (campos) => "Confere com o registro: " + campos + ".",
+    confCampoAno: "ano",
+    confCampoAutor: "autoria",
+    confCampoOnde: "periódico",
+    confDivergeConfira: "Divergência não é prova de nada: periódico abreviado, ano de fascículo diferente do ano online e autoria corporativa produzem o mesmo sinal. Confira a referência na fonte.",
   },
   en: {
     pendente: "not verified yet",
@@ -51,6 +72,27 @@ const DIC = {
     erroConfira: "This says nothing about the identifier itself — the network request did not complete.",
     pendTitulo: "Not verified yet",
     pendConfira: "Nothing has left your browser. Use the extension side panel to validate.",
+    alertaEstado: "in the registry, with a serious notice",
+    alertaRetratado: "RETRACTED",
+    alertaRetratadoEmParte: "PARTIALLY RETRACTED",
+    alertaPreocupacao: "EXPRESSION OF CONCERN",
+    alertaCorrigido: "HAS A PUBLISHED CORRECTION",
+    avisoLinha: (rotulo, data, doi) => rotulo + (data ? " on " + data : "") + (doi ? " · " + doi : ""),
+    avisoFonteRw: " (Retraction Watch)",
+    avisoFonteEd: " (publisher)",
+    retratadoConfira: "The record still exists; what changed is its status. Citing a retracted article is sometimes deliberate — in a text discussing the retraction, for instance. The tool reports what the registry says; the reading is yours.",
+    preprintEh: (servidor) => "Preprint from " + servidor + ", not peer reviewed.",
+    preprintSaiu: (doi) => "Published as " + doi + ".",
+    preprintSemSaida: "No published version on record so far.",
+    preprintConfira: "Citing the preprint is legitimate when that is the version you read; it is worth checking whether the reviewed version changed what you are citing.",
+    confTitulo: "Written reference × registry",
+    confAnoDiverge: (naRef, noReg) => "Year: the reference says " + naRef + ", the registry says " + noReg + ".",
+    confAutorAusente: (noReg) => "Authorship: no author from the registry (the first is " + noReg + ") appears in this reference.",
+    confOk: (campos) => "Matches the registry: " + campos + ".",
+    confCampoAno: "year",
+    confCampoAutor: "authorship",
+    confCampoOnde: "journal",
+    confDivergeConfira: "A mismatch proves nothing on its own: abbreviated journal names, issue years differing from online years, and corporate authorship all produce the same signal. Check the reference against the source.",
   },
   es: {
     pendente: "aún no verificado",
@@ -72,6 +114,27 @@ const DIC = {
     erroConfira: "Esto no dice nada sobre el identificador: la consulta de red no se completó.",
     pendTitulo: "Aún no verificado",
     pendConfira: "Nada ha salido de este navegador. Usa el panel lateral para validar.",
+    alertaEstado: "existe en el registro, con aviso grave",
+    alertaRetratado: "RETRACTADO",
+    alertaRetratadoEmParte: "RETRACTADO EN PARTE",
+    alertaPreocupacao: "EXPRESIÓN DE PREOCUPACIÓN",
+    alertaCorrigido: "TIENE CORRECCIÓN PUBLICADA",
+    avisoLinha: (rotulo, data, doi) => rotulo + (data ? " el " + data : "") + (doi ? " · " + doi : ""),
+    avisoFonteRw: " (Retraction Watch)",
+    avisoFonteEd: " (editorial)",
+    retratadoConfira: "El registro sigue existiendo; lo que cambió es su estado. Citar un artículo retractado a veces es deliberado — en un texto que discute la retractación, por ejemplo. La herramienta muestra lo que dice el registro; la lectura es tuya.",
+    preprintEh: (servidor) => "Preprint de " + servidor + ", sin revisión por pares.",
+    preprintSaiu: (doi) => "Se publicó como " + doi + ".",
+    preprintSemSaida: "No consta versión publicada hasta ahora.",
+    preprintConfira: "Citar el preprint es legítimo cuando es la versión que leíste; conviene revisar si la versión revisada cambió lo que estás citando.",
+    confTitulo: "Referencia escrita × registro",
+    confAnoDiverge: (naRef, noReg) => "Año: la referencia dice " + naRef + ", el registro dice " + noReg + ".",
+    confAutorAusente: (noReg) => "Autoría: ningún autor del registro (el primero es " + noReg + ") aparece en esta referencia.",
+    confOk: (campos) => "Coincide con el registro: " + campos + ".",
+    confCampoAno: "año",
+    confCampoAutor: "autoría",
+    confCampoOnde: "revista",
+    confDivergeConfira: "Una divergencia no prueba nada por sí sola: revista abreviada, año de fascículo distinto del año en línea y autoría corporativa producen la misma señal. Revisa la referencia en la fuente.",
   },
 };
 
@@ -91,9 +154,25 @@ let modoTemaAtivo = "auto";
 const ESTADOS = {
   pendente:    { sinal: "?", rotulo: DIC[idiomaAtivo].pendente },
   ok:          { sinal: "\u2713", rotulo: DIC[idiomaAtivo].ok },
+  /* O identificador existe, e o registro avisa algo grave sobre a obra:
+   * retratação, retratação parcial, expressão de preocupação. Nem verde nem
+   * vermelho — um terceiro sinal, porque é uma terceira coisa. */
+  alerta:      { sinal: "\u26a0", rotulo: DIC[idiomaAtivo].alertaEstado },
   inexistente: { sinal: "\u2717", rotulo: DIC[idiomaAtivo].inexistente },
   erro:        { sinal: "\u2014", rotulo: DIC[idiomaAtivo].erro },
 };
+
+/* Qual estado visual uma marca deve ter: o do registro, a não ser que o
+ * registro traga aviso grave — aí o verde mentiria. */
+function estadoVisual(res) {
+  if (!res || !res.estado) return "pendente";
+  if (res.estado === "ok" &&
+      (res.alerta === "retratado" || res.alerta === "retratado-em-parte" ||
+       res.alerta === "preocupacao")) {
+    return "alerta";
+  }
+  return ESTADOS[res.estado] ? res.estado : "pendente";
+}
 
 function definirIdioma(cod) {
   const s = String(cod || "").toLowerCase();
@@ -101,6 +180,7 @@ function definirIdioma(cod) {
   const T = DIC[idiomaAtivo];
   ESTADOS.pendente.rotulo = T.pendente;
   ESTADOS.ok.rotulo = T.ok;
+  ESTADOS.alerta.rotulo = T.alertaEstado;
   ESTADOS.inexistente.rotulo = T.inexistente;
   ESTADOS.erro.rotulo = T.erro;
 }
@@ -183,6 +263,72 @@ function caixa() {
   return d;
 }
 
+/* ─────────────────────────── Blocos acrescentados à dica do estado "ok" ──
+ *
+ * Os três respondem perguntas diferentes de "o identificador existe?":
+ * se o artigo foi retratado ou corrigido, se é preprint de algo que já saiu
+ * publicado, e se o que está escrito na página bate com o registro. Nenhum
+ * deles dá veredito: cada um mostra o dado e a sua procedência. */
+
+const ROTULO_ALERTA = {
+  "retratado": "alertaRetratado",
+  "retratado-em-parte": "alertaRetratadoEmParte",
+  "preocupacao": "alertaPreocupacao",
+  "corrigido": "alertaCorrigido",
+};
+
+/* Retratação e companhia. A classe visual acompanha a gravidade: retratação e
+ * preocupação entram como grave, correção como nota. */
+function blocoAvisos(d, r, T) {
+  if (!r.avisos || !r.avisos.length) return;
+  const chaveRotulo = ROTULO_ALERTA[r.alerta];
+  if (!chaveRotulo) return;
+
+  const grave = r.alerta === "retratado" || r.alerta === "retratado-em-parte" ||
+                r.alerta === "preocupacao";
+  d.appendChild(p(grave ? "vd-grave" : "vd-nota", T[chaveRotulo]));
+
+  for (const a of r.avisos.slice(0, 4)) {
+    const fonte = /retraction-watch/i.test(a.fonte) ? T.avisoFonteRw
+                : (/publisher/i.test(a.fonte) ? T.avisoFonteEd : "");
+    d.appendChild(p("vd-meta", T.avisoLinha(a.rotulo || a.tipo, a.data, a.doi) + fonte));
+  }
+  if (grave) d.appendChild(p("vd-confira", T.retratadoConfira));
+}
+
+/* Preprint e a versão publicada. */
+function blocoPreprint(d, r, T) {
+  if (!r.preprintDe) return;
+  d.appendChild(p("vd-nota", T.preprintEh(r.preprintDe)));
+  if (r.publicadoComo && r.publicadoComo.doi) {
+    d.appendChild(p("vd-nota", T.preprintSaiu(r.publicadoComo.doi)));
+    d.appendChild(p("vd-confira", T.preprintConfira));
+  } else if (r.preprintSemPublicacao) {
+    d.appendChild(p("vd-meta", T.preprintSemSaida));
+  }
+}
+
+/* Referência escrita contra registro. */
+function blocoConferencia(d, r, T) {
+  const c = r.conferencia;
+  if (!c || !c.comparavel) return;
+
+  if (c.ano && c.ano.estado === "diverge") {
+    d.appendChild(p("vd-grave", T.confAnoDiverge(c.ano.naReferencia, c.ano.noRegistro)));
+  }
+  if (c.autor && c.autor.estado === "ausente" && c.autor.noRegistro) {
+    d.appendChild(p("vd-grave", T.confAutorAusente(c.autor.noRegistro)));
+  }
+  if (c.divergencias && c.divergencias.length) {
+    d.appendChild(p("vd-confira", T.confDivergeConfira));
+    return;
+  }
+  if (c.confere && c.confere.length) {
+    const nomes = { ano: T.confCampoAno, autor: T.confCampoAutor, onde: T.confCampoOnde };
+    d.appendChild(p("vd-nota", T.confOk(c.confere.map(k => nomes[k]).join(", "))));
+  }
+}
+
 function montar(estado, doiTexto, r) {
   const T = DIC[idiomaAtivo];
   const d = caixa();
@@ -200,10 +346,13 @@ function montar(estado, doiTexto, r) {
     if (m) d.appendChild(p("vd-meta", m));
     if (r.atualiza) {
       d.appendChild(p("vd-grave", T.avisoRetrat(
-        r.atualiza.map(u => u.tipo).join(", "),
+        [...new Set(r.atualiza.map(u => u.tipo).filter(Boolean))].join(", "),
         r.atualiza.map(u => u.doi).join(", ")
       )));
     }
+    blocoAvisos(d, r, T);
+    blocoPreprint(d, r, T);
+    blocoConferencia(d, r, T);
     d.appendChild(p("vd-confira", T.okConfira(r.agencia)));
   } else if (estado === "inexistente") {
     h.textContent = T.inexTitulo;
@@ -260,7 +409,7 @@ function remover() {
   if (d) d.remove();
 }
 
-raiz.DICA = { ESTADOS, definirIdioma, mostrar, mostrarEmRetangulo, esconder,
+raiz.DICA = { ESTADOS, estadoVisual, definirIdioma, mostrar, mostrarEmRetangulo, esconder,
               remover, obraEmUmaLinha, detalheEmUmaLinha, ID };
 
 })(globalThis.VDOI = globalThis.VDOI || {});

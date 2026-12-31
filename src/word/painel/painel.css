@@ -4,6 +4,8 @@
   --tinta: #0F1823; --forte: #0A0F18; --marinho: #15365C; --cinza: #56606E;
   --linha: #D8DEE6; --fundo: #FFFFFF; --papel: #F6F8FA; --grave: #8C2B21;
   --verde: #1B6B3A; --verde-fundo: rgba(27, 107, 58, .10);
+  /* Âmbar: existe no registro, e o registro avisa algo sobre a obra. */
+  --aviso: #8A5A00; --aviso-fundo: rgba(138, 90, 0, .10);
   --btn-tinta: #FFFFFF;
 }
 @media (prefers-color-scheme: dark) {
@@ -11,6 +13,7 @@
     --tinta: #E6ECF3; --forte: #F2F5F9; --marinho: #4E86BE; --cinza: #9FB0C6;
     --linha: #22303F; --fundo: #0B111A; --papel: #111A26; --grave: #E58C7E;
     --verde: #6ECF93; --verde-fundo: rgba(110, 207, 147, .14);
+    --aviso: #E8B34B; --aviso-fundo: rgba(232, 179, 75, .14);
     --btn-tinta: #0B111A;
   }
 }
@@ -288,8 +291,24 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
 .item.e-ok .sinal { color: var(--marinho); }
 .item.e-inexistente { border-left-color: var(--grave); }
 .item.e-inexistente .sinal { color: var(--grave); }
+.item.e-alerta { border-left-color: var(--aviso); background: var(--aviso-fundo); }
+.item.e-alerta .sinal { color: var(--aviso); }
 .item.e-erro { border-left-color: var(--cinza); }
 .item.e-erro .sinal { color: var(--cinza); }
+
+/* Os três blocos de metadado do cartão. */
+.item .aviso-grave {
+  margin: .3rem 0 0;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--grave);
+}
+.item .aviso-nota {
+  margin: .3rem 0 0;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--aviso);
+}
 
 .config {
   margin: 0 0 .7rem;

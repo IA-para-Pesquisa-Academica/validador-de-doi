@@ -27,6 +27,13 @@ const FONTES_PADRAO = {
   medra: true,
   jalc: true,
   kisti: true,
+  /* Rastreia a versão publicada de um preprint. A camada do Crossref é de graça
+   * — a relação vem no registro que já foi buscado; a do bioRxiv/medRxiv custa
+   * uma requisição e só para o prefixo 10.1101. */
+  preprint: true,
+  /* O arXiv não manda cabeçalho CORS e limita taxa: só funciona dentro da
+   * extensão, e por isso vem desligado. */
+  arxiv: false,
   unpaywall: false, /* Desabilitado por padrão; exige e-mail ao habilitar */
 };
 
@@ -60,6 +67,7 @@ function estados() {
   return {
     pendente:    { sinal: "?", rotulo: t.estPendente },
     ok:          { sinal: "\u2713", rotulo: t.estOk },
+    alerta:      { sinal: "\u26a0", rotulo: t.estAlerta },
     inexistente: { sinal: "\u2717", rotulo: t.estInexistente },
     erro:        { sinal: "\u2717", rotulo: t.estErro },
   };
@@ -262,6 +270,8 @@ function aplicarIdiomaNaTela() {
   $("t-desc-medra").textContent = t.fonteMedraDesc;
   $("t-desc-jalc").textContent = t.fonteJalcDesc;
   $("t-desc-kisti").textContent = t.fonteKistiDesc;
+  $("t-desc-preprint").textContent = t.fontePreprintDesc;
+  $("t-desc-arxiv").textContent = t.fonteArxivDesc;
   $("t-desc-unpaywall").textContent = t.fonteUnpaywallDesc;
 
   $("t-sites-titulo").textContent = t.sitesTitulo;
@@ -559,6 +569,78 @@ function montarBlocoUnpaywall(identificador, ch, res) {
 
 /* ─────────────────────────── Desenho da lista e resumo ── */
 
+/* ─────────────────────────── Avisos do registro no cartão do painel ──
+ *
+ * Três perguntas além de "existe?": o artigo foi retratado ou corrigido, é
+ * preprint de algo que já saiu publicado, e o que está escrito na página bate
+ * com o registro. Tudo vem pronto do service worker — a comparação é local, e
+ * nada disso custou requisição além da que já se fazia. */
+
+const ROTULO_ALERTA_PAINEL = {
+  "retratado": "alertaRetratado",
+  "retratado-em-parte": "alertaRetratadoEmParte",
+  "preocupacao": "alertaPreocupacao",
+  "corrigido": "alertaCorrigido",
+};
+
+const ALERTAS_GRAVES = ["retratado", "retratado-em-parte", "preocupacao"];
+
+function estadoVisualDe(r) {
+  if (!r || !r.estado) return "pendente";
+  if (r.estado === "ok" && ALERTAS_GRAVES.indexOf(r.alerta) >= 0) return "alerta";
+  return r.estado;
+}
+
+function linhaAviso(classe, texto) {
+  const p = document.createElement("p");
+  p.className = classe;
+  p.textContent = texto;
+  return p;
+}
+
+function linhasDeAviso(r, t) {
+  const saida = [];
+  if (!r) return saida;
+
+  /* 1. Retratação, correção, expressão de preocupação */
+  const chave = ROTULO_ALERTA_PAINEL[r.alerta];
+  if (chave && r.avisos && r.avisos.length) {
+    const grave = ALERTAS_GRAVES.indexOf(r.alerta) >= 0;
+    saida.push(linhaAviso(grave ? "aviso-grave" : "aviso-nota", t[chave]));
+    for (const a of r.avisos.slice(0, 3)) {
+      const fonte = /retraction-watch/i.test(a.fonte) ? t.avisoFonteRw
+                  : (/publisher/i.test(a.fonte) ? t.avisoFonteEd : "");
+      saida.push(linhaAviso("meta", t.avisoLinha(a.rotulo || a.tipo, a.data, a.doi) + fonte));
+    }
+  }
+
+  /* 2. Preprint e versão publicada */
+  if (r.preprintDe) {
+    saida.push(linhaAviso("aviso-nota", t.preprintEh(r.preprintDe)));
+    if (r.publicadoComo && r.publicadoComo.doi) {
+      saida.push(linhaAviso("aviso-nota", t.preprintSaiu(r.publicadoComo.doi)));
+    } else if (r.preprintSemPublicacao) {
+      saida.push(linhaAviso("meta", t.preprintSemSaida));
+    }
+  }
+
+  /* 3. Referência escrita contra registro */
+  const c = r.conferencia;
+  if (c && c.comparavel) {
+    if (c.ano && c.ano.estado === "diverge") {
+      saida.push(linhaAviso("aviso-grave", t.confAnoDiverge(c.ano.naReferencia, c.ano.noRegistro)));
+    }
+    if (c.autor && c.autor.estado === "ausente" && c.autor.noRegistro) {
+      saida.push(linhaAviso("aviso-grave", t.confAutorAusente(c.autor.noRegistro)));
+    }
+    if (!(c.divergencias && c.divergencias.length) && c.confere && c.confere.length) {
+      const nomes = { ano: t.confCampoAno, autor: t.confCampoAutor, onde: t.confCampoOnde };
+      saida.push(linhaAviso("meta", t.confOk(c.confere.map(k => nomes[k]).join(", "))));
+    }
+  }
+  return saida;
+}
+
 function desenhar() {
   const t = T();
   const EST = estados();
@@ -567,7 +649,7 @@ function desenhar() {
   for (const doi of E.dois) {
     const ch = I.DOI.chave(doi);
     const r = E.resultado.get(ch);
-    const est = r ? r.estado : "pendente";
+    const est = estadoVisualDe(r);
 
     const div = document.createElement("div");
     div.className = "item e-" + est;
@@ -590,7 +672,7 @@ function desenhar() {
     d.appendChild(linkDoi);
     div.appendChild(d);
 
-    if (est === "ok") {
+    if (est === "ok" || est === "alerta") {
       const o = document.createElement("p");
       o.className = "obra";
       o.textContent = r.titulo || t.semTitulo;
@@ -599,6 +681,7 @@ function desenhar() {
       m.className = "meta";
       m.textContent = obraEmUmaLinha(r);
       div.appendChild(m);
+      for (const linha of linhasDeAviso(r, t)) div.appendChild(linha);
     } else if (est !== "pendente") {
       const m = document.createElement("p");
       m.className = "meta";
@@ -615,18 +698,23 @@ function desenhar() {
 
 function resumirResultados() {
   const t = T();
-  const n = { ok: 0, inexistente: 0, erro: 0, pendente: 0, oa: 0 };
+  const n = { ok: 0, alerta: 0, inexistente: 0, erro: 0, pendente: 0, oa: 0, diverge: 0 };
   for (const d of E.dois) {
     const ch = I.DOI.chave(d);
     const r = E.resultado.get(ch);
-    const est = r ? r.estado : "pendente";
+    const est = estadoVisualDe(r);
     n[est] = (n[est] || 0) + 1;
+    if (r && r.conferencia && r.conferencia.divergencias && r.conferencia.divergencias.length) {
+      n.diverge++;
+    }
     const oa = E.unpaywall.get(ch);
     if (oa && oa.estado === "aberto") n.oa++;
   }
   const partes = [];
-  if (n.ok + n.inexistente + n.erro > 0) {
-    partes.push(plural(n.ok, t.confereUm, t.conferemMuitos));
+  if (n.ok + n.alerta + n.inexistente + n.erro > 0) {
+    partes.push(plural(n.ok + n.alerta, t.confereUm, t.conferemMuitos));
+    if (n.alerta) partes.push(n.alerta + " " + t.comAvisoSuf);
+    if (n.diverge) partes.push(n.diverge + " " + t.comDivergenciaSuf);
     if (n.inexistente) partes.push(n.inexistente + " " + t.naoEncontradoSuf);
     if (n.erro) partes.push(n.erro + " " + t.semRespostaSuf);
   }
@@ -1109,6 +1197,8 @@ async function ligar() {
     ["chk-medra", "medra"],
     ["chk-jalc", "jalc"],
     ["chk-kisti", "kisti"],
+    ["chk-preprint", "preprint"],
+    ["chk-arxiv", "arxiv"],
     ["chk-unpaywall", "unpaywall"],
   ]) {
     $(id).addEventListener("change", (ev) => aoAlternarFonte(chave, ev.target.checked));

@@ -156,6 +156,20 @@ try {
                 </p>
               </div>
 
+              <div class="ref-bloco" data-ref-idx="4">
+                <p class="ref-texto">
+                  5. Mehra MR, Desai SS, Ruschitzka F, Patel AN. Hydroxychloroquine or chloroquine with or without a macrolide for treatment of COVID-19: a multinational registry analysis. <em>The Lancet</em>. 2020.
+                  doi:<button type="button" class="marca-demo" data-idx="4">10.1016/S0140-6736(20)31180-6<span class="sinal-demo" aria-hidden="true">⚠</span></button>
+                </p>
+              </div>
+
+              <div class="ref-bloco" data-ref-idx="5">
+                <p class="ref-texto">
+                  6. Kim G, Jang J, Baek S, et al. Spontaneous generation of innate number sense in untrained deep neural networks. <em>bioRxiv</em>. 2019.
+                  doi:<button type="button" class="marca-demo" data-idx="5">10.1101/857482<span class="sinal-demo" aria-hidden="true">✓</span></button>
+                </p>
+              </div>
+
               <!-- Tooltip dinâmico ao clicar/focar/passar o mouse em qualquer DOI ou PMID acima -->
               <div class="tooltip-demo" id="demo-tooltip" role="region" aria-live="polite">
                 <strong class="tooltip-titulo" id="demo-tt-titulo">Nanometre-scale thermometry in a living cell</strong>
@@ -163,6 +177,7 @@ try {
                 <p class="tooltip-obra" id="demo-tt-obra">G. Kucsko; P. C. Maurer et al. · Nature · 2013</p>
                 <p class="tooltip-meta" id="demo-tt-meta">Registro: Crossref</p>
                 <p class="tooltip-grave" id="demo-tt-grave" hidden></p>
+                <div id="demo-tt-blocos"></div>
                 <p class="tooltip-nota" id="demo-tt-nota"></p>
               </div>
             </div>
@@ -319,6 +334,45 @@ try {
           <code class="codigo-caso">✓ Existe no registro ≠ corresponde ao texto citado</code>
           <p id="t-caso3-txt">
             Às vezes o código existe (recebe <code>✓</code> verde), mas aponta para outro artigo completamente distinto. Por isso o tooltip mostra título, autores, periódico e ano sobre o próprio texto para conferência humana imediata.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── O que mais o registro diz ── -->
+  <section class="secao">
+    <div class="conteiner">
+      <div class="cab-secao revelar">
+        <p class="sobretitulo" id="t-mais-sobre">Além de existir</p>
+        <h2 id="t-mais-titulo">O identificador existe. O registro ainda tem três coisas a dizer.</h2>
+        <p class="sub-secao" id="t-mais-sub">
+          Conferir que o DOI existe responde a pergunta mais fácil. As três abaixo vêm do mesmo registro, sem custo nenhum de privacidade: são metadado, e só o identificador vai à rede.
+        </p>
+      </div>
+
+      <div class="grade-recursos">
+        <article class="cartao-recurso revelar">
+          <div class="num-recurso num-aviso">⚠</div>
+          <h3 id="t-mais1-tit">A obra foi retratada?</h3>
+          <p id="t-mais1-txt">
+            O registro do Crossref carrega a base do <strong>Retraction Watch</strong>: retratação, retratação parcial, expressão de preocupação, errata e corrigendum, com data, DOI do aviso e quem o depositou. O identificador fica âmbar, não vermelho — ele existe. Citar artigo retratado às vezes é proposital, e o aviso é sobre a obra, não sobre quem a citou.
+          </p>
+        </article>
+
+        <article class="cartao-recurso revelar">
+          <div class="num-recurso num-aviso">↗</div>
+          <h3 id="t-mais2-tit">O que virou este preprint?</h3>
+          <p id="t-mais2-txt">
+            Preprint do <strong>bioRxiv</strong>, <strong>medRxiv</strong>, <strong>arXiv</strong>, ChemRxiv, Research Square, SSRN, OSF e SciELO Preprints é reconhecido pelo prefixo. Quando o registro ou o servidor do preprint diz que saiu versão publicada, a extensão mostra o DOI da versão revisada. Citar o preprint é legítimo — vale saber que existe outra versão.
+          </p>
+        </article>
+
+        <article class="cartao-recurso revelar">
+          <div class="num-recurso num-aviso">=</div>
+          <h3 id="t-mais3-tit">A referência escrita bate com o registro?</h3>
+          <p id="t-mais3-txt">
+            Ano, autoria e periódico que estão escritos na referência são comparados com o que o registro traz. Divergência não é prova de nada: periódico abreviado, ano de fascículo diferente do ano online e autoria corporativa produzem o mesmo sinal. A ferramenta mostra os dois lados e deixa a conclusão com quem lê.
           </p>
         </article>
       </div>

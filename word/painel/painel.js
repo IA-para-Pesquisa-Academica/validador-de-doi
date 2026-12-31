@@ -81,9 +81,86 @@ function estados() {
   return {
     pendente:    { sinal: "?", rotulo: t.estPendente },
     ok:          { sinal: "\u2713", rotulo: t.estOk },
+    /* Existe, e o registro avisa algo grave sobre a obra. */
+    alerta:      { sinal: "\u26a0", rotulo: t.estAlerta },
     inexistente: { sinal: "\u2717", rotulo: t.estInexistente },
     erro:        { sinal: "\u2014", rotulo: t.estErro },
   };
+}
+
+function estadoVisualDe(r) {
+  if (!r || !r.estado) return "pendente";
+  if (r.estado === "ok" &&
+      I.CROSSREF.ALERTAS_GRAVES.indexOf(r.alerta) >= 0) return "alerta";
+  return r.estado;
+}
+
+/* Recorta o parágrafo da referência do texto que o Word devolveu e compara com
+ * o registro. Local: o texto não sai do suplemento. */
+function anexarConferencia(g, r) {
+  if (!r || r.estado !== "ok" || r.conferencia !== undefined) return;
+  if (!I.CONFERENCIA || !E.texto) return;
+  const oc = (g.ocorrencias || [])[0];
+  if (!oc) return;
+  const LIMITE = 600;
+  const t = E.texto;
+  let ini = oc.inicio;
+  let fim = oc.fim;
+  while (ini > 0 && oc.inicio - ini < LIMITE && !/\n\s*\n/.test(t.slice(ini - 2, ini + 1))) ini--;
+  while (fim < t.length && fim - oc.fim < LIMITE && !/\n\s*\n/.test(t.slice(fim, fim + 3))) fim++;
+  const ref = t.slice(ini, fim).replace(/\s+/g, " ").trim();
+  try {
+    r.conferencia = ref ? I.CONFERENCIA.conferir(ref, r, r.doi || g.doi) : null;
+  } catch (e) {
+    r.conferencia = null;
+  }
+}
+
+/* As três linhas de metadado do cartão, iguais às do painel do Chrome. Os
+ * rótulos vêm do mesmo i18n.js que a extensão do Chrome usa. */
+const ROTULO_ALERTA_PAINEL = {
+  "retratado": "alertaRetratado",
+  "retratado-em-parte": "alertaRetratadoEmParte",
+  "preocupacao": "alertaPreocupacao",
+  "corrigido": "alertaCorrigido",
+};
+
+function linhasDeAvisoPainel(div, r, t) {
+  const nota = (classe, texto) => {
+    const el = document.createElement("p");
+    el.className = classe;
+    el.textContent = texto;
+    div.appendChild(el);
+  };
+
+  const chaveRotulo = ROTULO_ALERTA_PAINEL[r.alerta];
+  if (chaveRotulo && r.avisos && r.avisos.length) {
+    const grave = I.CROSSREF.ALERTAS_GRAVES.indexOf(r.alerta) >= 0;
+    nota(grave ? "aviso-grave" : "aviso-nota", t[chaveRotulo]);
+    for (const a of r.avisos.slice(0, 3)) {
+      const fonte = /retraction-watch/i.test(a.fonte) ? t.avisoFonteRw
+                  : (/publisher/i.test(a.fonte) ? t.avisoFonteEd : "");
+      nota("meta", t.avisoLinha(a.rotulo || a.tipo, a.data, a.doi) + fonte);
+    }
+  }
+  if (r.preprintDe) {
+    nota("aviso-nota", t.preprintEh(r.preprintDe));
+    if (r.publicadoComo && r.publicadoComo.doi) nota("aviso-nota", t.preprintSaiu(r.publicadoComo.doi));
+    else if (r.preprintSemPublicacao) nota("meta", t.preprintSemSaida);
+  }
+  const c = r.conferencia;
+  if (c && c.comparavel) {
+    if (c.ano && c.ano.estado === "diverge") {
+      nota("aviso-grave", t.confAnoDiverge(c.ano.naReferencia, c.ano.noRegistro));
+    }
+    if (c.autor && c.autor.estado === "ausente" && c.autor.noRegistro) {
+      nota("aviso-grave", t.confAutorAusente(c.autor.noRegistro));
+    }
+    if (!(c.divergencias || []).length && c.confere && c.confere.length) {
+      const nomes = { ano: t.confCampoAno, autor: t.confCampoAutor, onde: t.confCampoOnde };
+      nota("aviso-nota", t.confOk(c.confere.map(k => nomes[k]).join(", ")));
+    }
+  }
 }
 
 function plural(n, um, muitos) {
@@ -434,7 +511,8 @@ function desenhar() {
   for (const g of E.grupos) {
     const ch = g.chave;
     const r = E.resultado.get(ch);
-    const est = r ? r.estado : "pendente";
+    anexarConferencia(g, r);
+    const est = estadoVisualDe(r);
 
     const div = document.createElement("div");
     div.className = "item e-" + est;
@@ -459,7 +537,7 @@ function desenhar() {
     d.appendChild(btnIr);
     div.appendChild(d);
 
-    if (est === "ok") {
+    if (est === "ok" || est === "alerta") {
       const o = document.createElement("p");
       o.className = "obra";
       o.textContent = r.titulo || t.semTitulo;
@@ -468,6 +546,7 @@ function desenhar() {
       m.className = "meta";
       m.textContent = obraEmUmaLinha(r);
       div.appendChild(m);
+      linhasDeAvisoPainel(div, r, t);
     } else if (est !== "pendente") {
       const m = document.createElement("p");
       m.className = "meta";
@@ -483,14 +562,14 @@ function desenhar() {
 
 function resumirResultados() {
   const t = T();
-  const n = { ok: 0, inexistente: 0, erro: 0, pendente: 0 };
+  const n = { ok: 0, alerta: 0, inexistente: 0, erro: 0, pendente: 0 };
   for (const g of E.grupos) {
-    const r = E.resultado.get(g.chave);
-    const est = r ? r.estado : "pendente";
+    const est = estadoVisualDe(E.resultado.get(g.chave));
     n[est] = (n[est] || 0) + 1;
   }
-  if (n.ok + n.inexistente + n.erro === 0) return "";
-  return plural(n.ok, t.confereUm, t.conferemMuitos) +
+  if (n.ok + n.alerta + n.inexistente + n.erro === 0) return "";
+  return plural(n.ok + n.alerta, t.confereUm, t.conferemMuitos) +
+    (n.alerta ? " (" + n.alerta + " " + t.comAvisoSuf + ")" : "") +
     (n.inexistente ? "; " + n.inexistente + " " + t.naoEncontradoSuf : "") +
     (n.erro ? "; " + n.erro + " " + t.semRespostaSuf : "") + ".";
 }
@@ -515,6 +594,7 @@ async function varrer() {
     E.varrido = true;
     E.grupos = r.grupos;
     E.dois = r.dois;
+    E.texto = r.texto || "";
     E.nOcorrencias = r.n;
     E.resultado = new Map();
     mostrarProgresso("", false);

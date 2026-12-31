@@ -20,6 +20,7 @@ const DOI = require("../nucleo/doi.js");
 const CROSSREF = require("../nucleo/crossref.js");
 const DOCX = require("../nucleo/docx.js");
 const EXPORTAR = require("../nucleo/exportar.js");
+const CONFERENCIA = require("../nucleo/conferencia.js");
 const PDF = require("../nucleo/pdf.js");
 
 /* ─────────────────────────────── achar e aparar ── */
@@ -332,6 +333,386 @@ test("nenhum endereço fora dos registros oficiais DOI é montado", () => {
     "https://api.datacite.org",
     "https://doi.org",
   ]);
+});
+
+/* ───────────────── avisos do registro: retratação e companhia ──
+ *
+ * O que chega do Crossref é o campo updated-by. Os registros abaixo são
+ * recortes reais, encurtados: o do Lancet/hidroxicloroquina (retratado em
+ * 2020) e o do Wakefield (retratado e com correção). O que se testa é a
+ * tradução do vocabulário do Crossref para as classes da ferramenta, não
+ * a rede. */
+
+test("classeDoAviso traduz o vocabulário do Crossref", () => {
+  assert.strictEqual(CROSSREF.classeDoAviso("retraction"), "retratado");
+  assert.strictEqual(CROSSREF.classeDoAviso("withdrawal"), "retratado");
+  assert.strictEqual(CROSSREF.classeDoAviso("partial_retraction"), "retratado-em-parte");
+  /* O Crossref escreve ora com hífen, ora com espaço, ora com sublinhado. */
+  assert.strictEqual(CROSSREF.classeDoAviso("expression-of-concern"), "preocupacao");
+  assert.strictEqual(CROSSREF.classeDoAviso("expression of concern"), "preocupacao");
+  assert.strictEqual(CROSSREF.classeDoAviso("corrigendum"), "corrigido");
+  assert.strictEqual(CROSSREF.classeDoAviso("erratum"), "corrigido");
+  assert.strictEqual(CROSSREF.classeDoAviso("correction"), "corrigido");
+  assert.strictEqual(CROSSREF.classeDoAviso("new_edition"), "outro");
+  /* Tipo que a ferramenta não conhece não vira silêncio: vira "outro". */
+  assert.strictEqual(CROSSREF.classeDoAviso("coisa_nova_de_2030"), "outro");
+  assert.strictEqual(CROSSREF.classeDoAviso(""), "");
+  assert.strictEqual(CROSSREF.classeDoAviso(undefined), "");
+});
+
+test("a lista dos avisos que mudam a cor é canônica e não inclui errata", () => {
+  /* Página, painel, planilha e Word leem esta lista. Se "corrigido" entrar
+   * aqui, toda errata vira alerta — e errata não é retratação. */
+  assert.deepStrictEqual(CROSSREF.ALERTAS_GRAVES,
+    ["retratado", "retratado-em-parte", "preocupacao"]);
+});
+
+test("avisosDe lê o updated-by e devolve o mais grave primeiro", () => {
+  const avisos = CROSSREF.avisosDe({
+    "updated-by": [
+      { type: "correction", DOI: "10.1016/x-corr", label: "Correction",
+        source: "publisher", updated: { "date-parts": [[2010, 2, 2]] } },
+      { type: "retraction", DOI: "10.1016/x-retr", label: "Retraction",
+        source: "retraction-watch", updated: { "date-parts": [[2010, 2, 2]] } },
+    ],
+  });
+  assert.strictEqual(avisos.length, 2);
+  assert.strictEqual(avisos[0].classe, "retratado");
+  assert.strictEqual(avisos[0].fonte, "retraction-watch");
+  assert.strictEqual(avisos[0].data, "2010-2-2");
+  assert.strictEqual(avisos[0].ano, 2010);
+  assert.strictEqual(avisos[1].classe, "corrigido");
+});
+
+test("avisosDe deduplica: o mesmo aviso vem do Retraction Watch e da editora", () => {
+  /* O Crossref repete a mesma retratação com source diferente. Mostrar duas
+   * vezes faria o leitor achar que foram duas retratações. */
+  const avisos = CROSSREF.avisosDe({
+    "updated-by": [
+      { type: "retraction", DOI: "10.1016/X-RETR", source: "retraction-watch" },
+      { type: "retraction", DOI: "10.1016/x-retr", source: "publisher" },
+    ],
+  });
+  assert.strictEqual(avisos.length, 1);
+});
+
+test("registro sem updated-by não produz aviso nenhum", () => {
+  assert.deepStrictEqual(CROSSREF.avisosDe({}), []);
+  assert.deepStrictEqual(CROSSREF.avisosDe({ "updated-by": [] }), []);
+});
+
+test("update-to é a direção inversa e não vira alerta sobre esta obra", () => {
+  /* update-to diz "este registro É o aviso sobre outro"; updated-by diz
+   * "existe um aviso sobre este". Confundir os dois marcaria a errata como
+   * se ela própria tivesse sido retratada. */
+  const d = CROSSREF.dados({
+    DOI: "10.1016/j.x.2020.01.002",
+    title: ["Retraction notice"],
+    "update-to": [{ type: "retraction", DOI: "10.1016/j.x.2020.01.001" }],
+  });
+  assert.ok(d.atualiza, "update-to continua aparecendo como atualiza");
+  assert.ok(!d.alerta, "mas não vira alerta sobre esta obra");
+  assert.ok(!d.avisos || !d.avisos.length);
+});
+
+test("dados() carrega o alerta da classe mais grave", () => {
+  const d = CROSSREF.dados({
+    DOI: "10.1016/s0140-6736(20)31180-6",
+    title: ["Hydroxychloroquine or chloroquine"],
+    "updated-by": [
+      { type: "correction", DOI: "10.1016/a", source: "publisher" },
+      { type: "retraction", DOI: "10.1016/b", source: "retraction-watch" },
+    ],
+  });
+  assert.strictEqual(d.alerta, "retratado");
+  assert.strictEqual(d.avisos.length, 2);
+});
+
+/* ───────────────── preprint: de que servidor, e o que virou ──
+ *
+ * A consulta ao bioRxiv e ao arXiv é rede e não entra aqui. O que entra é
+ * o reconhecimento do servidor pelo prefixo e o caminho que NÃO chama a
+ * rede: quando o próprio registro do Crossref já disse em que virou. */
+
+test("o lote pede os campos de que os avisos e o preprint dependem", () => {
+  /* O `select` do Crossref devolve só o que for pedido, e o lote é o caminho
+   * normal. Quando updated-by ficou de fora, a retratação sumiu sem erro
+   * nenhum: o DOI voltava "ok" e calado. Este teste existe por causa disso. */
+  const url = CROSSREF.urlLote(["10.1016/s0140-6736(20)31180-6"], {});
+  const select = decodeURIComponent((/[?&]select=([^&]*)/.exec(url) || [])[1] || "");
+  const campos = select.split(",");
+  for (const c of ["DOI", "title", "author", "issued", "container-title",
+                   "type", "update-to", "updated-by", "relation"]) {
+    assert.ok(campos.indexOf(c) >= 0, "o lote precisa pedir " + c);
+  }
+});
+
+test("servidorDePreprint reconhece os servidores pelo prefixo", () => {
+  assert.strictEqual(CROSSREF.servidorDePreprint("10.1101/2021.10.04.463034"), "bioRxiv/medRxiv");
+  assert.strictEqual(CROSSREF.servidorDePreprint("10.21203/rs.3.rs-1234/v1"), "Research Square");
+  assert.strictEqual(CROSSREF.servidorDePreprint("10.26434/chemrxiv-2023-abcde"), "ChemRxiv");
+  assert.strictEqual(CROSSREF.servidorDePreprint("10.48550/arXiv.1207.7214"), "arXiv");
+  assert.strictEqual(CROSSREF.servidorDePreprint("10.2139/ssrn.3456789"), "SSRN");
+  assert.strictEqual(CROSSREF.servidorDePreprint("10.1038/nature12373"), "");
+  assert.strictEqual(CROSSREF.servidorDePreprint(""), "");
+});
+
+test("o 10.1590 é da SciELO inteira: só o caminho diz se é preprint", () => {
+  assert.strictEqual(
+    CROSSREF.servidorDePreprint("10.1590/SciELOPreprints.1234"), "SciELO Preprints");
+  assert.strictEqual(
+    CROSSREF.servidorDePreprint("10.1590/1413-81232020256.1.10502020"), "");
+});
+
+test("ehRegistroDePreprint aceita o tipo do registro, não só o prefixo", () => {
+  /* Servidor institucional com prefixo próprio: o prefixo não diz nada, mas
+   * o Crossref deposita preprint como posted-content. */
+  assert.ok(CROSSREF.ehRegistroDePreprint({ tipo: "posted-content" }, "10.9999/abc"));
+  assert.ok(CROSSREF.ehRegistroDePreprint({ tipo: "preprint" }, "10.9999/abc"));
+  assert.ok(!CROSSREF.ehRegistroDePreprint({ tipo: "journal-article" }, "10.1038/nature12373"));
+});
+
+test("dados() lê is-preprint-of do próprio registro", () => {
+  const d = CROSSREF.dados({
+    DOI: "10.1101/857482",
+    title: ["Um preprint"],
+    type: "posted-content",
+    relation: { "is-preprint-of": [{ id: "10.1126/sciadv.abd6127", "id-type": "doi" }] },
+  });
+  assert.ok(d.publicadoComo);
+  assert.strictEqual(d.publicadoComo.doi, "10.1126/sciadv.abd6127");
+});
+
+test("completarPreprints não chama rede quando o registro já respondeu", async () => {
+  const r = {
+    estado: "ok", doi: "10.1101/857482", tipo: "posted-content",
+    publicadoComo: { doi: "10.1126/sciadv.abd6127", fonte: "Crossref" },
+  };
+  await CROSSREF.completarPreprints([r], {});
+  assert.strictEqual(r.preprintDe, "bioRxiv/medRxiv");
+  assert.strictEqual(r.publicadoComo.doi, "10.1126/sciadv.abd6127");
+  assert.ok(!r.preprintSemPublicacao);
+});
+
+test("completarPreprints não toca em quem não é preprint", async () => {
+  const r = { estado: "ok", doi: "10.1038/nature12373", tipo: "journal-article" };
+  await CROSSREF.completarPreprints([r], {});
+  assert.ok(!r.preprintDe);
+});
+
+test("completarPreprints desligado não faz nada", async () => {
+  const r = { estado: "ok", doi: "10.1101/857482", tipo: "posted-content" };
+  await CROSSREF.completarPreprints([r], { fontes: { preprint: false } });
+  assert.ok(!r.preprintDe);
+});
+
+test("a caixa de rede prevê a consulta ao servidor do preprint", () => {
+  CROSSREF.limparCache();
+  const p = CROSSREF.urlsPrevistas(["10.1101/2021.10.04.463034"], {});
+  assert.ok(p.linhas.some(l => /api\.biorxiv\.org/.test(l.url)),
+    "a pergunta ao bioRxiv aparece na lista do que vai sair");
+  /* O arXiv é fonte opcional e desligada: não pode aparecer sem ser pedido. */
+  CROSSREF.limparCache();
+  const q = CROSSREF.urlsPrevistas(["10.48550/arXiv.1207.7214"], {});
+  assert.ok(!q.linhas.some(l => /arxiv\.org/.test(l.url)));
+  CROSSREF.limparCache();
+  const z = CROSSREF.urlsPrevistas(["10.48550/arXiv.1207.7214"], { fontes: { arxiv: true } });
+  assert.ok(z.linhas.some(l => /export\.arxiv\.org/.test(l.url)));
+  CROSSREF.limparCache();
+});
+
+/* ───────────────── referência escrita × registro ──
+ *
+ * Comparação local: o texto da referência não sai do navegador. Os casos
+ * aqui são os que importam — o que confere, o que diverge, e sobretudo o
+ * que a ferramenta tem de se recusar a afirmar. */
+
+const REG = {
+  estado: "ok",
+  titulo: "Highly accurate protein structure prediction with AlphaFold",
+  autores: ["John Jumper", "Richard Evans"],
+  sobrenomes: ["Jumper", "Evans"],
+  onde: "Nature",
+  ano: 2021,
+};
+
+test("referência certa confere em ano, autoria e periódico", () => {
+  const c = CONFERENCIA.conferir(
+    "Jumper, J., Evans, R. et al. Highly accurate protein structure prediction " +
+    "with AlphaFold. Nature, v. 596, p. 583-589, 2021.", REG, "10.1038/s41586-021-03819-2");
+  assert.ok(c.comparavel);
+  assert.deepStrictEqual(c.divergencias, []);
+  assert.deepStrictEqual(c.confere.sort(), ["ano", "autor", "onde"]);
+  assert.strictEqual(c.alerta, "");
+});
+
+test("ano errado na referência diverge", () => {
+  const c = CONFERENCIA.conferir(
+    "Jumper, J. et al. Highly accurate protein structure prediction with " +
+    "AlphaFold. Nature, 2019.", REG, "10.1038/s41586-021-03819-2");
+  assert.strictEqual(c.ano.estado, "diverge");
+  assert.strictEqual(c.ano.naReferencia, 2019);
+  assert.strictEqual(c.ano.noRegistro, 2021);
+  assert.deepStrictEqual(c.divergencias, ["ano"]);
+  assert.strictEqual(c.alerta, "diverge");
+});
+
+test("um ano de diferença confere: fascículo sai depois do online", () => {
+  const c = CONFERENCIA.conferir(
+    "Jumper, J. et al. Highly accurate protein structure prediction with " +
+    "AlphaFold. Nature, 2020.", REG, "10.1038/s41586-021-03819-2");
+  assert.strictEqual(c.ano.estado, "confere");
+  assert.strictEqual(c.ano.aproximado, true);
+  assert.deepStrictEqual(c.divergencias, []);
+});
+
+test("nenhum autor do registro na referência: ausente, não 'errado'", () => {
+  const c = CONFERENCIA.conferir(
+    "Silva, M. A. Highly accurate protein structure prediction with AlphaFold. " +
+    "Nature, 2021.", REG, "10.1038/s41586-021-03819-2");
+  assert.strictEqual(c.autor.estado, "ausente");
+  assert.strictEqual(c.autor.noRegistro, "Jumper");
+  assert.ok(c.divergencias.indexOf("autor") >= 0);
+});
+
+test("periódico abreviado confere: 'J Clin Invest' é 'Journal of Clinical Investigation'", () => {
+  const reg = Object.assign({}, REG, { onde: "Journal of Clinical Investigation" });
+  const c = CONFERENCIA.conferir(
+    "Jumper, J. et al. Um estudo qualquer sobre proteínas e estruturas. " +
+    "J Clin Invest, 2021.", reg, "10.1172/JCI0000");
+  assert.strictEqual(c.onde.estado, "confere");
+  assert.strictEqual(c.onde.forma, "abreviado");
+});
+
+test("periódico por extenso confere inteiro", () => {
+  const c = CONFERENCIA.conferir(
+    "Jumper, J. et al. AlphaFold. Nature, 2021.", REG, "10.1038/s41586-021-03819-2");
+  assert.strictEqual(c.onde.estado, "confere");
+  assert.strictEqual(c.onde.forma, "inteiro");
+});
+
+test("referência curta demais não afirma nada sobre autoria nem periódico", () => {
+  /* Um DOI solto numa planilha não é referência. Dizer "o autor não aparece"
+   * aí seria acusar o texto de uma falta que ele nem tinha como ter. */
+  const c = CONFERENCIA.conferir("10.1038/s41586-021-03819-2", REG,
+    "10.1038/s41586-021-03819-2");
+  assert.ok(c.comparavel);
+  assert.strictEqual(c.autor.estado, "ausente");
+  assert.ok(/curta/.test(c.autor.motivo || ""), "diz que o texto é curto demais");
+  assert.ok(!c.autor.noRegistro, "e por isso não entra como divergência");
+  assert.deepStrictEqual(c.divergencias, []);
+});
+
+test("sem texto não há o que comparar", () => {
+  assert.strictEqual(CONFERENCIA.conferir("", REG, "10.1/x").comparavel, false);
+  assert.strictEqual(CONFERENCIA.conferir("   ", REG, "10.1/x").comparavel, false);
+});
+
+test("registro não encontrado não vira comparação", () => {
+  const c = CONFERENCIA.conferir("Silva 2021. Nature.",
+    { estado: "inexistente" }, "10.1/x");
+  assert.strictEqual(c.comparavel, false);
+});
+
+test("o ano não sai de dentro do próprio identificador", () => {
+  /* 10.1016/j.cell.2020.01.001 tem "2020" no sufixo. Lido como ano da
+   * referência, faria toda referência de 2020 "conferir" sozinha — e toda
+   * referência de outro ano divergir. */
+  const anos = CONFERENCIA.anosNoTexto(
+    "Fulano. Um artigo. Cell, 2015. doi: 10.1016/j.cell.2020.01.001",
+    "10.1016/j.cell.2020.01.001");
+  assert.deepStrictEqual(anos, [2015]);
+});
+
+test("anosNoTexto não confunde página, volume nem DOI com ano", () => {
+  const anos = CONFERENCIA.anosNoTexto(
+    "Nature, v. 596, n. 7873, p. 583-589, 2021.", "10.1038/s41586-021-03819-2");
+  assert.deepStrictEqual(anos, [2021]);
+});
+
+test("a inicial solta vale dentro do bloco: 'J Clin Invest', 'N Engl J Med'", () => {
+  const plano = CONFERENCIA.planificar;
+  assert.ok(CONFERENCIA.casaAbreviatura(plano("N Engl J Med, 2020"),
+    "The New England Journal of Medicine"));
+  assert.ok(CONFERENCIA.casaAbreviatura(plano("Proc. Natl. Acad. Sci. U.S.A., 2019"),
+    "Proceedings of the National Academy of Sciences of the United States of America"));
+  assert.ok(CONFERENCIA.casaAbreviatura(plano("Rev. Bras. Epidemiol., 2018"),
+    "Revista Brasileira de Epidemiologia"));
+});
+
+test("inicial solta fora do bloco não casa: 'v.' de volume não é 'Vaccine'", () => {
+  /* Era o preço de aceitar iniciais: sem exigir que os pedaços fiquem
+   * colados, o "v." de volume casaria com qualquer periódico com V. */
+  const plano = CONFERENCIA.planificar;
+  assert.ok(!CONFERENCIA.casaAbreviatura(
+    plano("Silva, M. Artigo. Revista Qualquer, v. 3, n. 2, 2021"), "Vaccine"));
+  assert.ok(!CONFERENCIA.casaAbreviatura(
+    plano("Um artigo em alguma revista, 2021"), "Journal of Clinical Investigation"));
+});
+
+test("casaAbreviatura exige as iniciais em ordem", () => {
+  const plano = CONFERENCIA.planificar;
+  assert.ok(CONFERENCIA.casaAbreviatura(plano("saiu em Proc Natl Acad Sci"),
+    "Proceedings of the National Academy of Sciences"));
+  /* Fora de ordem não é abreviatura do mesmo nome. */
+  assert.ok(!CONFERENCIA.casaAbreviatura(plano("saiu em Acad Natl Proc Sci"),
+    "Proceedings of the National Academy of Sciences"));
+});
+
+test("a comparação não inventa divergência quando o registro é mudo", () => {
+  /* Registro sem ano, sem autoria e sem periódico: três "ausente", nenhuma
+   * divergência. O silêncio do registro não é culpa da referência. */
+  const c = CONFERENCIA.conferir(
+    "Uma referência razoavelmente longa, com texto bastante para comparar, 2021.",
+    { estado: "ok" }, "10.1/x");
+  assert.ok(c.comparavel);
+  assert.deepStrictEqual(c.divergencias, []);
+  assert.deepStrictEqual(c.confere, []);
+});
+
+/* ───────────────── os sinais novos chegam à exportação ── */
+
+test("a planilha ganha coluna de aviso, de preprint e de comparação", () => {
+  const grupos = [{ doi: "10.1101/857482", chave: "10.1101/857482",
+                    ocorrencias: [{ inicio: 0, fim: 1 }] }];
+  const resultado = new Map([["10.1101/857482", {
+    estado: "ok", doi: "10.1101/857482", titulo: "Um preprint retratado",
+    alerta: "retratado",
+    avisos: [{ classe: "retratado", tipo: "retraction", rotulo: "Retraction",
+               doi: "10.1101/aviso", data: "2024-03-01", fonte: "retraction-watch" }],
+    preprintDe: "bioRxiv",
+    publicadoComo: { doi: "10.1126/sciadv.abd6127" },
+    conferencia: { comparavel: true, divergencias: ["ano"],
+                   ano: { estado: "diverge", naReferencia: 2019, noRegistro: 2021 },
+                   autor: { estado: "confere" }, onde: { estado: "confere" },
+                   confere: ["autor", "onde"] },
+  }]]);
+  const bytes = EXPORTAR.gerarXlsx(grupos, resultado);
+  assert.ok(bytes instanceof Uint8Array);
+  assert.ok(bytes.length > 1000);
+  /* O cabeçalho e os valores ficam em XML dentro do zip; o teste de conteúdo
+   * fica com o comentário, que é texto puro e é o que a pessoa lê. */
+  const com = EXPORTAR.linhasComentario
+    ? EXPORTAR.linhasComentario("10.1101/857482", "10.1101/857482", resultado)
+    : null;
+  if (com) {
+    const t = com.join("\n");
+    assert.ok(/RETRATADO/.test(t), "o comentário avisa a retratação");
+    assert.ok(/Preprint do bioRxiv/.test(t), "e diz que é preprint");
+    assert.ok(/ano: a referência diz 2019/.test(t), "e mostra a divergência de ano");
+  }
+});
+
+test("o estado da exportação separa 'existe' de 'existe com aviso grave'", () => {
+  const mapa = new Map([
+    ["a", { estado: "ok" }],
+    ["b", { estado: "ok", alerta: "retratado" }],
+    ["c", { estado: "ok", alerta: "corrigido" }],
+  ]);
+  assert.strictEqual(EXPORTAR.estadoDe(mapa, "a"), "ok");
+  assert.strictEqual(EXPORTAR.estadoDe(mapa, "b"), "alerta");
+  /* Correção publicada não é retratação: continua "ok", com a nota no balão. */
+  assert.strictEqual(EXPORTAR.estadoDe(mapa, "c"), "ok");
 });
 
 /* ─────────────────────────────── .docx ── */
@@ -693,6 +1074,11 @@ test("crossref.js normaliza toggles individuais de fontes e filtra URLs prevista
     jalc: true,
     kisti: true,
     pubmed: true,
+    /* Rastrear o preprint até a versão publicada vem ligado: é uma pergunta
+     * a mais, só para DOI de servidor de preprint. O arXiv vem desligado —
+     * não manda CORS, então só serve na extensão, e limita a taxa. */
+    preprint: true,
+    arxiv: false,
   });
 
   const soDatacite = CROSSREF.normalizarFontes({

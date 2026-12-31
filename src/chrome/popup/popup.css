@@ -9,6 +9,11 @@
   --linha: #D8DEE6; --fundo: #FFFFFF; --papel: #F6F8FA;
   --grave: #B42318; --grave-fundo: rgba(180, 35, 24, .09);
   --verde: #1B6B3A; --verde-fundo: rgba(27, 107, 58, .11);
+  /* Aviso: existe no registro, e o registro diz algo que muda a leitura —
+   * retratação, correção, preprint com versão publicada, divergência com a
+   * referência escrita. Nem verde nem vermelho, porque não é nem uma coisa nem
+   * a outra. */
+  --aviso: #8A5A00; --aviso-fundo: rgba(138, 90, 0, .10);
   --btn-tinta: #FFFFFF;
 }
 @media (prefers-color-scheme: dark) {
@@ -18,6 +23,7 @@
     --linha: #22303F; --fundo: #0B111A; --papel: #111A26;
     --grave: #F97066; --grave-fundo: rgba(249, 112, 102, .13);
     --verde: #6ECF93; --verde-fundo: rgba(110, 207, 147, .14);
+    --aviso: #E8B34B; --aviso-fundo: rgba(232, 179, 75, .14);
     --btn-tinta: #0B111A;
   }
 }
@@ -27,6 +33,7 @@
   --linha: #22303F; --fundo: #0B111A; --papel: #111A26;
   --grave: #F97066; --grave-fundo: rgba(249, 112, 102, .13);
   --verde: #6ECF93; --verde-fundo: rgba(110, 207, 147, .14);
+  --aviso: #E8B34B; --aviso-fundo: rgba(232, 179, 75, .14);
   --btn-tinta: #0B111A;
 }
 
@@ -551,6 +558,21 @@ h1 { margin: 0; font-size: 15px; color: var(--forte); }
   background: var(--verde-fundo);
 }
 .item.e-ok .sinal { color: var(--verde); }
+
+.item.e-alerta {
+  border-left-color: var(--aviso);
+  background: var(--aviso-fundo);
+}
+.item.e-alerta .sinal { color: var(--aviso); }
+
+.item .aviso-grave {
+  font-size: 11px; margin: .22rem 0 0;
+  color: var(--grave); font-weight: 600;
+}
+.item .aviso-nota {
+  font-size: 11px; margin: .22rem 0 0;
+  color: var(--aviso); font-weight: 600;
+}
 
 .item.e-inexistente,
 .item.e-erro,

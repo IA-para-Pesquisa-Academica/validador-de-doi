@@ -10,7 +10,7 @@ URL_PROD="${WORD_URL:-https://ia-para-pesquisa-academica.github.io/validador-de-
 mkdir -p "$SAIDA/nucleo" "$SAIDA/painel" "$SAIDA/icones"
 
 cp "$RAIZ/src/word/painel/"* "$SAIDA/painel/"
-for F in doi.js crossref.js exportar.js i18n.js; do
+for F in doi.js crossref.js conferencia.js exportar.js i18n.js; do
   cp "$RAIZ/nucleo/$F" "$SAIDA/nucleo/$F"
 done
 cp "$RAIZ/icones"/icone-*.png "$SAIDA/icones/"

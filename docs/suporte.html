@@ -32,7 +32,7 @@
 
   <h1>Suporte</h1>
   <p class="data">Extensão <strong>Validador de DOI &amp; PMID</strong> para Google Chrome ·
-     versão 0.3.5 · atualizada em 30 de dezembro de 2026.</p>
+     versão 0.4.0 · atualizada em 31 de dezembro de 2026.</p>
 
   <div class="destaque">
     <p><strong>Precisa de ajuda agora?</strong> Procure a resposta nas perguntas abaixo.
@@ -115,6 +115,7 @@
       <table>
         <tr><th>Sinal</th><th>Significa</th></tr>
         <tr><td>✓ verde</td><td>o identificador existe e o registro respondeu: a dica mostra título, autoria, veículo, ano e a agência</td></tr>
+        <tr><td>⚠ âmbar</td><td>o identificador existe, e o registro traz um aviso grave sobre a obra: retratação, retratação parcial ou expressão de preocupação</td></tr>
         <tr><td>✗ vermelho</td><td>nenhuma das fontes habilitadas reconhece o identificador</td></tr>
         <tr><td>? cinza</td><td>ainda não verificado — a consulta não foi feita</td></tr>
         <tr><td>— </td><td>a consulta de rede não completou; isso não diz nada sobre o identificador</td></tr>
@@ -198,8 +199,75 @@
         <tr><td>DataCite</td><td>dados, Zenodo, Figshare, software e teses</td><td>ligada</td></tr>
         <tr><td>mEDRA, JaLC, KISTI</td><td>agências europeia, japonesa e coreana, via doi.org</td><td>ligadas</td></tr>
         <tr><td>Unpaywall</td><td>procura um PDF legal em acesso aberto</td><td><strong>desligada</strong> (exige e-mail)</td></tr>
+        <tr><td>bioRxiv / medRxiv</td><td>pergunta se o preprint já saiu publicado em revista</td><td>ligada</td></tr>
+        <tr><td>arXiv</td><td>o mesmo, para preprint do arXiv</td><td><strong>desligada</strong> (o serviço limita a taxa)</td></tr>
       </table>
       <p>Cada uma pode ser ligada e desligada na gaveta de configurações do painel.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>A extensão avisa quando o artigo foi retratado?</summary>
+    <div class="resposta">
+      <p>Avisa. O registro do Crossref carrega, desde 2023, a base do
+      <strong>Retraction Watch</strong>, e a extensão lê esse campo. Quando há aviso, o
+      identificador fica <strong>âmbar</strong> — não vermelho, porque ele existe — e a dica
+      lista cada aviso com o rótulo, a data, o DOI do próprio aviso e quem o depositou
+      (o Retraction Watch ou a editora).</p>
+      <table>
+        <tr><th>O que o registro diz</th><th>Como aparece</th></tr>
+        <tr><td>retraction, removal, withdrawal</td><td>⚠ RETRATADO</td></tr>
+        <tr><td>partial_retraction</td><td>⚠ RETRATADO EM PARTE</td></tr>
+        <tr><td>expression_of_concern</td><td>⚠ EXPRESSÃO DE PREOCUPAÇÃO</td></tr>
+        <tr><td>correction, corrigendum, erratum, addendum</td><td>nota “tem correção publicada”, em verde: errata não é retratação</td></tr>
+      </table>
+      <p>Errata e <em>corrigendum</em> entram, portanto, como <em>correção publicada</em>: o
+      identificador continua verde e a dica acrescenta uma linha. Já a retratação muda a cor,
+      porque muda o peso da citação.</p>
+      <p><strong>O aviso é sobre a obra, não sobre quem a citou.</strong> Citar artigo
+      retratado às vezes é exatamente o que o texto precisa fazer — num artigo que discute a
+      retratação, numa revisão sobre má conduta, numa nota histórica. A extensão mostra o que
+      o registro diz e não emite veredito sobre a citação.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>E quando a referência é um preprint?</summary>
+    <div class="resposta">
+      <p>A extensão reconhece pelo prefixo os preprints do bioRxiv, medRxiv, arXiv, ChemRxiv,
+      Research Square, Preprints.org, OSF Preprints, PsyArXiv, SSRN, Authorea e SciELO
+      Preprints, e avisa na dica que aquilo <strong>não passou por revisão por
+      pares</strong>.</p>
+      <p>Quando existe versão publicada, ela aparece. A informação vem de dois lugares: do
+      próprio registro do Crossref, no campo <code>is-preprint-of</code>, que a maioria dos
+      servidores preenche; e, para o bioRxiv e o medRxiv — que não preenchem —, de uma
+      pergunta ao <code>api.biorxiv.org</code>, em que vai só o identificador. Para o arXiv
+      existe a mesma pergunta, desligada por padrão porque o serviço limita a taxa de
+      consultas.</p>
+      <p>Citar o preprint é legítimo quando é essa a versão que você leu. O que vale conferir
+      é se a versão revisada mudou o que está sendo citado.</p>
+    </div>
+  </details>
+
+  <details class="pergunta">
+    <summary>A extensão compara a referência escrita com o registro?</summary>
+    <div class="resposta">
+      <p>Compara três campos: <strong>ano</strong>, <strong>autoria</strong> e
+      <strong>periódico</strong>. Ela lê o trecho de texto em volta do identificador — o item
+      da lista de referências, o parágrafo, a célula — e confronta com o que o registro
+      devolveu. Tudo isso acontece na memória do navegador: <em>o texto da referência não sai
+      daqui</em>. Só o identificador foi à rede.</p>
+      <p>Quando bate, a dica diz em quais campos bate. Quando o ano diverge, ela mostra os
+      dois anos. Quando nenhum autor do registro aparece na referência, ela diz qual é o
+      primeiro autor do registro.</p>
+      <p><strong>Divergência não é prova de nada.</strong> Periódico abreviado
+      (<em>J Clin Invest</em> por <em>Journal of Clinical Investigation</em>), ano de fascículo
+      diferente do ano em que saiu online, autoria corporativa, nome com grafia variante — tudo
+      isso produz o mesmo sinal que um erro de verdade. Por isso a extensão mostra os dois
+      lados em vez de dar um veredito, e por isso ela não afirma nada quando o texto em volta
+      é curto demais para comparar: um DOI sozinho numa planilha não é uma referência.</p>
+      <p>A folga é deliberada: um ano de diferença conta como acerto, porque o descompasso
+      entre publicação online e fascículo impresso é comum e normal.</p>
     </div>
   </details>
 
@@ -270,8 +338,8 @@
       <p>Não na instalação. O que ela instala é o acesso à <strong>aba em que você clica no
       ícone dela</strong> — o Chrome chama isso de <code>activeTab</code> e concede só
       naquele momento, naquela aba. Fora isso, o manifesto declara apenas os endereços das
-      bases que ela consulta: Crossref, PubMed, DataCite, doi.org, mEDRA, JaLC, KISTI e
-      Unpaywall.</p>
+      bases que ela consulta: Crossref, PubMed, DataCite, doi.org, mEDRA, JaLC, KISTI,
+      Unpaywall e — para saber em que o preprint virou — bioRxiv/medRxiv e arXiv.</p>
       <p>Três coisas o <code>activeTab</code> não alcança, e aí a extensão pede permissão na
       hora, com você vendo o pedido: varrer uma aba para a qual você só <em>trocou</em> com o
       painel já aberto, baixar os bytes de um PDF aberto na aba, e entrar em quadros
@@ -343,9 +411,17 @@
   the identifier exists in a registry — not that the reference is the right one; the tooltip
   shows the title, authors and year so you can compare. <strong>Red</strong> means it was not
   found in the enabled sources: a typo, a brand-new DOI, a disabled agency or a network
-  failure are all possible, and no tool proves AI authorship. <strong>Privacy:</strong> the
+  failure are all possible, and no tool proves AI authorship. <strong>Amber</strong> means
+  the identifier exists and the record carries a serious notice about the work — a retraction,
+  a partial retraction or an expression of concern, read from the Retraction Watch data in
+  Crossref; the notice is about the work, not about whoever cited it. The tooltip also says
+  when a reference is a <strong>preprint</strong> and which published DOI it became, and
+  compares the year, authorship and journal <em>written in the reference</em> against the
+  record — a mismatch proves nothing on its own, since abbreviated journal names and issue
+  years produce the same signal. <strong>Privacy:</strong> the
   text of your document never leaves the browser; only the identifiers do, and only after you
-  click. The optional e-mail joins the Crossref/NCBI polite pool and satisfies Unpaywall's
+  click. That includes the reference comparison: the surrounding text is read in browser
+  memory and never sent anywhere. The optional e-mail joins the Crossref/NCBI polite pool and satisfies Unpaywall's
   requirement; it stays in your browser. <strong>Problems and requests:</strong>
   <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/issues">open an issue
   on GitHub</a> with the identifier, what you expected, what you saw and your extension and
@@ -361,9 +437,17 @@
   referencia sea la correcta; la ventana emergente muestra título, autoría y año para que tú
   compares. <strong>Rojo</strong> significa que no se encontró en las fuentes habilitadas:
   puede ser un error tipográfico, un DOI recién registrado, una agencia desactivada o un
-  fallo de red, y ninguna herramienta prueba autoría por IA. <strong>Privacidad:</strong> el
+  fallo de red, y ninguna herramienta prueba autoría por IA. <strong>Ámbar</strong> significa
+  que el identificador existe y que el registro trae un aviso grave sobre la obra —
+  retractación, retractación parcial o expresión de preocupación, leídos de los datos de
+  Retraction Watch en Crossref; el aviso es sobre la obra, no sobre quien la citó. La ventana
+  emergente también indica cuando la referencia es un <strong>preprint</strong> y con qué DOI
+  salió publicado, y compara el año, la autoría y la revista <em>escritos en la referencia</em>
+  con el registro — una divergencia no prueba nada por sí sola, porque una revista abreviada o
+  un año de fascículo producen la misma señal. <strong>Privacidad:</strong> el
   texto de tu documento nunca sale del navegador; solo salen los identificadores, y solo tras
-  tu clic. El correo es opcional, sirve para la cola cortés de Crossref/NCBI y para Unpaywall,
+  tu clic. Eso incluye la comparación de la referencia: el texto alrededor se lee en la
+  memoria del navegador y no se envía a ninguna parte. El correo es opcional, sirve para la cola cortés de Crossref/NCBI y para Unpaywall,
   y se queda en tu navegador. <strong>Problemas y sugerencias:</strong>
   <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/issues">abre una
   issue en GitHub</a> con el identificador, lo que esperabas, lo que viste y las versiones de

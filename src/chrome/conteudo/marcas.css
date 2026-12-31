@@ -250,8 +250,33 @@ input.vd-campo-com-doi {
   color: #56606E !important;
   word-break: break-all !important;
 }
+/* ── Retratado: existe no registro, mas o registro avisa algo grave ──
+ * Verde diria "confere" e seria enganoso; vermelho sólido diria "não existe" e
+ * também. O sublinhado duplo vermelho é um terceiro sinal: o identificador está
+ * lá, e o que ele aponta foi retratado ou está sob expressão de preocupação. */
+a.vd-marca.vd-e-alerta {
+  background: rgba(180, 35, 24, .13) !important;
+  border-bottom: 3px double #B42318 !important;
+}
+a.vd-marca.vd-e-alerta::after { color: #B42318 !important; }
+
+a.vd-link.vd-e-alerta {
+  background: rgba(180, 35, 24, .13) !important;
+  border-bottom: 3px double #B42318 !important;
+}
+a.vd-link.vd-e-alerta::after { color: #B42318 !important; }
+
+a.vd-overlay.vd-e-alerta {
+  background: rgba(180, 35, 24, .13) !important;
+  border-bottom: 3px double #B42318 !important;
+}
+a.vd-overlay.vd-e-alerta::after { color: #B42318 !important; }
+
 #validador-doi-dica .vd-meta { color: #56606E !important; font-size: 12px !important; }
 #validador-doi-dica .vd-grave { color: #B42318 !important; font-weight: 600 !important; }
+/* Nota: o que muda a leitura do registro sem ser erro de identificador —
+ * correção publicada, preprint com versão publicada, campos que conferem. */
+#validador-doi-dica .vd-nota { color: #8A5A00 !important; font-weight: 600 !important; }
 #validador-doi-dica .vd-confira {
   margin-top: .45rem !important;
   padding-top: .4rem !important;
@@ -281,6 +306,7 @@ input.vd-campo-com-doi {
   #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-confira { color: #9FB0C6 !important; }
   #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-confira { border-top-color: #22303F !important; }
   #validador-doi-dica:not([data-vd-tema="diurno"]) .vd-grave { color: #F97066 !important; }
+#validador-doi-dica:not([data-vd-tema="diurno"]) .vd-nota { color: #E8B34B !important; }
 }
 #validador-doi-dica[data-vd-tema="noturno"] {
   border-color: #22303F !important;
@@ -300,3 +326,4 @@ input.vd-campo-com-doi {
 #validador-doi-dica[data-vd-tema="noturno"] .vd-confira { color: #9FB0C6 !important; }
 #validador-doi-dica[data-vd-tema="noturno"] .vd-confira { border-top-color: #22303F !important; }
 #validador-doi-dica[data-vd-tema="noturno"] .vd-grave { color: #F97066 !important; }
+#validador-doi-dica[data-vd-tema="noturno"] .vd-nota { color: #E8B34B !important; }

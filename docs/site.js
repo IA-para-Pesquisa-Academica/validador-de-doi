@@ -66,6 +66,47 @@ const EXEMPLOS_DEMO = [
       es: "✗ Número de PMID inventado o con error tipográfico — señalado de inmediato en rojo.",
     },
   },
+  /* Os dois casos abaixo são registros reais, e por isso valem mais do que
+   * um exemplo inventado: o artigo do Lancet sobre hidroxicloroquina, que
+   * existe, confere com a referência e está retratado desde 2020; e um
+   * preprint do bioRxiv que saiu publicado em revista depois. Nos dois o
+   * identificador é verdadeiro — é o que o registro diz em volta dele que
+   * muda a leitura. */
+  {
+    id: "10.1016/S0140-6736(20)31180-6",
+    ok: true,
+    alerta: "retratado",
+    agencia: "Crossref",
+    titulo: "RETRACTED: Hydroxychloroquine or chloroquine with or without a macrolide for treatment of COVID-19: a multinational registry analysis",
+    obra: "Mandeep R Mehra; Sapan S Desai; Frank Ruschitzka et al. · The Lancet · 2020",
+    extra: "journal-article · Elsevier BV · ISSN 0140-6736",
+    avisos: [
+      { rotulo: "Retraction", data: "2020-06-05", doi: "10.1016/s0140-6736(20)31324-6", fonte: "retraction-watch" },
+      { rotulo: "Expression of concern", data: "2020-06-03", doi: "10.1016/s0140-6736(20)31290-3", fonte: "retraction-watch" },
+      { rotulo: "Correction", data: "2020-05-30", doi: "10.1016/s0140-6736(20)31249-6", fonte: "publisher" },
+    ],
+    confere: ["ano", "autoria", "periódico"],
+    nota: {
+      pt: "⚠ O identificador existe e bate com a referência — e o registro diz que a obra foi retratada. Citar artigo retratado às vezes é proposital; o aviso é sobre a obra, não sobre quem a citou.",
+      en: "⚠ The identifier exists and matches the reference — and the registry says the work was retracted. Citing a retracted article is sometimes deliberate; the notice is about the work, not about who cited it.",
+      es: "⚠ El identificador existe y coincide con la referencia — y el registro dice que la obra fue retractada. Citar un artículo retractado a veces es deliberado; el aviso es sobre la obra, no sobre quien la citó.",
+    },
+  },
+  {
+    id: "10.1101/857482",
+    ok: true,
+    agencia: "Crossref",
+    titulo: "Spontaneous generation of innate number sense in untrained deep neural networks",
+    obra: "Gwangsu Kim; Jaeson Jang; Seungdae Baek et al. · 2019",
+    extra: "posted-content · openRxiv",
+    preprintDe: "bioRxiv",
+    publicadoComo: "10.1126/sciadv.abd6127",
+    nota: {
+      pt: "⚠ Preprint sem revisão por pares que já saiu publicado em revista. Citar o preprint é legítimo quando é essa a versão lida — vale conferir se a revisão mudou o que está sendo citado.",
+      en: "⚠ A non-peer-reviewed preprint that has since appeared in a journal. Citing the preprint is legitimate when that is the version you read — it is worth checking whether review changed what you are citing.",
+      es: "⚠ Preprint sin revisión por pares que ya salió publicado en una revista. Citar el preprint es legítimo cuando es esa la versión leída — conviene revisar si la revisión cambió lo que se cita.",
+    },
+  },
 ];
 
 const I18N_SITE = {
@@ -79,29 +120,40 @@ const I18N_SITE = {
     optNoturno: "Noturno",
     heroEtiqueta: "Extensão Manifest V3 · 100% Local & Auditável",
     heroTitulo: "Detecte DOIs e PubMed IDs falsos ou trocados onde você lê e revisa.",
-    heroSub: "Em um único clique, varre páginas de periódicos, Google Docs, Word Online, campos de texto e PDFs abertos em abas do Chrome — conferindo cada referência no Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI e Unpaywall sem enviar uma linha do seu manuscrito.",
+    heroSub: "Em um único clique, varre páginas de periódicos, Google Docs, Word Online, campos de texto e PDFs abertos em abas do Chrome — conferindo cada referência no Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI e Unpaywall, avisando quando a obra foi retratada e quando o preprint já saiu publicado, sem enviar uma linha do seu manuscrito.",
     ctaStore: "Instalar na Chrome Web Store",
     ctaBreve: "Em breve",
     ctaStoreAviso: "A publicação na Chrome Web Store está em preparação (link placeholder). Enquanto isso, você já pode baixar o pacote .zip pronto na página de Releases do GitHub ao lado!",
     ctaZip: "Baixar pacote .zip (GitHub Release)",
-    pilar1: "✓ Verde para encontrados, ✗ vermelho para não verificados (DOIs e PMIDs)",
+    pilar1: "✓ Verde para encontrados, ⚠ âmbar para retratados, ✗ vermelho para não verificados",
     pilar2: "Zero servidor intermediário (conformidade CNPq / CAPES)",
     pilar3: "Código aberto MIT · 🇧🇷 PT / 🇺🇸 EN / 🇪🇸 ES",
     demoReplay: "Validar DOIs e PMIDs",
     miniSub: "Acha DOIs e PubMed IDs (PMID) em sites, Google Docs, Word Online, campos de texto e PDFs abertos em aba, conferindo tudo em um só passo.",
     miniPrivacidade: "Só os DOIs e PMIDs saem daqui, e só quando você clica. O texto da página ou do PDF aberto na aba não é enviado, não é guardado e não sai do navegador.",
     demoEstadoInicial: "Clique em “Validar DOIs e PMIDs” para analisar esta aba em um passo.",
-    demoEstadoFinal: "4 identificadores distintos, 4 marcas ativas.",
+    demoEstadoFinal: "6 identificadores distintos, 6 marcas ativas.",
     mostrarMarcas: "mostrar marcações",
     ocultarMarcas: "ocultar marcações",
     demoSecao: "Referências sob revisão",
     demoVarrendo: "Achando DOIs/PMIDs e consultando fontes habilitadas…",
-    demoResumoFinal: "2 conferem; 2 não encontrado(s).",
+    demoResumoFinal: "4 conferem (1 com aviso no registro); 2 não encontrado(s).",
     demoLegenda: "Passe o mouse ou clique sobre qualquer DOI ou PMID destacado acima para inspecionar o retorno real vs. alucinado.",
     estInexistente: "não encontrado nas fontes habilitadas",
+    estAlerta: "existe no registro, com aviso grave",
     miniIdioma: "🇧🇷 PT",
     dicaRegistro: "Registro",
     dicaOkConfira: "O identificador existe ({ag}). Falta a pergunta que só você responde: é esta a obra que a referência cita?",
+    dicaAlertaRetratado: "RETRATADO",
+    dicaAvisoEm: "em",
+    dicaFonteRw: " (Retraction Watch)",
+    dicaFonteEd: " (editora)",
+    dicaRetratadoConfira: "O registro continua existindo; o que mudou é o estado dele. Citar artigo retratado às vezes é proposital — num texto que discute a retratação, por exemplo. A ferramenta mostra o que o registro diz, e a leitura é sua.",
+    dicaPreprintEh: "Preprint do {serv}, sem revisão por pares.",
+    dicaPreprintSaiu: "Saiu publicado como {doi}.",
+    dicaPreprintConfira: "Citar o preprint é legítimo quando é essa a versão que você leu; vale conferir se a versão revisada mudou o que você está citando.",
+    dicaConfOk: "Confere com o registro: {campos}.",
+    confCampos: "ano, autoria, periódico",
     dicaInexTitulo: "Identificador não encontrado nas bases habilitadas",
     dicaInexGrave: "Confira a digitação na fonte original.",
     dicaInexConfira: "Conferido nas bases habilitadas (Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI). Isto indica DOI/PMID inexistente ou erro de digitação, mas não prova autoria por IA.",
@@ -111,12 +163,21 @@ const I18N_SITE = {
     fluxoSub: "Sem copiar e colar parágrafos para sites externos: o painel lateral permanece aberto enquanto você alterna entre abas, artigos e PDFs.",
     rec1Tit: "Sites, Editores Online e PDFs em Aba",
     rec1Txt: "Funciona em portais acadêmicos (texto corrido e links), Google Docs, Word Online, campos de formulário e diretamente em PDFs abertos em abas do navegador (com texto selecionável ou OCR).",
-    rec2Tit: "7 Fontes Configuráveis na Engrenagem",
-    rec2Txt: "Habilite ou desabilite individualmente Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI e Unpaywall (busca legal de PDFs em acesso aberto mediante seu e-mail).",
+    rec2Tit: "9 Fontes Configuráveis na Engrenagem",
+    rec2Txt: "Habilite ou desabilite individualmente Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI, Unpaywall (busca legal de PDFs em acesso aberto mediante seu e-mail), o rastreio de preprint no bioRxiv/medRxiv e o do arXiv.",
     rec3Tit: "Marca-texto, Olho Visível/Oculto e Temas",
-    rec3Txt: "Destaques em verde (✓ encontrado) e vermelho (✗ não verificado), botão de olho para ocultar ou mostrar marcações na página, e seletor entre Auto, Diurno e Noturno.",
+    rec3Txt: "Destaques em verde (✓ encontrado), âmbar (⚠ existe, com aviso de retratação no registro) e vermelho (✗ não verificado), botão de olho para ocultar ou mostrar marcações na página, e seletor entre Auto, Diurno e Noturno.",
     casosSobre: "Por que validar importa",
     casosTitulo: "Três armadilhas que parecem citações perfeitas a olho nu",
+    maisSobre: "Além de existir",
+    maisTitulo: "O identificador existe. O registro ainda tem três coisas a dizer.",
+    maisSub: "Conferir que o DOI existe responde a pergunta mais fácil. As três abaixo vêm do mesmo registro, sem custo nenhum de privacidade: são metadado, e só o identificador vai à rede.",
+    mais1Tit: "A obra foi retratada?",
+    mais1Txt: "O registro do Crossref carrega a base do Retraction Watch: retratação, retratação parcial, expressão de preocupação, errata e corrigendum, com data, DOI do aviso e quem o depositou. O identificador fica âmbar, não vermelho — ele existe. Citar artigo retratado às vezes é proposital, e o aviso é sobre a obra, não sobre quem a citou.",
+    mais2Tit: "O que virou este preprint?",
+    mais2Txt: "Preprint do bioRxiv, medRxiv, arXiv, ChemRxiv, Research Square, SSRN, OSF, SciELO Preprints e outros é reconhecido pelo prefixo. Quando o registro ou o servidor do preprint diz que saiu versão publicada, a extensão mostra o DOI da versão revisada. Citar o preprint é legítimo — vale saber que existe outra versão.",
+    mais3Tit: "A referência escrita bate com o registro?",
+    mais3Txt: "Ano, autoria e periódico que estão escritos na referência são comparados com o que o registro traz. Divergência não é prova de nada: periódico abreviado, ano de fascículo diferente do ano online e autoria corporativa produzem o mesmo sinal. A ferramenta mostra os dois lados e deixa a conclusão com quem lê.",
     caso1Tag: "✓ Identificador real e complexo",
     caso1Txt: "DOIs antigos da era SICI contêm parênteses, sinais < > e ponto-e-vírgula que quebram validadores comuns, além de links com parâmetros ?domain=.... O núcleo ISO 26324 limpa a URL e confirma a obra exata.",
     caso2Tag: "✗ DOI ou PMID fabricado (404)",
@@ -126,7 +187,7 @@ const I18N_SITE = {
     privSobre: "Sigilo científico",
     privTitulo: "Seu manuscrito nunca sai do navegador",
     privP1: "Projetado em conformidade com o art. 7º da Portaria CNPq nº 3.004/2026 e o art. 18 da Portaria CAPES nº 494/2026, que vedam submeter textos inéditos ou pareceres sob sigilo a servidores de terceiros.",
-    privP2: "A extensão não possui servidor intermediário, telemetria nem scripts externos: toda a extração do DOM e de PDFs roda localmente em memória. Somente os códigos DOI e PMID saem para as APIs oficiais quando você clica.",
+    privP2: "A extensão não possui servidor intermediário, telemetria nem scripts externos: toda a extração do DOM e de PDFs roda localmente em memória. Somente os códigos DOI e PMID saem para as APIs oficiais quando você clica. A comparação entre a referência que está escrita e o registro também é local: o texto em volta do identificador é lido na memória do navegador e não sai dele.",
     instTitulo: "Testar agora pelo GitHub (Modo do desenvolvedor)",
     inst1: "Baixe extensao-chrome-doi.zip na página de Releases do GitHub e descompacte a pasta (ou rode make build no repositório).",
     inst2: "Abra chrome://extensions no Google Chrome e ative Modo do desenvolvedor.",
@@ -151,29 +212,40 @@ const I18N_SITE = {
     optNoturno: "Dark",
     heroEtiqueta: "Manifest V3 Extension · 100% Local & Auditable",
     heroTitulo: "Catch hallucinated or mismatched DOIs and PubMed IDs right where you read.",
-    heroSub: "In a single click, scan journal pages, Google Docs, Word Online, text fields, and open PDF tabs in Chrome — verifying every reference across Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI, and Unpaywall without uploading a single line of your manuscript.",
+    heroSub: "In a single click, scan journal pages, Google Docs, Word Online, text fields, and open PDF tabs in Chrome — verifying every reference across Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI, and Unpaywall, flagging retracted works and preprints that have since been published, without uploading a single line of your manuscript.",
     ctaStore: "Install from Chrome Web Store",
     ctaBreve: "Coming soon",
     ctaStoreAviso: "The Chrome Web Store listing is currently pending review (placeholder link). You can already download and load the ready-to-use .zip package from GitHub Releases!",
     ctaZip: "Download .zip package (GitHub Release)",
-    pilar1: "✓ Green for verified records, ✗ red for unverified DOIs & PMIDs",
+    pilar1: "✓ Green for verified, ⚠ amber for retracted, ✗ red for unverified",
     pilar2: "Zero intermediary servers — full manuscript confidentiality",
     pilar3: "MIT Open Source · 🇧🇷 PT / 🇺🇸 EN / 🇪🇸 ES",
     demoReplay: "Validate DOIs & PMIDs",
     miniSub: "Finds DOIs and PubMed IDs (PMID) on websites, Google Docs, Word Online, text fields and PDFs open in a tab, checking everything in one step.",
     miniPrivacidade: "Only DOIs and PMIDs leave this browser, and only when you click. Page or open PDF tab text is never uploaded, stored, or sent anywhere.",
     demoEstadoInicial: "Click “Validate DOIs & PMIDs” to scan and verify this tab in one step.",
-    demoEstadoFinal: "4 unique identifiers, 4 active highlights.",
+    demoEstadoFinal: "6 unique identifiers, 6 active highlights.",
     mostrarMarcas: "show highlights",
     ocultarMarcas: "hide highlights",
     demoSecao: "References under review",
     demoVarrendo: "Finding DOIs/PMIDs and querying enabled sources…",
-    demoResumoFinal: "2 verified; 2 not found.",
+    demoResumoFinal: "4 verified (1 with a notice on the record); 2 not found.",
     demoLegenda: "Hover or click any highlighted DOI or PMID above to inspect real vs. hallucinated metadata.",
     estInexistente: "not found in enabled sources",
+    estAlerta: "exists on the record, with a serious notice",
     miniIdioma: "🇺🇸 EN",
     dicaRegistro: "Registry",
     dicaOkConfira: "This identifier exists ({ag}). Now check what only a human reader can verify: is this the work actually cited?",
+    dicaAlertaRetratado: "RETRACTED",
+    dicaAvisoEm: "on",
+    dicaFonteRw: " (Retraction Watch)",
+    dicaFonteEd: " (publisher)",
+    dicaRetratadoConfira: "The record still exists; what changed is its status. Citing a retracted article is sometimes deliberate — in a text discussing the retraction, for instance. The tool reports what the registry says; the reading is yours.",
+    dicaPreprintEh: "Preprint from {serv}, not peer reviewed.",
+    dicaPreprintSaiu: "Published as {doi}.",
+    dicaPreprintConfira: "Citing the preprint is legitimate when that is the version you read; it is worth checking whether the reviewed version changed what you are citing.",
+    dicaConfOk: "Matches the registry: {campos}.",
+    confCampos: "year, authorship, journal",
     dicaInexTitulo: "Identifier not found in enabled databases",
     dicaInexGrave: "Check for typos against the original source.",
     dicaInexConfira: "Checked against enabled databases (Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI). A missing DOI/PMID may indicate a typo or hallucination, never standalone proof of AI use.",
@@ -183,12 +255,21 @@ const I18N_SITE = {
     fluxoSub: "No copying and pasting paragraphs into third-party websites: the persistent side panel stays open as you switch across tabs, papers, and PDFs.",
     rec1Tit: "Websites, Online Editors & Open PDF Tabs",
     rec1Txt: "Works on academic publishers (inline text and links), Google Docs, Word Online, form textareas, and directly on PDFs opened in browser tabs (with text or OCR layers).",
-    rec2Tit: "7 Configurable Sources in Settings",
-    rec2Txt: "Individually toggle Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI, and Unpaywall (legal Open-Access PDF lookup using your email).",
+    rec2Tit: "9 Configurable Sources in Settings",
+    rec2Txt: "Individually toggle Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI, Unpaywall (legal Open-Access PDF lookup using your email), bioRxiv/medRxiv preprint tracking, and arXiv.",
     rec3Tit: "Highlighter Sweep, Eye Toggle & Themes",
-    rec3Txt: "Clear green (✓ verified) and red (✗ unverified) indicators, an eye button to hide or show highlights on the page, plus Auto, Light, and Dark modes.",
+    rec3Txt: "Clear green (✓ verified), amber (⚠ exists, with a retraction notice on the record) and red (✗ unverified) indicators, an eye button to hide or show highlights on the page, plus Auto, Light, and Dark modes.",
     casosSobre: "Why verification matters",
     casosTitulo: "Three citation traps that look flawless at first glance",
+    maisSobre: "Beyond existing",
+    maisTitulo: "The identifier exists. The record still has three things to say.",
+    maisSub: "Checking that a DOI exists answers the easy question. The three below come from the same record, at no privacy cost: they are metadata, and only the identifier goes over the network.",
+    mais1Tit: "Has the work been retracted?",
+    mais1Txt: "Crossref records carry the Retraction Watch database: retractions, partial retractions, expressions of concern, errata and corrigenda, with the date, the notice DOI and who deposited it. The identifier turns amber, not red — it does exist. Citing a retracted article is sometimes deliberate, and the notice is about the work, not about whoever cited it.",
+    mais2Tit: "What did this preprint become?",
+    mais2Txt: "Preprints from bioRxiv, medRxiv, arXiv, ChemRxiv, Research Square, SSRN, OSF, SciELO Preprints and others are recognised by their prefix. When the record or the preprint server reports a published version, the extension shows the DOI of the reviewed one. Citing the preprint is legitimate — it is worth knowing another version exists.",
+    mais3Tit: "Does the written reference match the record?",
+    mais3Txt: "The year, authorship and journal written in the reference are compared against what the record holds. A mismatch proves nothing on its own: abbreviated journal names, issue years differing from online years, and corporate authorship all produce the same signal. The tool shows both sides and leaves the conclusion to the reader.",
     caso1Tag: "✓ Complex real identifier",
     caso1Txt: "Legacy SICI-era DOIs contain parentheses, < > angle brackets, and semicolons that break naive regexes, alongside publisher ?domain=... parameters. Our ISO 26324 core cleans URLs and resolves the exact work.",
     caso2Tag: "✗ Fabricated DOI or PMID (404)",
@@ -198,7 +279,7 @@ const I18N_SITE = {
     privSobre: "Manuscript confidentiality",
     privTitulo: "Your manuscript never leaves your browser",
     privP1: "Built to comply with strict academic confidentiality rules (CNPq Ordinance 3.004/2026 Art. 7 and CAPES Ordinance 494/2026 Art. 18), which prohibit uploading unpublished manuscripts or peer-review files to third-party servers.",
-    privP2: "Zero backend servers, zero telemetry, and zero external scripts: DOM and PDF text extraction happen entirely in local memory. Only extracted DOI and PMID codes are queried when you click Validate.",
+    privP2: "Zero backend servers, zero telemetry, and zero external scripts: DOM and PDF text extraction happen entirely in local memory. Only extracted DOI and PMID codes are queried when you click Validate. Comparing the written reference against the record is local too: the text around the identifier is read in browser memory and never leaves it.",
     instTitulo: "Try it today from GitHub (Developer Mode)",
     inst1: "Download extensao-chrome-doi.zip from GitHub Releases and unzip it (or run make build locally).",
     inst2: "Open chrome://extensions in Google Chrome and enable Developer mode.",
@@ -223,29 +304,40 @@ const I18N_SITE = {
     optNoturno: "Nocturno",
     heroEtiqueta: "Extensión Manifest V3 · 100% Local y Auditable",
     heroTitulo: "Detecta DOI y PubMed ID falsos o intercambiados donde lees y revisas.",
-    heroSub: "Con un solo clic, analiza páginas de revistas, Google Docs, Word Online, campos de texto y archivos PDF abiertos en pestañas de Chrome — verificando cada referencia en Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI y Unpaywall sin enviar ni una línea de tu manuscrito.",
+    heroSub: "Con un solo clic, analiza páginas de revistas, Google Docs, Word Online, campos de texto y archivos PDF abiertos en pestañas de Chrome — verificando cada referencia en Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI y Unpaywall, avisando cuando la obra fue retractada y cuando el preprint ya salió publicado, sin enviar ni una línea de tu manuscrito.",
     ctaStore: "Instalar en Chrome Web Store",
     ctaBreve: "Próximamente",
     ctaStoreAviso: "La publicación en Chrome Web Store está en preparación (enlace provisional). Mientras tanto, ya puedes descargar el paquete .zip listo en GitHub Releases.",
     ctaZip: "Descargar paquete .zip (GitHub Release)",
-    pilar1: "✓ Verde para encontrados, ✗ rojo para no verificados (DOI y PMID)",
+    pilar1: "✓ Verde para encontrados, ⚠ ámbar para retractados, ✗ rojo para no verificados",
     pilar2: "Cero servidores intermediarios — confidencialidad total",
     pilar3: "Código abierto MIT · 🇧🇷 PT / 🇺🇸 EN / 🇪🇸 ES",
     demoReplay: "Validar DOI y PMID",
     miniSub: "Encuentra DOI y PubMed ID (PMID) en sitios, Google Docs, Word Online, campos de texto y PDF abiertos en pestaña, comprobando todo en un solo paso.",
     miniPrivacidade: "Solo salen los DOI y PMID, y solo cuando haces clic. El texto de la página o del PDF abierto en la pestaña no se envía, no se guarda y no sale de tu navegador.",
     demoEstadoInicial: "Haz clic en “Validar DOI y PMID” para analizar esta pestaña en un solo paso.",
-    demoEstadoFinal: "4 identificadores distintos, 4 marcas activas.",
+    demoEstadoFinal: "6 identificadores distintos, 6 marcas activas.",
     mostrarMarcas: "mostrar marcas",
     ocultarMarcas: "ocultar marcas",
     demoSecao: "Referencias en revisión",
     demoVarrendo: "Buscando DOI/PMID y consultando fuentes habilitadas…",
-    demoResumoFinal: "2 verificados; 2 no encontrados.",
+    demoResumoFinal: "4 verificados (1 con aviso en el registro); 2 no encontrados.",
     demoLegenda: "Pasa el cursor o haz clic sobre cualquier DOI o PMID resaltado arriba para inspeccionar metadatos reales vs. alucinados.",
     estInexistente: "no encontrado en las fuentes habilitadas",
+    estAlerta: "existe en el registro, con aviso grave",
     miniIdioma: "🇪🇸 ES",
     dicaRegistro: "Registro",
     dicaOkConfira: "El identificador existe ({ag}). Falta la pregunta que solo tú respondes: ¿es esta la obra que cita la referencia?",
+    dicaAlertaRetratado: "RETRACTADO",
+    dicaAvisoEm: "el",
+    dicaFonteRw: " (Retraction Watch)",
+    dicaFonteEd: " (editorial)",
+    dicaRetratadoConfira: "El registro sigue existiendo; lo que cambió es su estado. Citar un artículo retractado a veces es deliberado — en un texto que discute la retractación, por ejemplo. La herramienta muestra lo que dice el registro, y la lectura es tuya.",
+    dicaPreprintEh: "Preprint de {serv}, sin revisión por pares.",
+    dicaPreprintSaiu: "Salió publicado como {doi}.",
+    dicaPreprintConfira: "Citar el preprint es legítimo cuando es esa la versión que leíste; conviene revisar si la versión revisada cambió lo que estás citando.",
+    dicaConfOk: "Coincide con el registro: {campos}.",
+    confCampos: "año, autoría, revista",
     dicaInexTitulo: "Identificador no encontrado en las bases habilitadas",
     dicaInexGrave: "Revisa la escritura en la fuente original.",
     dicaInexConfira: "Verificado en las bases habilitadas (Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI). Indica DOI/PMID inexistente o error tipográfico, pero no prueba uso de IA.",
@@ -255,12 +347,21 @@ const I18N_SITE = {
     fluxoSub: "Sin copiar ni pegar párrafos en sitios externos: el panel lateral permanece abierto mientras cambias entre pestañas, artículos y PDF.",
     rec1Tit: "Sitios Web, Editores Online y PDF en Pestaña",
     rec1Txt: "Funciona en portales académicos (texto y enlaces), Google Docs, Word Online, áreas de texto y directamente en archivos PDF abiertos en pestañas del navegador (con texto u OCR).",
-    rec2Tit: "7 Fuentes Configurables en el Engranaje",
-    rec2Txt: "Habilita o deshabilita individualmente Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI y Unpaywall (búsqueda legal de PDF en acceso abierto con tu correo).",
+    rec2Tit: "9 Fuentes Configurables en el Engranaje",
+    rec2Txt: "Habilita o deshabilita individualmente Crossref, PubMed (PMID), DataCite, mEDRA, JaLC, KISTI, Unpaywall (búsqueda legal de PDF en acceso abierto con tu correo), el rastreo de preprints en bioRxiv/medRxiv y el de arXiv.",
     rec3Tit: "Marcador, Ojo Visible/Oculto y Temas",
-    rec3Txt: "Indicadores claros en verde (✓ encontrado) y rojo (✗ no verificado), botón de ojo para ocultar o mostrar marcas en la página, y selector entre Auto, Diurno y Nocturno.",
+    rec3Txt: "Indicadores claros en verde (✓ encontrado), ámbar (⚠ existe, con aviso de retractación en el registro) y rojo (✗ no verificado), botón de ojo para ocultar o mostrar marcas en la página, y selector entre Auto, Diurno y Nocturno.",
     casosSobre: "Por qué importa validar",
     casosTitulo: "Tres trampas bibliográficas que parecen citas perfectas a simple vista",
+    maisSobre: "Más allá de existir",
+    maisTitulo: "El identificador existe. El registro todavía tiene tres cosas que decir.",
+    maisSub: "Verificar que el DOI existe responde la pregunta más fácil. Las tres de abajo vienen del mismo registro, sin costo alguno de privacidad: son metadatos, y solo el identificador sale a la red.",
+    mais1Tit: "¿La obra fue retractada?",
+    mais1Txt: "El registro de Crossref incorpora la base de Retraction Watch: retractación, retractación parcial, expresión de preocupación, fe de erratas y corrigendum, con fecha, DOI del aviso y quién lo depositó. El identificador queda en ámbar, no en rojo — existe. Citar un artículo retractado a veces es deliberado, y el aviso es sobre la obra, no sobre quien la citó.",
+    mais2Tit: "¿En qué se convirtió este preprint?",
+    mais2Txt: "Los preprints de bioRxiv, medRxiv, arXiv, ChemRxiv, Research Square, SSRN, OSF, SciELO Preprints y otros se reconocen por el prefijo. Cuando el registro o el servidor del preprint indica que ya hay versión publicada, la extensión muestra el DOI de la versión revisada. Citar el preprint es legítimo — conviene saber que existe otra versión.",
+    mais3Tit: "¿La referencia escrita coincide con el registro?",
+    mais3Txt: "El año, la autoría y la revista escritos en la referencia se comparan con lo que trae el registro. Una divergencia no prueba nada: revista abreviada, año de fascículo distinto del año en línea y autoría corporativa producen la misma señal. La herramienta muestra los dos lados y deja la conclusión a quien lee.",
     caso1Tag: "✓ Identificador real complejo",
     caso1Txt: "Los DOI antiguos de la era SICI contienen paréntesis, signos < > y punto y coma que rompen expresiones regulares simples, además de parámetros ?domain=.... Nuestro núcleo ISO 26324 limpia la URL y confirma la obra exacta.",
     caso2Tag: "✗ DOI o PMID inventado (404)",
@@ -270,7 +371,7 @@ const I18N_SITE = {
     privSobre: "Confidencialidad científica",
     privTitulo: "Tu manuscrito nunca sale del navegador",
     privP1: "Diseñado en conformidad con el art. 7º de la Portaria CNPq nº 3.004/2026 y el art. 18 de la Portaria CAPES nº 494/2026, que prohíben enviar manuscritos inéditos o dictámenes confidenciales a servidores externos.",
-    privP2: "Sin servidor propio, sin telemetría ni scripts externos: toda la lectura del DOM y de PDF ocurre en la memoria local. Solo se consultan los códigos DOI y PMID al hacer clic en validar.",
+    privP2: "Sin servidor propio, sin telemetría ni scripts externos: toda la lectura del DOM y de PDF ocurre en la memoria local. Solo se consultan los códigos DOI y PMID al hacer clic en validar. La comparación entre la referencia escrita y el registro también es local: el texto alrededor del identificador se lee en la memoria del navegador y no sale de ahí.",
     instTitulo: "Probar ahora desde GitHub (Modo de desarrollador)",
     inst1: "Descarga extensao-chrome-doi.zip desde GitHub Releases y descomprime la carpeta (o ejecuta make build).",
     inst2: "Abre chrome://extensions en Google Chrome y activa el Modo de desarrollador.",
@@ -384,6 +485,15 @@ function aplicarIdioma(novo) {
     "t-caso2-txt": t.caso2Txt,
     "t-caso3-tag": t.caso3Tag,
     "t-caso3-txt": t.caso3Txt,
+    "t-mais-sobre": t.maisSobre,
+    "t-mais-titulo": t.maisTitulo,
+    "t-mais-sub": t.maisSub,
+    "t-mais1-tit": t.mais1Tit,
+    "t-mais1-txt": t.mais1Txt,
+    "t-mais2-tit": t.mais2Tit,
+    "t-mais2-txt": t.mais2Txt,
+    "t-mais3-tit": t.mais3Tit,
+    "t-mais3-txt": t.mais3Txt,
     "t-priv-sobre": t.privSobre,
     "t-priv-titulo": t.privTitulo,
     "t-priv-p1": t.privP1,
@@ -420,6 +530,40 @@ function aplicarIdioma(novo) {
   $("demo-mini-status").textContent = t.demoResumoFinal;
 }
 
+/* Os três blocos de metadado da dica real, na mesma ordem de montar() em
+ * conteudo/dica.js: o aviso do registro, o preprint e a comparação com a
+ * referência escrita. */
+function blocosDaDicaDemo(alvo, ex, t) {
+  const p = (classe, texto) => {
+    const el = document.createElement("p");
+    el.className = classe;
+    el.textContent = texto;
+    alvo.appendChild(el);
+  };
+
+  if (ex.alerta === "retratado") {
+    p("tooltip-grave", t.dicaAlertaRetratado);
+    for (const a of ex.avisos || []) {
+      const fonte = a.fonte === "retraction-watch" ? t.dicaFonteRw
+                  : (a.fonte === "publisher" ? t.dicaFonteEd : "");
+      p("tooltip-meta", a.rotulo + " " + t.dicaAvisoEm + " " + a.data + " · " + a.doi + fonte);
+    }
+    p("tooltip-confira", t.dicaRetratadoConfira);
+  }
+
+  if (ex.preprintDe) {
+    p("tooltip-nota-aviso", t.dicaPreprintEh.replace("{serv}", ex.preprintDe));
+    if (ex.publicadoComo) {
+      p("tooltip-nota-aviso", t.dicaPreprintSaiu.replace("{doi}", ex.publicadoComo));
+      p("tooltip-confira", t.dicaPreprintConfira);
+    }
+  }
+
+  if (ex.confere && ex.confere.length) {
+    p("tooltip-nota-aviso", t.dicaConfOk.replace("{campos}", t.confCampos));
+  }
+}
+
 /* ───────────────────────── Palco Interativo & Animação de Marca-texto ── */
 
 function selecionarExemploDemo(idx) {
@@ -433,7 +577,10 @@ function selecionarExemploDemo(idx) {
    * depois de um fio a ressalva. No vermelho não há obra nem detalhe —
    * há o aviso de digitação e a ressalva de que isto não prova nada. */
   tt.classList.toggle("tt-erro", !ex.ok);
+  tt.classList.toggle("tt-alerta", !!ex.alerta);
   $("demo-tt-id").textContent = ex.id;
+  const blocos = $("demo-tt-blocos");
+  blocos.textContent = "";
 
   if (ex.ok) {
     const detalhe = [t.dicaRegistro + ": " + ex.agencia];
@@ -444,6 +591,7 @@ function selecionarExemploDemo(idx) {
     $("demo-tt-meta").textContent = detalhe.join(" · ");
     $("demo-tt-meta").hidden = false;
     $("demo-tt-grave").hidden = true;
+    blocosDaDicaDemo(blocos, ex, t);
     $("demo-tt-nota").textContent = t.dicaOkConfira.replace("{ag}", ex.agencia);
   } else {
     $("demo-tt-titulo").textContent = t.dicaInexTitulo;
@@ -481,12 +629,13 @@ function renderizarMiniLista(modo, ateIndice) {
      * só o "?" e o identificador, como lá. */
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "mini-item " + (resolvido ? (ex.ok ? "ok" : "erro") : "pendente");
+    const classeEx = ex.alerta ? "alerta" : (ex.ok ? "ok" : "erro");
+    btn.className = "mini-item " + (resolvido ? classeEx : "pendente");
     btn.dataset.idx = String(i);
 
     const sinal = document.createElement("span");
     sinal.className = "mini-sinal";
-    sinal.textContent = resolvido ? (ex.ok ? "✓" : "✗") : "?";
+    sinal.textContent = resolvido ? (ex.alerta ? "⚠" : (ex.ok ? "✓" : "✗")) : "?";
     btn.appendChild(sinal);
 
     const doi = document.createElement("span");
@@ -530,7 +679,7 @@ function rodarAnimacaoVarredura() {
 
   const botoes = Array.from(document.querySelectorAll(".marca-demo"));
   botoes.forEach((b) => {
-    b.classList.remove("est-marcando", "est-ok", "est-erro", "ativa");
+    b.classList.remove("est-marcando", "est-ok", "est-erro", "est-alerta", "ativa");
   });
 
   $("demo-mini-estado").textContent = T().demoEstadoInicial;
@@ -554,7 +703,7 @@ function rodarAnimacaoVarredura() {
       const b = botoes[i];
       if (b) {
         b.classList.remove("est-marcando");
-        b.classList.add(ex.ok ? "est-ok" : "est-erro");
+        b.classList.add(ex.alerta ? "est-alerta" : (ex.ok ? "est-ok" : "est-erro"));
       }
       selecionarExemploDemo(i);
       if (i === EXEMPLOS_DEMO.length - 1) {

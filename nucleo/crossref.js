@@ -43,11 +43,19 @@ const DATACITE_UM = "https://api.datacite.org/dois/";
 const DOI_CSL = "https://doi.org/";
 const PUBMED_SUMMARY = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi";
 
-/* Campos pedidos no lote do Crossref. */
+/* Campos pedidos no lote do Crossref.
+ *
+ * O `select` do Crossref devolve SÓ o que está nesta lista — e o lote é o
+ * caminho normal, não a exceção. Esquecer um campo aqui faz a função sumir
+ * em silêncio: o aviso de retratação e o "virou isto aqui" do preprint só
+ * aparecem na consulta de um DOI só, que quase nunca acontece. Por isso
+ * `updated-by` (os avisos que apontam para este registro) e `relation`
+ * (de onde sai is-preprint-of) estão aqui. */
 const CAMPOS = [
   "DOI", "title", "subtitle", "author", "issued", "container-title",
   "short-container-title", "publisher", "type", "volume", "issue", "page",
-  "ISSN", "ISBN", "update-to", "is-referenced-by-count",
+  "ISSN", "ISBN", "update-to", "updated-by", "relation",
+  "is-referenced-by-count",
 ].join(",");
 
 const POR_LOTE = 20;
@@ -165,6 +173,222 @@ function anoDe(d) {
 
 /* Converte o registro do Crossref (ou CSL-JSON padrão de mEDRA / JaLC /
  * KISTI via doi.org) no objeto unificado usado pela interface. */
+/* ─────────────────────────── Preprint e a versão publicada ──
+ *
+ * Citar o preprint de algo que já saiu revisado é um deslize comum e silencioso:
+ * a referência está correta, o identificador existe, e mesmo assim aponta para
+ * a versão que ainda não passou por revisão. Saber disso exige descobrir o que
+ * virou cada preprint, e não há um caminho só.
+ *
+ * Quanto cada servidor declara a relação `is-preprint-of` no próprio registro,
+ * medido em 31/12/2026 numa amostra aleatória de registros `posted-content` de
+ * cada prefixo (`&sample=100` da API do Crossref):
+ *
+ *   ChemRxiv (10.26434)          57 de 100
+ *   Preprints.org (10.20944)     57 de 100
+ *   Research Square (10.21203)   43 de 100
+ *   OSF Preprints (10.31219)      7 de 100
+ *   SSRN (10.2139)                0 de 100
+ *   bioRxiv/medRxiv (10.1101)     0 de  34
+ *
+ * Uma ressalva sobre esses dois zeros: eles são da amostra, não da base. O
+ * registro 10.1101/857482, por exemplo, TEM `is-preprint-of` apontando para
+ * 10.1126/sciadv.abd6127. A relação existe, é rara, e por isso não dá para
+ * depender dela nesses servidores. (O filtro `relation.type:is-preprint-of` da
+ * própria API do Crossref devolve zero para o prefixo 10.1101 mesmo havendo
+ * registro com a relação — o índice do filtro não acompanha o registro, então
+ * contar por ele daria um número errado.)
+ *
+ * Daí as três camadas:
+ *
+ *   1. a relação `is-preprint-of` do próprio registro, que já veio na consulta
+ *      e não custa requisição nenhuma. Quando existe, é a melhor: foi o próprio
+ *      depositante que declarou;
+ *   2. a API do bioRxiv/medRxiv, único caminho para o prefixo 10.1101, onde o
+ *      Crossref não tem nada e que é o servidor dominante nas ciências da vida.
+ *      Responde com CORS liberado, então serve tanto à extensão quanto à
+ *      página web;
+ *   3. a API do arXiv, para o prefixo 10.48550. O registro do arXiv no DataCite
+ *      não traz identificador relacionado; o campo `arxiv:doi` da API traz,
+ *      quando o autor informou. Esta fonte NÃO manda CORS e limita taxa, então
+ *      só funciona dentro da extensão e vem desligada por padrão.
+ *
+ * O que a ferramenta diz é "este preprint saiu publicado como X", com o DOI
+ * para conferir. Não diz que citar o preprint está errado: há motivo legítimo
+ * para citar a versão que se leu. */
+
+const BIORXIV_DETALHE = "https://api.biorxiv.org/details/";
+const ARXIV_CONSULTA = "https://export.arxiv.org/api/query";
+
+/* Prefixos de servidores de preprint que a ferramenta reconhece pelo DOI.
+ * O valor é como a referência é chamada na tela. */
+const PREFIXO_PREPRINT = {
+  "10.1101": "bioRxiv/medRxiv",
+  "10.21203": "Research Square",
+  "10.26434": "ChemRxiv",
+  "10.20944": "Preprints.org",
+  "10.31219": "OSF Preprints",
+  "10.2139": "SSRN",
+  "10.48550": "arXiv",
+  "10.31234": "PsyArXiv",
+  "10.22541": "Authorea",
+  "10.1590": "SciELO Preprints",
+};
+
+function servidorDePreprint(doi) {
+  const m = /^(10\.\d{4,9})\//.exec(String(doi || "").trim());
+  if (!m) return "";
+  /* O 10.1590 é da SciELO inteira, não só dos preprints: só conta como preprint
+   * quando o caminho diz "preprints". */
+  if (m[1] === "10.1590") {
+    return /preprints/i.test(doi) ? "SciELO Preprints" : "";
+  }
+  return PREFIXO_PREPRINT[m[1]] || "";
+}
+
+function ehRegistroDePreprint(r, doi) {
+  if (r && (r.tipo === "posted-content" || /preprint/i.test(r.tipo || ""))) return true;
+  return !!servidorDePreprint(doi);
+}
+
+/* Lê o `published` que o bioRxiv/medRxiv devolve. O campo vem como "NA" quando
+ * o preprint ainda não saiu publicado. Tenta os dois servidores porque ambos
+ * usam o prefixo 10.1101 e o DOI não diz qual é. */
+async function consultarBiorxiv(doi, sinal) {
+  for (const servidor of ["biorxiv", "medrxiv"]) {
+    let resp;
+    try {
+      resp = await buscar(BIORXIV_DETALHE + servidor + "/" + String(doi), sinal, "application/json", 12000);
+    } catch (e) {
+      if (sinal && sinal.aborted) throw e;
+      continue;
+    }
+    if (!resp.ok) continue;
+    let corpo;
+    try {
+      corpo = await resp.json();
+    } catch (e) {
+      continue;
+    }
+    const col = (corpo && corpo.collection) || [];
+    if (!col.length) continue;
+    /* A última entrada é a versão mais recente do preprint. */
+    const ultimo = col[col.length - 1];
+    const publicado = String(ultimo.published || "").trim();
+    return {
+      servidor: String(ultimo.server || servidor),
+      versoes: col.length,
+      doiPublicado: publicado && publicado.toUpperCase() !== "NA" ? publicado : "",
+    };
+  }
+  return null;
+}
+
+/* O arXiv devolve Atom, e o DOI da versão publicada vem em <arxiv:doi>, quando
+ * o autor informou. Sem CORS: só roda dentro da extensão. */
+async function consultarArxiv(doi, sinal) {
+  const m = /^10\.48550\/arxiv\.(.+)$/i.exec(String(doi || "").trim());
+  if (!m) return null;
+  let resp;
+  try {
+    resp = await buscar(ARXIV_CONSULTA + "?id_list=" + encodeURIComponent(m[1]) + "&max_results=1",
+                        sinal, "application/atom+xml", 12000);
+  } catch (e) {
+    if (sinal && sinal.aborted) throw e;
+    return null;
+  }
+  if (!resp.ok) return null;
+  const xml = await resp.text();
+  const achaDoi = /<arxiv:doi[^>]*>([^<]+)<\/arxiv:doi>/i.exec(xml);
+  const achaRef = /<arxiv:journal_ref[^>]*>([^<]+)<\/arxiv:journal_ref>/i.exec(xml);
+  if (!achaDoi && !achaRef) return null;
+  return {
+    servidor: "arXiv",
+    versoes: 0,
+    doiPublicado: achaDoi ? achaDoi[1].trim() : "",
+    referencia: achaRef ? texto(achaRef[1]) : "",
+  };
+}
+
+/* ─────────────────────────── Avisos de retratação, correção e preocupação ──
+ *
+ * O Crossref carrega a base do Retraction Watch e a devolve no campo
+ * `updated-by` do próprio registro: são os avisos que apontam PARA este
+ * trabalho. É a direção que interessa para saber se o artigo citado foi
+ * retratado. O campo vizinho, `update-to`, é a direção inversa — diz que ESTE
+ * registro é o aviso sobre outro — e continua sendo lido à parte.
+ *
+ * Cada entrada traz `source`: "retraction-watch" quando veio da base, e
+ * "publisher" quando foi a própria editora que depositou. As duas valem; o
+ * campo fica visível para quem quiser saber de onde a informação veio.
+ *
+ * O QUE ISTO NÃO DIZ
+ * Retratação não é veredito sobre quem citou. Artigo é retratado por fraude,
+ * mas também por erro honesto, por falha de reprodutibilidade, por problema de
+ * consentimento, e às vezes por disputa entre autores. E uma citação a artigo
+ * retratado pode ser deliberada — é comum citar o artigo retratado num texto
+ * que discute a retratação. A ferramenta diz o que o registro diz, com data e
+ * o DOI do aviso, e a leitura fica com quem escreve. */
+
+/* Os tipos que o Crossref usa, agrupados pelo que eles significam para quem
+ * está conferindo uma referência. A ordem aqui é a ordem de gravidade. */
+const GRAVIDADE_AVISO = ["retratado", "retratado-em-parte", "preocupacao", "corrigido", "outro"];
+
+/* Destes, os três que mudam a cor da marca: a obra existe, e o registro diz
+ * algo sobre ela que muda o peso da citação. Correção publicada não entra —
+ * errata não é retratação. Esta é a lista canônica; quem desenha (página,
+ * painel, planilha, Word) lê daqui. */
+const ALERTAS_GRAVES = ["retratado", "retratado-em-parte", "preocupacao"];
+
+const TIPO_DE_AVISO = {
+  retraction: "retratado",
+  removal: "retratado",
+  withdrawal: "retratado",
+  partial_retraction: "retratado-em-parte",
+  expression_of_concern: "preocupacao",
+  correction: "corrigido",
+  corrigendum: "corrigido",
+  erratum: "corrigido",
+  addendum: "corrigido",
+  clarification: "corrigido",
+  new_edition: "outro",
+  new_version: "outro",
+};
+
+function classeDoAviso(tipoCrossref) {
+  const t = String(tipoCrossref || "").toLowerCase().replace(/[\s-]+/g, "_");
+  return TIPO_DE_AVISO[t] || (t ? "outro" : "");
+}
+
+/* Lê `updated-by` e devolve os avisos ordenados do mais grave para o menos.
+ * Dois avisos do mesmo tipo e mesmo DOI viram um só: o Lancet da
+ * hidroxicloroquina, por exemplo, tem a mesma retratação depositada pela
+ * editora e pelo Retraction Watch. */
+function avisosDe(d) {
+  const vistos = new Set();
+  const saida = [];
+  for (const u of d["updated-by"] || []) {
+    const classe = classeDoAviso(u.type);
+    if (!classe) continue;
+    const doiAviso = String(u.DOI || "").toLowerCase();
+    const chave = classe + "|" + doiAviso;
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+    const partes = u.updated && u.updated["date-parts"] && u.updated["date-parts"][0];
+    saida.push({
+      classe,
+      tipo: String(u.type || ""),
+      rotulo: texto(u.label || ""),
+      doi: u.DOI || "",
+      ano: partes && partes[0] ? partes[0] : null,
+      data: partes ? partes.filter(n => n != null).join("-") : "",
+      fonte: String(u.source || ""),
+    });
+  }
+  saida.sort((a, b) => GRAVIDADE_AVISO.indexOf(a.classe) - GRAVIDADE_AVISO.indexOf(b.classe));
+  return saida;
+}
+
 function dados(d, agenciaPadrao) {
   const titulo = primeiro(d.title);
   const sub = primeiro(d.subtitle);
@@ -173,11 +397,19 @@ function dados(d, agenciaPadrao) {
     return texto(a.literal || a.name || "");
   }).filter(Boolean);
 
+  /* O sobrenome guardado à parte, e não deduzido do nome completo: comparar a
+   * referência escrita com o registro precisa saber onde o sobrenome começa, e
+   * "Silva Santos" ou "van der Berg" não se recuperam do nome montado. */
+  const sobrenomes = (d.author || []).map(a => texto(
+    a.family || a.literal || a.name || ""
+  )).filter(Boolean);
+
   const r = {
     doi: d.DOI || "",
     agencia: agenciaPadrao || "Crossref",
     titulo: sub && sub !== titulo ? titulo + ": " + sub : titulo,
     autores,
+    sobrenomes,
     nAutores: (d.author || []).length,
     onde: primeiro(d["container-title"]) || primeiro(d["short-container-title"]),
     editora: texto(d.publisher || ""),
@@ -192,11 +424,40 @@ function dados(d, agenciaPadrao) {
       ? d["is-referenced-by-count"] : null,
   };
 
+  /* A relação que o próprio registro declara, quando declara: de graça, sem
+   * requisição nenhuma. `is-preprint-of` sai no preprint e aponta para o
+   * artigo; `has-preprint` sai no artigo e aponta para o preprint. */
+  const rel = d.relation || {};
+  const doisDe = (lista) => (Array.isArray(lista) ? lista : [])
+    .map(x => String((x && x.id) || "").trim())
+    .filter(x => x && /^10\./.test(x));
+  const saiuComo = doisDe(rel["is-preprint-of"]);
+  if (saiuComo.length) r.publicadoComo = { doi: saiuComo[0], fonte: "Crossref", outros: saiuComo.slice(1) };
+  const temPreprint = doisDe(rel["has-preprint"]);
+  if (temPreprint.length) r.temPreprint = temPreprint;
+
+  /* Avisos que apontam para ESTE trabalho: retratação, correção, expressão de
+   * preocupação. `alerta` é a classe do mais grave, para quem só precisa de um
+   * sinal; `avisos` traz cada um com data, DOI e origem. */
+  const avisos = avisosDe(d);
+  if (avisos.length) {
+    r.avisos = avisos;
+    r.alerta = avisos[0].classe;
+  }
+
+  /* `update-to` é a direção inversa: diz que ESTE registro é o aviso sobre
+   * outro. Só que nem toda editora deposita assim. O artigo retratado do
+   * Lancet (10.1016/S0140-6736(20)31180-6) traz `update-to` apontando para as
+   * próprias retratações, o que, lido ao pé da letra, faria a ferramenta
+   * chamar o artigo retratado de "aviso de retratação". Quando o registro já
+   * traz `updated-by` — alguém atualizou ESTE trabalho —, essa é a leitura
+   * que vale, e o `update-to` do mesmo tipo é só o depósito trocado. */
+  const tiposAvisados = new Set(avisos.map(a => a.classe));
   const atualiza = (d["update-to"] || []).map(u => ({
     tipo: u.type || "", doi: u.DOI || "",
     ano: u.updated && u.updated["date-parts"] && u.updated["date-parts"][0]
       ? u.updated["date-parts"][0][0] : null,
-  })).filter(u => u.doi);
+  })).filter(u => u.doi && !tiposAvisados.has(classeDoAviso(u.tipo)));
   if (atualiza.length) r.atualiza = atualiza;
 
   return r;
@@ -212,6 +473,7 @@ function dadosDataCite(d, doiOriginal) {
     if (c.familyName) return (c.givenName ? c.givenName + " " : "") + c.familyName;
     return texto(c.name || "");
   }).filter(Boolean);
+  const sobrenomes = criadores.map(c => texto(c.familyName || c.name || "")).filter(Boolean);
 
   const container = attr.container || {};
   const tipos = attr.types || {};
@@ -220,6 +482,7 @@ function dadosDataCite(d, doiOriginal) {
     agencia: "DataCite",
     titulo,
     autores,
+    sobrenomes,
     nAutores: criadores.length,
     onde: container.title || "",
     editora: texto(attr.publisher || ""),
@@ -270,6 +533,16 @@ function dadosPubMed(item, uid) {
   const titulo = tituloBruto.replace(/\.$/, "");
   const listaAutores = Array.isArray(item && item.authors) ? item.authors : [];
   const autores = listaAutores.map(a => texto((a && a.name) || "")).filter(Boolean);
+  /* O E-Summary escreve "Jumper J", sobrenome primeiro e iniciais depois: o
+   * sobrenome é tudo menos o último pedaço, quando esse último pedaço são só
+   * iniciais. "Jumper J" -> "Jumper"; "van der Berg AB" -> "van der Berg". */
+  const sobrenomes = autores.map(n => {
+    const partes = String(n).trim().split(/\s+/);
+    if (partes.length > 1 && /^[A-Z\u00C0-\u00DE]{1,3}$/.test(partes[partes.length - 1])) {
+      return partes.slice(0, -1).join(" ");
+    }
+    return n;
+  }).filter(Boolean);
 
   let ano = null;
   const mAno = /\b(1[89]\d{2}|20\d{2})\b/.exec(String((item && (item.pubdate || item.sortpubdate)) || ""));
@@ -292,6 +565,7 @@ function dadosPubMed(item, uid) {
   return {
     doi: "PMID:" + uid,
     pmid: String(uid),
+    sobrenomes,
     doiAssociado,
     agencia: "PubMed",
     titulo,
@@ -412,6 +686,13 @@ function normalizarFontes(fontes) {
     jalc: f.jalc !== false,
     kisti: f.kisti !== false,
     pubmed: f.pubmed !== false,
+    /* Rastrear a versão publicada de um preprint. A camada do Crossref é de
+     * graça; a do bioRxiv/medRxiv custa uma requisição e só sai para o prefixo
+     * 10.1101. Ligado por padrão. */
+    preprint: f.preprint !== false,
+    /* O arXiv não manda CORS e limita taxa: desligado por padrão, e a página
+     * web nem oferece. */
+    arxiv: f.arxiv === true,
   };
 }
 
@@ -461,7 +742,54 @@ function nomesFontesAtivas(fontes) {
  *          configurações, informa explicitamente no detalhe;
  *        - só declara `inexistente` nas fontes selecionadas quando nenhuma das
  *          fontes habilitadas reconhece o identificador. */
-async function conferirUm(doi, op) {
+/* Completa os registros de preprint com a versão publicada.
+ *
+ * Roda DEPOIS da consulta principal, e só nos DOIs cujo prefixo é de servidor
+ * de preprint: nenhum outro registro gera requisição a mais. Quando o Crossref
+ * já declarou `is-preprint-of`, nem rede há — a informação veio junto. */
+async function completarPreprints(resultados, op) {
+  const o = op || {};
+  const fontes = normalizarFontes(o.fontes);
+  if (!fontes.preprint) return resultados;
+
+  for (const r of resultados) {
+    if (!r || r.estado !== "ok" || r.preprintDe) continue;
+    const doi = String(r.doi || r.pedido || "");
+    const servidor = servidorDePreprint(doi);
+    if (!servidor && !ehRegistroDePreprint(r, doi)) continue;
+
+    r.preprintDe = servidor || "preprint";
+    if (r.publicadoComo) continue; /* o próprio registro já disse */
+
+    let info = null;
+    try {
+      if (/^10\.1101\//.test(doi)) {
+        info = await consultarBiorxiv(doi, o.sinal);
+      } else if (/^10\.48550\//i.test(doi) && fontes.arxiv) {
+        info = await consultarArxiv(doi, o.sinal);
+      }
+    } catch (e) {
+      if (o.sinal && o.sinal.aborted) throw e;
+      info = null;
+    }
+    if (!info) continue;
+
+    if (info.servidor) r.preprintDe = info.servidor;
+    if (info.versoes) r.preprintVersoes = info.versoes;
+    if (info.doiPublicado) {
+      r.publicadoComo = {
+        doi: info.doiPublicado,
+        fonte: info.servidor,
+        referencia: info.referencia || "",
+      };
+    } else {
+      r.preprintSemPublicacao = true;
+    }
+  }
+  return resultados;
+}
+
+async function conferirUmBruto(doi, op) {
   const o = op || {};
   const fontes = normalizarFontes(o.fontes);
   const ativas = nomesFontesAtivas(fontes);
@@ -795,9 +1123,27 @@ async function conferir(dois, op) {
     if (i + 1 < faltam.length) await new Promise(r => setTimeout(r, 150));
   }
 
-  if (o.aoProgredir) o.aoProgredir("fim", unicos.length, unicos.length);
-  return unicos.map(u => porChave.get(u.chave) ||
+  const saida = unicos.map(u => porChave.get(u.chave) ||
     { doi: u.doi, estado: "erro", detalhe: "consulta interrompida" });
+
+  /* Preprints por último: os objetos são os mesmos que já entraram no cache,
+   * então o que for descoberto aqui fica guardado junto. */
+  if (o.aoProgredir) o.aoProgredir("preprint", 0, saida.length);
+  await completarPreprints(saida, o);
+  for (const r of saida) {
+    if (r && (r.publicadoComo || r.preprintDe)) avisar(r);
+  }
+
+  if (o.aoProgredir) o.aoProgredir("fim", unicos.length, unicos.length);
+  return saida;
+}
+
+/* Invólucro: a consulta em si fica em `conferirUmBruto`, e aqui entra o passo
+ * de preprint, para que todo caminho de saída passe por ele. */
+async function conferirUm(doi, op) {
+  const r = await conferirUmBruto(doi, op);
+  if (r && r.estado === "ok") await completarPreprints([r], op);
+  return r;
 }
 
 function urlsPrevistas(dois, op) {
@@ -833,6 +1179,22 @@ function urlsPrevistas(dois, op) {
       linhas.push({ certa: false, url: urlRa(unicosDoi[0]) });
     }
     if (fontes.datacite) linhas.push({ certa: false, url: urlDataCite(unicosDoi[0]) });
+
+    /* A busca da versão publicada do preprint só acontece depois que o
+     * Crossref responde, e só para DOI de servidor de preprint — mas ela sai
+     * desta máquina, então tem de aparecer aqui. Só o identificador vai. */
+    const prePrimeiro = unicosDoi.find(d => servidorDePreprint(d) === "bioRxiv/medRxiv");
+    if (fontes.preprint && prePrimeiro) {
+      linhas.push({ certa: false, url: BIORXIV_DETALHE + "biorxiv/" + prePrimeiro });
+    }
+    const arxPrimeiro = unicosDoi.find(d => servidorDePreprint(d) === "arXiv");
+    if (fontes.preprint && fontes.arxiv && arxPrimeiro) {
+      const m = /^10\.48550\/arxiv\.(.+)$/i.exec(arxPrimeiro);
+      if (m) {
+        linhas.push({ certa: false,
+          url: ARXIV_CONSULTA + "?id_list=" + encodeURIComponent(m[1]) + "&max_results=1" });
+      }
+    }
   }
   const totalUnicos = unicosDoi.length + unicosPmid.length;
   return { linhas, nUnicos: totalUnicos,
@@ -847,6 +1209,14 @@ function noCache(chave, op) {
 
 raiz.CROSSREF = {
   conferir,
+  avisosDe,
+  ALERTAS_GRAVES,
+  completarPreprints,
+  servidorDePreprint,
+  ehRegistroDePreprint,
+  consultarBiorxiv,
+  consultarArxiv,
+  classeDoAviso,
   conferirUm,
   dados,
   dadosDataCite,
