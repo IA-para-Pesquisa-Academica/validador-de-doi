@@ -1,19 +1,37 @@
 # Mudanças — Validador de DOI & PMID
 
-Este arquivo registra o que mudou em cada versão **publicada** da extensão do
-Chrome. A versão é a do `manifest.json`, e cada uma corresponde a uma tag
-`extensao-v<versão>` no repositório, que é o que dispara o envio à Chrome Web
-Store.
+Este arquivo registra o que mudou em cada versão **lançada** da extensão do
+Chrome. A versão é a do `manifest.json`, e cada uma corresponde a uma tag:
+`v<versão>` neste repositório, que publica a Release com o `.zip`, e
+`extensao-v<versão>` no repositório de trabalho, que é de onde sai o envio à
+Chrome Web Store.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 o versionamento é [semântico](https://semver.org/lang/pt-BR/). As entradas
 descrevem o que a pessoa que usa a extensão passa a ver, não o que mudou no
 código: para isso existe o histórico do Git.
 
+## [1.0.1] — 2026-12-31
+
+### Corrigido
+
+- O pacote `.zip` deixa de levar `README.md` e `CHANGELOG.md` dentro. O que
+  vai no pacote é legível por qualquer pessoa que o descompacte, e
+  documentação de repositório não é lugar dele. O `CHANGELOG` continua na
+  raiz do repositório, que é onde a página de Releases o procura.
+
+Nenhuma mudança de comportamento: a extensão instalada faz exatamente o
+mesmo que a 1.0.0.
+
 ## [1.0.0] — 2026-12-31
 
-Primeira versão publicada na Chrome Web Store. O que as versões internas
+Primeira versão enviada à Chrome Web Store. O que as versões internas
 anteriores (0.1 a 0.4) construíram chega aqui como um conjunto só.
+
+Esta versão não chegou à loja: a ficha foi recusada por excesso de nomes
+próprios na descrição — uma lista de onze servidores de preprint, que a
+extensão reconhece por prefixo sem falar com nenhum deles. A descrição passou
+a dizer a mesma coisa por categoria. O pacote não tinha problema.
 
 ### Acrescentado
 
@@ -61,4 +79,5 @@ anteriores (0.1 a 0.4) construíram chega aqui como um conjunto só.
   um registro conhecido (`10.1016/S0140-6736(20)31180-6`); a extensão trata os
   dois sentidos.
 
-[1.0.0]: https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/releases/tag/extensao-v1.0.0
+[1.0.1]: https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/releases/tag/v1.0.1
+[1.0.0]: https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/releases/tag/v1.0.0
