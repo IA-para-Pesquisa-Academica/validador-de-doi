@@ -7,25 +7,6 @@
 <meta name="description" content="Política de privacidade da extensão Validador de DOI &amp; PMID para Google Chrome: o que sai do navegador, o que fica, e o que nunca é coletado.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="estilo.css">
-<style>
-  /* Página de texto: só o necessário por cima da folha de estilo do site. */
-  .politica { max-width: 46rem; margin: 0 auto; padding: 2.6rem 1.2rem 4rem; }
-  .politica h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.15; margin: 0 0 .5rem; }
-  .politica .data { color: var(--cinza); font-size: .92rem; margin: 0 0 2rem; }
-  .politica h2 { font-size: 1.18rem; margin: 2.3rem 0 .7rem; }
-  .politica h3 { font-size: 1rem; margin: 1.5rem 0 .4rem; }
-  .politica p, .politica li { line-height: 1.68; }
-  .politica ul { padding-left: 1.25rem; margin: .6rem 0 1rem; }
-  .politica li { margin-bottom: .45rem; }
-  .politica table { border-collapse: collapse; width: 100%; margin: 1rem 0 1.4rem; font-size: .95rem; }
-  .politica th, .politica td { border: 1px solid var(--linha); padding: .55rem .7rem; text-align: left; vertical-align: top; }
-  .politica th { background: var(--papel); font-weight: 600; }
-  .politica .destaque { border-left: 3px solid var(--acento); background: var(--papel);
-    padding: .9rem 1.1rem; margin: 1.4rem 0; border-radius: 0 .4rem .4rem 0; }
-  .politica .voltar { display: inline-block; margin-bottom: 1.6rem; font-size: .95rem; }
-  .politica hr { border: 0; border-top: 1px solid var(--linha); margin: 3rem 0 2rem; }
-  .politica .outro-idioma { color: var(--cinza); font-size: .95rem; }
-</style>
 </head>
 <body>
 
@@ -38,10 +19,15 @@
         <span>IA para Pesquisa Acadêmica</span>
       </div>
     </a>
+    <nav class="abas-topo" aria-label="Páginas">
+      <a class="aba-topo" href="index.html">Extensão</a>
+      <a class="aba-topo" href="suporte.html">Suporte</a>
+      <a class="aba-topo ativa" href="privacidade.html" aria-current="page">Privacidade</a>
+    </nav>
   </div>
 </header>
 
-<main class="politica">
+<main class="pagina-texto">
   <a class="voltar" href="index.html">← Voltar à página da extensão</a>
 
   <h1>Política de privacidade</h1>
@@ -133,7 +119,8 @@
   commit correspondente no repositório público.</p>
 
   <h2>11. Contato</h2>
-  <p>Dúvidas, correções e pedidos:
+  <p>Dúvidas de uso: veja as <a href="suporte.html">perguntas frequentes</a>.
+  Correções, erros e pedidos:
   <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/issues">abra uma issue no GitHub</a>.</p>
 
   <hr>
@@ -172,6 +159,11 @@
     <div class="rodape-esq">
       <p class="rodape-autoria"><strong>Projeto IA para Pesquisa Acadêmica</strong> · Frederico Schmitt Kremer</p>
       <p class="rodape-licenca">Código-fonte sob licença MIT.</p>
+    </div>
+    <div class="rodape-dir">
+      <a href="index.html">Extensão</a>
+      <a href="suporte.html">Suporte</a>
+      <a href="https://github.com/IA-para-Pesquisa-Academica/validador-de-doi/issues" target="_blank" rel="noopener noreferrer">Issues</a>
     </div>
   </div>
 </footer>

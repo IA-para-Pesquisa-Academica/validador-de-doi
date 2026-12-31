@@ -1211,3 +1211,143 @@ code {
   margin-left: auto;
   margin-right: auto;
 }
+
+/* ═════════════════════════════ Abas do topo ══
+ *
+ * Privacidade e Suporte são páginas, não seções: o link fica na barra do
+ * topo, do lado do seletor de tema, e a página aberta aparece marcada. */
+.abas-topo {
+  display: inline-flex;
+  align-items: center;
+  gap: .15rem;
+}
+.aba-topo {
+  display: inline-flex;
+  align-items: center;
+  height: var(--alto-topo);
+  box-sizing: border-box;
+  padding: 0 .7rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  color: var(--hero-cinza);
+  text-decoration: none;
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.aba-topo:hover {
+  color: var(--hero-tinta);
+  border-color: #263649;
+}
+.aba-topo.ativa {
+  color: var(--hero-tinta);
+  border-color: var(--hero-acento);
+  background: #0E1623;
+}
+
+/* ═════════════════════ Páginas de texto (privacidade, suporte) ══
+ *
+ * Uma folha só para as duas: o que mudar aqui muda nas duas, que é o
+ * ponto. Antes isto vivia em um <style> dentro da privacidade. */
+.pagina-texto {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2.6rem 1.2rem 4rem;
+}
+.pagina-texto h1 {
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+  line-height: 1.15;
+  margin: 0 0 .5rem;
+}
+.pagina-texto .data {
+  color: var(--cinza);
+  font-size: .92rem;
+  margin: 0 0 2rem;
+}
+.pagina-texto h2 { font-size: 1.18rem; margin: 2.3rem 0 .7rem; }
+.pagina-texto h3 { font-size: 1rem; margin: 1.5rem 0 .4rem; }
+.pagina-texto p,
+.pagina-texto li { line-height: 1.68; }
+.pagina-texto ul,
+.pagina-texto ol { padding-left: 1.25rem; margin: .6rem 0 1rem; }
+.pagina-texto li { margin-bottom: .45rem; }
+.pagina-texto table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0 1.4rem;
+  font-size: .95rem;
+}
+.pagina-texto th,
+.pagina-texto td {
+  border: 1px solid var(--linha);
+  padding: .55rem .7rem;
+  text-align: left;
+  vertical-align: top;
+}
+.pagina-texto th { background: var(--papel); font-weight: 600; }
+.pagina-texto .destaque {
+  border-left: 3px solid var(--acento);
+  background: var(--papel);
+  padding: .9rem 1.1rem;
+  margin: 1.4rem 0;
+  border-radius: 0 .4rem .4rem 0;
+}
+.pagina-texto .voltar {
+  display: inline-block;
+  margin-bottom: 1.6rem;
+  font-size: .95rem;
+}
+.pagina-texto hr {
+  border: 0;
+  border-top: 1px solid var(--linha);
+  margin: 3rem 0 2rem;
+}
+.pagina-texto .outro-idioma { color: var(--cinza); font-size: .95rem; }
+.pagina-texto code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .88em;
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  padding: .05em .35em;
+}
+
+/* ── Perguntas: abrem e fecham, e a primeira de cada bloco já vem aberta ── */
+.pergunta {
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  margin: .55rem 0;
+  background: var(--fundo);
+}
+.pergunta > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: .8rem 2.2rem .8rem .9rem;
+  position: relative;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.pergunta > summary::-webkit-details-marker { display: none; }
+.pergunta > summary::after {
+  content: "+";
+  position: absolute;
+  right: .9rem;
+  top: .72rem;
+  font-size: 1.1rem;
+  font-weight: 400;
+  color: var(--cinza);
+}
+.pergunta[open] > summary::after { content: "–"; }
+.pergunta > summary:hover { color: var(--marinho); }
+.pergunta > summary:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.pergunta .resposta {
+  padding: 0 .9rem .9rem;
+  border-top: 1px solid var(--linha);
+  padding-top: .8rem;
+}
+.pergunta .resposta > :first-child { margin-top: 0; }
+.pergunta .resposta > :last-child { margin-bottom: 0; }
