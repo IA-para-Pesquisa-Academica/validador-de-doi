@@ -22,7 +22,12 @@ const EXEMPLOS_DEMO = [
     ok: true,
     agencia: "Crossref",
     titulo: "Nanometre-scale thermometry in a living cell",
-    meta: "G. Kucsko; P. C. Maurer et al. · Nature · 2013 · OA PDF (Unpaywall)",
+    /* obra = autores · onde · ano, como obraEmUmaLinha() monta na dica real */
+    obra: "G. Kucsko; P. C. Maurer; N. Y. Yao et al. · Nature · 2013",
+    /* extra = o que detalheEmUmaLinha() acrescenta depois do registro.
+     * Os valores são os do registro real no Crossref, menos a contagem
+     * de citações, que muda a cada semana e envelheceria aqui. */
+    extra: "v. 500 · n. 7460 · p. 54-58 · journal-article · Springer Science and Business Media LLC · ISSN 0028-0836",
     nota: {
       pt: "✓ DOI real verificado no Crossref. Título, autores e ano batem com a referência citada.",
       en: "✓ Real DOI verified on Crossref. Title, authors, and year match the cited reference.",
@@ -32,17 +37,6 @@ const EXEMPLOS_DEMO = [
   {
     id: "10.1016/j.jcmeta.2025.11.094",
     ok: false,
-    agencia: "404",
-    titulo: {
-      pt: "DOI não encontrado em nenhuma agência oficial",
-      en: "DOI not found in any official registration agency",
-      es: "DOI no encontrado en ninguna agencia oficial",
-    },
-    meta: {
-      pt: "Conferido em Crossref, DataCite, mEDRA, JaLC e KISTI (doi.org/doiRA)",
-      en: "Checked across Crossref, DataCite, mEDRA, JaLC & KISTI (doi.org/doiRA)",
-      es: "Verificado en Crossref, DataCite, mEDRA, JaLC y KISTI (doi.org/doiRA)",
-    },
     nota: {
       pt: "✗ Típico DOI alucinado por LLM (prefixo real da Elsevier 10.1016 combinado com periódico e sufixo inexistentes).",
       en: "✗ Classic LLM-hallucinated DOI (real Elsevier prefix 10.1016 paired with a nonexistent journal and suffix).",
@@ -54,7 +48,9 @@ const EXEMPLOS_DEMO = [
     ok: true,
     agencia: "PubMed",
     titulo: "Highly accurate protein structure prediction with AlphaFold",
-    meta: "J. Jumper; R. Evans et al. · Nature · 2021 · DOI: 10.1038/s41586-021-03819-2",
+    /* O PubMed devolve a autoria no formato dele, "Sobrenome I" */
+    obra: "Jumper J; Evans R; Pritzel A et al. · Nature · 2021",
+    extra: "DOI: 10.1038/s41586-021-03819-2 · v. 596 · n. 7873 · p. 583-589 · Journal Article · NCBI PubMed · ISSN 0028-0836",
     nota: {
       pt: "✓ PubMed ID verificado no NCBI Entrez E-Summary, com resolução automática do DOI associado.",
       en: "✓ PubMed ID verified via NCBI Entrez E-Summary, automatically resolving its associated DOI.",
@@ -64,17 +60,6 @@ const EXEMPLOS_DEMO = [
   {
     id: "PMID: 999888777",
     ok: false,
-    agencia: "PubMed 404",
-    titulo: {
-      pt: "PMID inexistente na base NCBI PubMed",
-      en: "Nonexistent PMID in NCBI PubMed database",
-      es: "PMID inexistente en la base NCBI PubMed",
-    },
-    meta: {
-      pt: "Nenhum registro retornado por eutils.ncbi.nlm.nih.gov",
-      en: "No record returned by eutils.ncbi.nlm.nih.gov",
-      es: "Ningún registro devuelto por eutils.ncbi.nlm.nih.gov",
-    },
     nota: {
       pt: "✗ Número de PMID fabricado ou com erro de digitação — sinalizado imediatamente em vermelho.",
       en: "✗ Fabricated or mistyped PMID — flagged immediately in red.",
@@ -102,13 +87,24 @@ const I18N_SITE = {
     pilar1: "✓ Verde para encontrados, ✗ vermelho para não verificados (DOIs e PMIDs)",
     pilar2: "Zero servidor intermediário (conformidade CNPq / CAPES)",
     pilar3: "Código aberto MIT · 🇧🇷 PT / 🇺🇸 EN / 🇪🇸 ES",
-    demoReplay: "↻ Reexecutar varredura",
+    demoReplay: "Validar DOIs e PMIDs",
+    miniSub: "Acha DOIs e PubMed IDs (PMID) em sites, Google Docs, Word Online, campos de texto e PDFs abertos em aba, conferindo tudo em um só passo.",
+    miniPrivacidade: "Só os DOIs e PMIDs saem daqui, e só quando você clica. O texto da página ou do PDF aberto na aba não é enviado, não é guardado e não sai do navegador.",
+    demoEstadoInicial: "Clique em “Validar DOIs e PMIDs” para analisar esta aba em um passo.",
+    demoEstadoFinal: "4 identificadores distintos, 4 marcas ativas.",
     mostrarMarcas: "mostrar marcações",
     ocultarMarcas: "ocultar marcações",
     demoSecao: "Referências sob revisão",
-    demoVarrendo: "Passando marca-texto e consultando bases…",
-    demoResumoFinal: "4 identificadores: 2 conferem (✓); 2 não encontrados (✗).",
+    demoVarrendo: "Achando DOIs/PMIDs e consultando fontes habilitadas…",
+    demoResumoFinal: "2 conferem; 2 não encontrado(s).",
     demoLegenda: "Passe o mouse ou clique sobre qualquer DOI ou PMID destacado acima para inspecionar o retorno real vs. alucinado.",
+    estInexistente: "não encontrado nas fontes habilitadas",
+    miniIdioma: "🇧🇷 PT",
+    dicaRegistro: "Registro",
+    dicaOkConfira: "O identificador existe ({ag}). Falta a pergunta que só você responde: é esta a obra que a referência cita?",
+    dicaInexTitulo: "Identificador não encontrado nas bases habilitadas",
+    dicaInexGrave: "Confira a digitação na fonte original.",
+    dicaInexConfira: "Conferido nas bases habilitadas (Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI). Isto indica DOI/PMID inexistente ou erro de digitação, mas não prova autoria por IA.",
     socialChamada: "Acompanhe o projeto IA para Pesquisa Acadêmica (@ia_para_pesquisa):",
     fluxoSobre: "Fluxo unificado",
     fluxoTitulo: "Extração, conferência multibase e acesso aberto em um único passo",
@@ -163,13 +159,24 @@ const I18N_SITE = {
     pilar1: "✓ Green for verified records, ✗ red for unverified DOIs & PMIDs",
     pilar2: "Zero intermediary servers — full manuscript confidentiality",
     pilar3: "MIT Open Source · 🇧🇷 PT / 🇺🇸 EN / 🇪🇸 ES",
-    demoReplay: "↻ Replay scan",
+    demoReplay: "Validate DOIs & PMIDs",
+    miniSub: "Finds DOIs and PubMed IDs (PMID) on websites, Google Docs, Word Online, text fields and PDFs open in a tab, checking everything in one step.",
+    miniPrivacidade: "Only DOIs and PMIDs leave this browser, and only when you click. Page or open PDF tab text is never uploaded, stored, or sent anywhere.",
+    demoEstadoInicial: "Click “Validate DOIs & PMIDs” to scan and verify this tab in one step.",
+    demoEstadoFinal: "4 unique identifiers, 4 active highlights.",
     mostrarMarcas: "show highlights",
     ocultarMarcas: "hide highlights",
     demoSecao: "References under review",
-    demoVarrendo: "Highlighting identifiers & querying databases…",
-    demoResumoFinal: "4 identifiers: 2 verified (✓); 2 not found (✗).",
+    demoVarrendo: "Finding DOIs/PMIDs and querying enabled sources…",
+    demoResumoFinal: "2 verified; 2 not found.",
     demoLegenda: "Hover or click any highlighted DOI or PMID above to inspect real vs. hallucinated metadata.",
+    estInexistente: "not found in enabled sources",
+    miniIdioma: "🇺🇸 EN",
+    dicaRegistro: "Registry",
+    dicaOkConfira: "This identifier exists ({ag}). Now check what only a human reader can verify: is this the work actually cited?",
+    dicaInexTitulo: "Identifier not found in enabled databases",
+    dicaInexGrave: "Check for typos against the original source.",
+    dicaInexConfira: "Checked against enabled databases (Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI). A missing DOI/PMID may indicate a typo or hallucination, never standalone proof of AI use.",
     socialChamada: "Follow the IA para Pesquisa Acadêmica project (@ia_para_pesquisa):",
     fluxoSobre: "Unified workflow",
     fluxoTitulo: "Extraction, multi-registry verification, and Open Access in one step",
@@ -224,13 +231,24 @@ const I18N_SITE = {
     pilar1: "✓ Verde para encontrados, ✗ rojo para no verificados (DOI y PMID)",
     pilar2: "Cero servidores intermediarios — confidencialidad total",
     pilar3: "Código abierto MIT · 🇧🇷 PT / 🇺🇸 EN / 🇪🇸 ES",
-    demoReplay: "↻ Repetir análisis",
+    demoReplay: "Validar DOI y PMID",
+    miniSub: "Encuentra DOI y PubMed ID (PMID) en sitios, Google Docs, Word Online, campos de texto y PDF abiertos en pestaña, comprobando todo en un solo paso.",
+    miniPrivacidade: "Solo salen los DOI y PMID, y solo cuando haces clic. El texto de la página o del PDF abierto en la pestaña no se envía, no se guarda y no sale de tu navegador.",
+    demoEstadoInicial: "Haz clic en “Validar DOI y PMID” para analizar esta pestaña en un solo paso.",
+    demoEstadoFinal: "4 identificadores distintos, 4 marcas activas.",
     mostrarMarcas: "mostrar marcas",
     ocultarMarcas: "ocultar marcas",
     demoSecao: "Referencias en revisión",
-    demoVarrendo: "Subrayando con marcador y consultando bases…",
-    demoResumoFinal: "4 identificadores: 2 verificados (✓); 2 no encontrados (✗).",
+    demoVarrendo: "Buscando DOI/PMID y consultando fuentes habilitadas…",
+    demoResumoFinal: "2 verificados; 2 no encontrados.",
     demoLegenda: "Pasa el cursor o haz clic sobre cualquier DOI o PMID resaltado arriba para inspeccionar metadatos reales vs. alucinados.",
+    estInexistente: "no encontrado en las fuentes habilitadas",
+    miniIdioma: "🇪🇸 ES",
+    dicaRegistro: "Registro",
+    dicaOkConfira: "El identificador existe ({ag}). Falta la pregunta que solo tú respondes: ¿es esta la obra que cita la referencia?",
+    dicaInexTitulo: "Identificador no encontrado en las bases habilitadas",
+    dicaInexGrave: "Revisa la escritura en la fuente original.",
+    dicaInexConfira: "Verificado en las bases habilitadas (Crossref, PubMed, DataCite, mEDRA, JaLC, KISTI). Indica DOI/PMID inexistente o error tipográfico, pero no prueba uso de IA.",
     socialChamada: "Sigue el proyecto IA para Pesquisa Acadêmica (@ia_para_pesquisa):",
     fluxoSobre: "Flujo unificado",
     fluxoTitulo: "Extracción, verificación multibase y acceso abierto en un solo paso",
@@ -344,6 +362,9 @@ function aplicarIdioma(novo) {
     "t-demo-replay": t.demoReplay,
     "t-demo-secao": t.demoSecao,
     "t-mini-titulo": t.navTitulo,
+    "t-mini-idioma": t.miniIdioma,
+    "t-mini-sub": t.miniSub,
+    "t-mini-privacidade": t.miniPrivacidade,
     "t-demo-legenda": t.demoLegenda,
     "t-social-chamada": t.socialChamada,
     "t-fluxo-sobre": t.fluxoSobre,
@@ -395,6 +416,8 @@ function aplicarIdioma(novo) {
   atualizarBotaoOlhoDemo();
   selecionarExemploDemo(indiceSelecionado);
   renderizarMiniLista("final");
+  $("demo-mini-estado").textContent = t.demoEstadoFinal;
+  $("demo-mini-status").textContent = t.demoResumoFinal;
 }
 
 /* ───────────────────────── Palco Interativo & Animação de Marca-texto ── */
@@ -402,50 +425,97 @@ function aplicarIdioma(novo) {
 function selecionarExemploDemo(idx) {
   indiceSelecionado = idx;
   const ex = EXEMPLOS_DEMO[idx] || EXEMPLOS_DEMO[0];
+  const t = T();
   const tt = $("demo-tooltip");
-  const badge = $("demo-tt-badge");
 
+  /* Montada na mesma ordem de montar() em conteudo/dica.js: título, o
+   * identificador em monoespaçada, a obra em uma linha, o detalhe, e
+   * depois de um fio a ressalva. No vermelho não há obra nem detalhe —
+   * há o aviso de digitação e a ressalva de que isto não prova nada. */
   tt.classList.toggle("tt-erro", !ex.ok);
-  badge.className = "tooltip-badge " + (ex.ok ? "ok" : "erro");
-  badge.textContent = (ex.ok ? "✓ " : "✗ ") + ex.agencia;
   $("demo-tt-id").textContent = ex.id;
-  $("demo-tt-titulo").textContent = textoDe(ex.titulo);
-  $("demo-tt-meta").textContent = textoDe(ex.meta);
-  $("demo-tt-nota").textContent = textoDe(ex.nota);
+
+  if (ex.ok) {
+    const detalhe = [t.dicaRegistro + ": " + ex.agencia];
+    if (ex.extra) detalhe.push(ex.extra);
+    $("demo-tt-titulo").textContent = textoDe(ex.titulo);
+    $("demo-tt-obra").textContent = ex.obra;
+    $("demo-tt-obra").hidden = false;
+    $("demo-tt-meta").textContent = detalhe.join(" · ");
+    $("demo-tt-meta").hidden = false;
+    $("demo-tt-grave").hidden = true;
+    $("demo-tt-nota").textContent = t.dicaOkConfira.replace("{ag}", ex.agencia);
+  } else {
+    $("demo-tt-titulo").textContent = t.dicaInexTitulo;
+    $("demo-tt-obra").hidden = true;
+    $("demo-tt-meta").hidden = true;
+    $("demo-tt-grave").textContent = t.dicaInexGrave;
+    $("demo-tt-grave").hidden = false;
+    $("demo-tt-nota").textContent = t.dicaInexConfira;
+  }
+
+  /* A leitura de cada caso — o que o site ensina e a extensão não diz —
+   * fica fora da dica, na legenda, para a dica continuar sendo cópia fiel. */
+  $("demo-legenda-nota").textContent = textoDe(ex.nota);
 
   document.querySelectorAll(".marca-demo").forEach((b) => {
+    b.classList.toggle("ativa", Number(b.dataset.idx) === idx);
+  });
+  document.querySelectorAll(".mini-item").forEach((b) => {
     b.classList.toggle("ativa", Number(b.dataset.idx) === idx);
   });
 }
 
 function renderizarMiniLista(modo, ateIndice) {
+  const t = T();
   const lista = $("demo-mini-lista");
   lista.textContent = "";
   EXEMPLOS_DEMO.forEach((ex, i) => {
     if (modo === "parcial" && i > ateIndice) return;
     const resolvido = modo === "final" || i < ateIndice;
+
+    /* Mesma anatomia do cartão do painel: sinal na primeira coluna e, na
+     * segunda, o identificador em monoespaçada e o que o estado permite.
+     * Em verde: título da obra e a linha autores · onde · ano. Em vermelho:
+     * o rótulo do estado, sem título — o painel não inventa um. Pendente:
+     * só o "?" e o identificador, como lá. */
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "mini-item " + (resolvido ? (ex.ok ? "ok" : "erro") : "pendente");
+    btn.dataset.idx = String(i);
 
-    const s = document.createElement("span");
-    s.className = "mini-sinal";
-    s.textContent = resolvido ? (ex.ok ? "✓" : "✗") : "…";
-    btn.appendChild(s);
+    const sinal = document.createElement("span");
+    sinal.className = "mini-sinal";
+    sinal.textContent = resolvido ? (ex.ok ? "✓" : "✗") : "?";
+    btn.appendChild(sinal);
 
-    const idSpan = document.createElement("span");
-    idSpan.className = "mini-id";
-    idSpan.textContent = ex.id;
-    btn.appendChild(idSpan);
+    const doi = document.createElement("span");
+    doi.className = "mini-doi";
+    doi.textContent = ex.id;
+    btn.appendChild(doi);
 
-    const sub = document.createElement("span");
-    sub.className = "mini-sub";
-    sub.textContent = resolvido ? textoDe(ex.titulo) : T().demoVarrendo;
-    btn.appendChild(sub);
+    if (resolvido && ex.ok) {
+      const obra = document.createElement("span");
+      obra.className = "mini-obra";
+      obra.textContent = textoDe(ex.titulo);
+      btn.appendChild(obra);
+
+      const meta = document.createElement("span");
+      meta.className = "mini-meta";
+      meta.textContent = ex.obra;
+      btn.appendChild(meta);
+    } else if (resolvido) {
+      const motivo = document.createElement("span");
+      motivo.className = "mini-meta";
+      motivo.textContent = t.estInexistente;
+      btn.appendChild(motivo);
+    }
 
     btn.addEventListener("click", () => selecionarExemploDemo(i));
     lista.appendChild(btn);
   });
+  const ativo = lista.querySelector('.mini-item[data-idx="' + indiceSelecionado + '"]');
+  if (ativo) ativo.classList.add("ativa");
 }
 
 function limparTimersDemo() {
@@ -463,6 +533,7 @@ function rodarAnimacaoVarredura() {
     b.classList.remove("est-marcando", "est-ok", "est-erro", "ativa");
   });
 
+  $("demo-mini-estado").textContent = T().demoEstadoInicial;
   $("demo-mini-status").textContent = T().demoVarrendo;
   $("demo-mini-lista").textContent = "";
 
@@ -488,6 +559,7 @@ function rodarAnimacaoVarredura() {
       selecionarExemploDemo(i);
       if (i === EXEMPLOS_DEMO.length - 1) {
         renderizarMiniLista("final");
+        $("demo-mini-estado").textContent = T().demoEstadoFinal;
         $("demo-mini-status").textContent = T().demoResumoFinal;
         /* Deixa o exemplo alucinado (índice 1) em destaque ao concluir para evidenciar o contraste */
         timersDemo.push(setTimeout(() => selecionarExemploDemo(1), 650));

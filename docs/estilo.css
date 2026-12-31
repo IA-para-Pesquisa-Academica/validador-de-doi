@@ -490,6 +490,7 @@ code {
 .bolinhas-janela span:nth-child(3) { background: #5CB85C; }
 
 .url-janela {
+  margin: 0 auto;
   display: inline-flex;
   align-items: center;
   gap: .35rem;
@@ -502,58 +503,10 @@ code {
   color: #9FB0C6;
 }
 
-.acoes-demo {
-  display: flex;
-  align-items: center;
-  gap: .35rem;
-}
 
 .btn-demo-acao,
-.btn-demo-olho {
-  font: inherit;
-  font-size: .75rem;
-  font-weight: 600;
-  padding: .25rem .55rem;
-  border-radius: 5px;
-  border: 1px solid #2A3D54;
-  background: #132030;
-  color: #E6ECF3;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
 .btn-demo-acao:hover,
-.btn-demo-olho:hover {
-  border-color: #4E86BE;
-  background: #192B42;
-}
 
-.btn-demo-olho {
-  position: relative;
-  align-self: stretch;
-  min-height: 28px;
-  width: 32px;
-  padding: 0;
-  flex: none;
-  line-height: 0;
-}
-.btn-demo-olho svg {
-  width: 16px;
-  height: 16px;
-  pointer-events: none;
-  display: block;
-  flex: none;
-}
-.btn-demo-olho .olho-aberto {
-  display: none;
-}
-.btn-demo-olho.esta-oculto .olho-fechado {
-  display: none;
-}
-.btn-demo-olho.esta-oculto .olho-aberto {
-  display: block;
-}
 
 .corpo-janela {
   display: grid;
@@ -598,74 +551,15 @@ code {
 }
 
 /* Marca-texto animado (yellow highlighter sweep -> estado verificado verde / falso vermelho) */
-.marca-demo {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: .79rem;
-  padding: .08rem .32rem;
-  margin: 0 .08rem;
-  border: none;
-  border-radius: 3px;
-  color: var(--tinta);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: .25rem;
-  background-color: transparent;
-  /* Passagem de caneta marca-texto amarela da esquerda p/ direita */
-  background-image: linear-gradient(100deg, var(--marca-amarela) 0%, var(--marca-amarela) 100%);
-  background-repeat: no-repeat;
-  background-size: 0% 100%;
-  border-bottom: 2px dotted transparent;
-  transition: background-size .48s cubic-bezier(.22, .61, .36, 1),
-              background-color .28s ease,
-              border-color .28s ease,
-              color .28s ease;
-}
 
-.marca-demo .sinal-demo {
-  font-weight: 800;
-  opacity: 0;
-  transform: scale(.7);
-  transition: opacity .22s ease, transform .22s ease;
-}
 
 /* Fase 1: Caneta marca-texto amarela passando sobre o DOI / PMID */
-.marca-demo.est-marcando {
-  background-size: 100% 100%;
-  border-bottom: 2px solid var(--marca-amarela-borda);
-}
 
 /* Fase 2a: Validado (verde ✓ com realce de marca-texto + check verde) */
-.marca-demo.est-ok {
-  background-size: 100% 100%;
-  background-image: linear-gradient(100deg, rgba(250, 204, 21, .26), rgba(27, 107, 58, .18));
-  border-bottom: 2px solid var(--verde);
-}
-.marca-demo.est-ok .sinal-demo {
-  opacity: 1;
-  transform: scale(1);
-  color: var(--verde);
-}
 
 /* Fase 2b: Falso / não verificado (vermelho ✗) */
-.marca-demo.est-erro {
-  background-size: 100% 100%;
-  background-image: none;
-  background-color: var(--vermelho-fundo);
-  border-bottom: 3px solid var(--vermelho);
-  font-weight: 600;
-}
-.marca-demo.est-erro .sinal-demo {
-  opacity: 1;
-  transform: scale(1);
-  color: var(--vermelho);
-}
 
 .marca-demo.ativa,
-.marca-demo:focus-visible {
-  outline: 2px solid var(--marinho);
-  outline-offset: 1px;
-}
 
 /* Modo "ocultar marcações" acionado pelo botão de olho na demonstração */
 .corpo-janela.marcas-ocultas .marca-demo {
@@ -681,147 +575,8 @@ code {
 }
 
 /* Tooltip de inspeção abaixo das referências */
-.tooltip-demo {
-  margin-top: .8rem;
-  padding: .65rem .75rem;
-  border: 1px solid var(--linha);
-  border-left: 3px solid var(--verde);
-  border-radius: 6px;
-  background: var(--papel);
-  font-size: .8rem;
-}
-.tooltip-demo.tt-erro {
-  border-left-color: var(--vermelho);
-}
-.tooltip-cab {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .5rem;
-  margin-bottom: .25rem;
-  flex-wrap: wrap;
-}
-.tooltip-badge {
-  font-size: .72rem;
-  font-weight: 700;
-  padding: .1rem .42rem;
-  border-radius: 999px;
-}
-.tooltip-badge.ok {
-  background: var(--verde-fundo);
-  color: var(--verde);
-}
-.tooltip-badge.erro {
-  background: var(--vermelho-fundo);
-  color: var(--vermelho);
-}
-.tooltip-titulo {
-  display: block;
-  color: var(--forte);
-  font-size: .84rem;
-  line-height: 1.35;
-}
-.tooltip-meta {
-  margin: .2rem 0 0;
-  color: var(--cinza);
-  font-size: .76rem;
-}
-.tooltip-nota {
-  margin: .35rem 0 0;
-  padding-top: .32rem;
-  border-top: 1px solid var(--linha);
-  color: var(--cinza);
-  font-size: .74rem;
-}
 
 /* Miniatura do painel lateral da extensão */
-.mini-painel {
-  padding: .85rem .85rem;
-  background: var(--papel);
-  display: flex;
-  flex-direction: column;
-  gap: .45rem;
-}
-.mini-topo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.mini-marca {
-  display: flex;
-  align-items: center;
-  gap: .38rem;
-  font-size: .82rem;
-  color: var(--forte);
-}
-.mini-marca img {
-  border-radius: 4px;
-}
-.mini-icones {
-  display: flex;
-  gap: .25rem;
-}
-.mini-pill {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1px solid var(--marinho);
-  color: var(--marinho);
-  font-size: 11px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.mini-status {
-  margin: 0;
-  font-size: .74rem;
-  color: var(--cinza);
-}
-.mini-lista {
-  display: flex;
-  flex-direction: column;
-  gap: .35rem;
-}
-.mini-item {
-  display: grid;
-  grid-template-columns: 1.1rem 1fr;
-  gap: 0 .35rem;
-  padding: .38rem .45rem;
-  border-radius: 5px;
-  border: 1px solid var(--linha);
-  border-left-width: 3px;
-  background: var(--fundo);
-  font-size: .73rem;
-  cursor: pointer;
-  text-align: left;
-  color: var(--tinta);
-}
-.mini-item.ok {
-  border-left-color: var(--verde);
-  background: var(--verde-fundo);
-}
-.mini-item.ok .mini-sinal { color: var(--verde); font-weight: 800; }
-.mini-item.erro {
-  border-left-color: var(--vermelho);
-  background: var(--vermelho-fundo);
-}
-.mini-item.erro .mini-sinal { color: var(--vermelho); font-weight: 800; }
-.mini-item.pendente {
-  border-left-color: var(--marca-amarela-borda);
-}
-.mini-id {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: .7rem;
-  word-break: break-all;
-}
-.mini-sub {
-  grid-column: 2;
-  color: var(--cinza);
-  font-size: .69rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 .legenda-demo {
   margin: .6rem 0 0;
@@ -1031,7 +786,6 @@ code {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .revelar { opacity: 1; transform: none; transition: none; }
-  .marca-demo { transition: none; }
   .grade-causal, .selo-flutuante, .palco-demo { transform: none !important; }
 }
 
@@ -1111,4 +865,383 @@ code {
 }
 :root[data-tema="noturno"] .moldura-video video {
   box-shadow: 0 24px 50px rgba(0, 0, 0, .5);
+}
+
+/* ═══════════════════════ A simulação, igual à extensão de verdade ══
+ *
+ * As medidas daqui para baixo não são "parecidas" com as do painel: são as
+ * mesmas de `popup/popup.css` e de `conteudo/marcas.css` — 13px/1.5
+ * system-ui, cartão com fio de 3px à esquerda, DOI em 11px monoespaçado,
+ * título da obra em 12px/600, dica com borda de 1px e fio colorido à
+ * esquerda. A paleta já era a mesma nos dois lados; o que faltava era a
+ * forma.
+ *
+ * Se o painel mudar, isto muda junto. Uma página que promete uma interface
+ * e entrega outra gasta a confiança de quem instala.
+ */
+
+.mini-painel {
+  padding: .9rem;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 13px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ── topo: marca, dois seletores e dois botões redondos, todos de 23px ── */
+.mini-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  flex-wrap: wrap;
+}
+.mini-marca {
+  display: flex;
+  align-items: center;
+  gap: .42rem;
+}
+.mini-marca img {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  flex: none;
+}
+.mini-marca strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--forte);
+}
+.mini-controles {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  flex: none;
+}
+.mini-campo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.mini-campo::after {       /* a seta do <select>, redesenhada como no painel */
+  content: "";
+  position: absolute;
+  right: .36rem;
+  width: .3rem;
+  height: .3rem;
+  border-right: 1.4px solid currentColor;
+  border-bottom: 1.4px solid currentColor;
+  transform: translateY(-.1rem) rotate(45deg);
+  opacity: .6;
+  pointer-events: none;
+}
+.mini-select {
+  display: inline-flex;
+  align-items: center;
+  height: 23px;
+  box-sizing: border-box;
+  padding: 0 1.05rem 0 .4rem;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  border-radius: 5px;
+  border: 1px solid var(--linha);
+  background: var(--papel);
+  color: var(--tinta);
+}
+.mini-bot {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  border: 1.5px solid var(--marinho);
+  background: var(--papel);
+  color: var(--marinho);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.mini-bot-info {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* ── texto de apoio e aviso de privacidade ── */
+.mini-sub {
+  margin: .3rem 0 .6rem;
+  font-size: 12px;
+  color: var(--cinza);
+}
+.mini-privacidade {
+  margin: 0 0 .7rem;
+  padding: .5rem .6rem;
+  border-left: 3px solid var(--marinho);
+  background: var(--papel);
+  font-size: 12px;
+  color: var(--cinza);
+}
+
+/* ── o botão que faz tudo, e o olho ao lado dele ── */
+.mini-acoes {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: .55rem 0;
+  flex-wrap: nowrap;      /* no painel real os dois ficam lado a lado */
+}
+.mini-acoes .mini-btn {
+  min-width: 0;
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+.mini-btn {
+  font: inherit;
+  font-weight: 600;
+  padding: .45rem .8rem;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid var(--marinho);
+  background: var(--marinho);
+  color: var(--btn-tinta);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+}
+.mini-btn:hover { filter: brightness(1.07); }
+.mini-btn-olho {
+  font: inherit;
+  position: relative;
+  align-self: stretch;
+  min-height: 36px;
+  width: 40px;
+  padding: 0;
+  flex: none;
+  line-height: 0;
+  border-radius: 6px;
+  border: 1px solid var(--linha);
+  background: var(--fundo);
+  color: var(--tinta);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mini-btn-olho svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+  flex: none;
+  pointer-events: none;
+}
+.mini-btn-olho .olho-aberto { display: none; }
+.mini-btn-olho.esta-oculto .olho-fechado { display: none; }
+.mini-btn-olho.esta-oculto .olho-aberto { display: block; }
+.mini-btn-olho[aria-pressed="true"] {
+  background: var(--papel);
+  border-color: var(--marinho);
+  color: var(--marinho);
+}
+
+/* ── as duas linhas de estado, como no painel ── */
+.mini-estado {
+  margin: .4rem 0;
+  font-size: 12px;
+  color: var(--cinza);
+  font-variant-numeric: tabular-nums;
+}
+.mini-status {
+  margin: .45rem 0;
+  font-size: 12px;
+  color: var(--marinho);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── os cartões de resultado ── */
+.mini-lista { margin: .5rem 0 0; }
+.mini-item {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr;
+  gap: 0 .45rem;
+  width: 100%;
+  padding: .5rem .55rem;
+  margin-bottom: .4rem;
+  border: 1px solid var(--linha);
+  border-left-width: 3px;
+  border-radius: 5px;
+  background: var(--fundo);
+  font: inherit;
+  color: var(--tinta);
+  text-align: left;
+  cursor: pointer;
+}
+.mini-sinal {
+  font-weight: 800;
+  font-size: 13px;
+  text-align: center;
+  grid-row: 1 / span 3;
+}
+.mini-doi {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  word-break: break-all;
+  color: var(--tinta);
+  border-bottom: 1px dotted var(--cinza);
+  justify-self: start;
+}
+.mini-obra {
+  grid-column: 2;
+  margin-top: .18rem;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--forte);
+}
+.mini-meta {
+  grid-column: 2;
+  margin-top: .1rem;
+  font-size: 11px;
+  color: var(--cinza);
+}
+.mini-item.ok { border-left-color: var(--verde); background: var(--verde-fundo); }
+.mini-item.ok .mini-sinal { color: var(--verde); }
+.mini-item.erro { border-left-color: var(--vermelho); background: var(--vermelho-fundo); }
+.mini-item.erro .mini-sinal { color: var(--vermelho); }
+.mini-item.pendente { border-left-color: var(--marca-amarela-borda); }
+.mini-item.pendente .mini-sinal { color: var(--marca-amarela-borda); }
+.mini-item.ativa { outline: 2px solid var(--marinho); outline-offset: 1px; }
+
+/* ── a marca sobre o texto: mesma régua de marcas.css ── */
+.marca-demo {
+  display: inline;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .92em;
+  padding: 0 .12em;
+  margin: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 2px;
+  color: inherit;
+  background-color: transparent;
+  cursor: help;
+  /* a passagem de marca-texto amarelo é da página, não da extensão: ela
+   * encena a varredura antes de o estado final aparecer */
+  background-image: linear-gradient(100deg, var(--marca-amarela) 0%, var(--marca-amarela) 100%);
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  transition: background-size .48s cubic-bezier(.22, .61, .36, 1),
+              background-color .28s ease, border-color .28s ease, color .28s ease;
+}
+.marca-demo .sinal-demo {
+  font-weight: 700;
+  font-size: .85em;
+  margin-left: .2em;
+  vertical-align: .15em;
+  opacity: 0;
+  transition: opacity .22s ease;
+}
+.marca-demo.est-marcando {
+  background-size: 100% 100%;
+  border-bottom-color: var(--marca-amarela-borda);
+}
+.marca-demo.est-ok {
+  background-image: none;
+  background-color: var(--verde-fundo);
+  border-bottom: 2px solid var(--verde);
+}
+.marca-demo.est-ok .sinal-demo { opacity: 1; color: var(--verde); }
+.marca-demo.est-erro {
+  background-image: none;
+  background-color: var(--vermelho-fundo);
+  border-bottom: 3px solid var(--vermelho);
+  font-weight: 600;
+}
+.marca-demo.est-erro .sinal-demo { opacity: 1; color: var(--vermelho); }
+.marca-demo:hover,
+.marca-demo:focus-visible,
+.marca-demo.ativa {
+  outline: 2px solid var(--verde);
+  outline-offset: 1px;
+}
+.marca-demo.est-erro:hover,
+.marca-demo.est-erro:focus-visible,
+.marca-demo.est-erro.ativa { outline-color: var(--vermelho); }
+
+/* ── a dica, igual à que a extensão desenha na página ── */
+.tooltip-demo {
+  margin-top: .9rem;
+  max-width: 24rem;
+  padding: .7rem .8rem;
+  border: 1px solid var(--linha);
+  border-left: 3px solid var(--verde);
+  border-radius: 6px;
+  background: var(--fundo);
+  color: var(--tinta);
+  box-shadow: 0 6px 24px rgba(6, 10, 17, .22);
+  font: 13px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  text-align: left;
+}
+.tooltip-demo.tt-erro { border-left-color: var(--vermelho); }
+.tooltip-titulo {
+  display: block;
+  margin: 0 0 .35rem;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--forte);
+}
+.tooltip-doi {
+  margin: 0 0 .35rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--cinza);
+  word-break: break-all;
+}
+.tooltip-doi code { font: inherit; }
+/* A linha da obra é um <p> sem classe na dica real: 13px, cor de texto.
+ * Só o detalhe (registro, DOI associado, citações) vai a 12px em cinza. */
+.tooltip-obra {
+  margin: 0 0 .35rem;
+  font-size: 13px;
+  color: var(--tinta);
+}
+.tooltip-meta {
+  margin: 0 0 .35rem;
+  font-size: 12px;
+  color: var(--cinza);
+}
+.tooltip-nota {
+  margin: .45rem 0 0;
+  padding-top: .4rem;
+  border-top: 1px solid var(--linha);
+  font-size: 12px;
+  color: var(--cinza);
+}
+
+/* A dica real é branca no tema claro e #111A26 no escuro — as duas cores já
+ * existem na paleta, mas em variáveis diferentes. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="diurno"]) .tooltip-demo {
+    background: var(--papel);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .5);
+  }
+}
+:root[data-tema="noturno"] .tooltip-demo {
+  background: var(--papel);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .5);
+}
+.tooltip-grave {
+  margin: 0 0 .35rem;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vermelho);
+}
+.legenda-nota {
+  margin-top: .3rem;
+  color: var(--hero-tinta);
+  opacity: .85;
+  max-width: 44rem;
+  margin-left: auto;
+  margin-right: auto;
 }
