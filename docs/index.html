@@ -115,27 +115,6 @@ try {
               <span class="cadeado" aria-hidden="true">🔒</span>
               <span>manuscrito-revisao.pdf — Chrome</span>
             </div>
-            <div class="acoes-demo">
-              <button type="button" id="btn-replay-demo" class="btn-demo-acao">
-                <span id="t-demo-replay">↻ Reexecutar varredura</span>
-              </button>
-              <button type="button" id="btn-olho-demo" class="btn-demo-olho"
-                      title="ocultar marcações"
-                      aria-label="ocultar marcações" aria-pressed="false">
-                <svg id="demo-olho-aberto" class="olho-aberto" viewBox="0 0 24 24" width="15" height="15"
-                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
-                  <circle cx="12" cy="12" r="3"/>
-                </svg>
-                <svg id="demo-olho-fechado" class="olho-fechado" viewBox="0 0 24 24" width="15" height="15"
-                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.4 0 10 7 10 7a16.16 16.16 0 0 1-2.68 3.68"/>
-                  <path d="M6.61 6.61A16.52 16.52 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
-                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
-                  <line x1="2" y1="2" x2="22" y2="22"/>
-                </svg>
-              </button>
-            </div>
           </div>
 
           <div class="corpo-janela" id="demo-palco">
@@ -173,12 +152,11 @@ try {
 
               <!-- Tooltip dinâmico ao clicar/focar/passar o mouse em qualquer DOI ou PMID acima -->
               <div class="tooltip-demo" id="demo-tooltip" role="region" aria-live="polite">
-                <div class="tooltip-cab">
-                  <span class="tooltip-badge ok" id="demo-tt-badge">✓ Crossref</span>
-                  <code id="demo-tt-id">10.1038/nature12373</code>
-                </div>
                 <strong class="tooltip-titulo" id="demo-tt-titulo">Nanometre-scale thermometry in a living cell</strong>
-                <p class="tooltip-meta" id="demo-tt-meta">G. Kucsko; P. C. Maurer et al. · Nature · 2013</p>
+                <p class="tooltip-doi"><code id="demo-tt-id">10.1038/nature12373</code></p>
+                <p class="tooltip-obra" id="demo-tt-obra">G. Kucsko; P. C. Maurer et al. · Nature · 2013</p>
+                <p class="tooltip-meta" id="demo-tt-meta">Registro: Crossref</p>
+                <p class="tooltip-grave" id="demo-tt-grave" hidden></p>
                 <p class="tooltip-nota" id="demo-tt-nota"></p>
               </div>
             </div>
@@ -187,20 +165,54 @@ try {
             <aside class="mini-painel" aria-label="Painel lateral da extensão">
               <div class="mini-topo">
                 <div class="mini-marca">
-                  <img src="logo.svg" width="18" height="18" alt="" aria-hidden="true">
+                  <img src="logo.svg" width="22" height="22" alt="" aria-hidden="true">
                   <strong id="t-mini-titulo">Validador de DOI</strong>
                 </div>
-                <div class="mini-icones" aria-hidden="true">
-                  <span class="mini-pill">⚙</span>
-                  <span class="mini-pill"><em>i</em></span>
+                <div class="mini-controles" aria-hidden="true">
+                  <span class="mini-campo"><span class="mini-select" id="t-mini-tema">Auto</span></span>
+                  <span class="mini-campo"><span class="mini-select mini-select-idioma" id="t-mini-idioma">🇧🇷 PT</span></span>
+                  <span class="mini-bot"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.04 7.04 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.03-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"/></svg></span>
+                  <span class="mini-bot mini-bot-info">i</span>
                 </div>
               </div>
-              <p class="mini-status" id="demo-mini-status">4 identificadores: 2 conferem; 2 não encontrados.</p>
+
+              <p class="mini-sub" id="t-mini-sub">Acha DOIs e PubMed IDs (PMID) em sites, Google Docs,
+              Word Online, campos de texto e PDFs abertos em aba, conferindo tudo em um só passo.</p>
+
+              <p class="mini-privacidade" id="t-mini-privacidade">Só os DOIs e PMIDs saem daqui, e só
+              quando você clica. O texto da página ou do PDF aberto na aba não é enviado, não é
+              guardado e não sai do navegador.</p>
+
+              <div class="mini-acoes">
+                <button type="button" id="btn-replay-demo" class="mini-btn">
+                  <span id="t-demo-replay">Validar DOIs e PMIDs</span>
+                </button>
+                <button type="button" id="btn-olho-demo" class="mini-btn-olho"
+                        title="ocultar marcações"
+                        aria-label="ocultar marcações" aria-pressed="false">
+                  <svg id="demo-olho-aberto" class="olho-aberto" viewBox="0 0 24 24" width="15" height="15"
+                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg id="demo-olho-fechado" class="olho-fechado" viewBox="0 0 24 24" width="15" height="15"
+                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.4 0 10 7 10 7a16.16 16.16 0 0 1-2.68 3.68"/>
+                  <path d="M6.61 6.61A16.52 16.52 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                  <line x1="2" y1="2" x2="22" y2="22"/>
+                </svg>
+                </button>
+              </div>
+
+              <p class="mini-estado" id="demo-mini-estado">4 identificadores distintos, 4 marcas ativas.</p>
+              <p class="mini-status" id="demo-mini-status">2 conferem; 2 não encontrado(s).</p>
               <div class="mini-lista" id="demo-mini-lista"></div>
             </aside>
           </div>
         </div>
         <p class="legenda-demo" id="t-demo-legenda">Passe o mouse ou clique sobre qualquer DOI ou PMID destacado acima para inspecionar o retorno real vs. alucinado.</p>
+        <p class="legenda-demo legenda-nota" id="demo-legenda-nota"></p>
       </div>
     </div>
   </section>
