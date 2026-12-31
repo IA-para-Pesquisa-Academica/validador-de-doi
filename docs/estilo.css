@@ -833,40 +833,6 @@ code {
   flex-wrap: wrap;
 }
 
-/* ─────────────────────────────── Vídeo de apresentação ──
- * Moldura igual à da janela simulada do topo: mesma borda, mesmo raio e a
- * mesma sombra, para o vídeo não parecer colado de outro lugar. O
- * `preload="none"` existe porque o arquivo tem 17 MB: ninguém baixa nada
- * antes de apertar o play. */
-.moldura-video {
-  margin: 0;
-  max-width: 58rem;
-}
-.moldura-video video {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  background: #060A11;
-  border: 1px solid var(--linha);
-  border-radius: 14px;
-  box-shadow: 0 24px 50px rgba(6, 10, 17, .22);
-}
-.moldura-video figcaption {
-  margin-top: .85rem;
-  font-size: .88rem;
-  line-height: 1.5;
-  color: var(--cinza);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-tema="diurno"]) .moldura-video video {
-    box-shadow: 0 24px 50px rgba(0, 0, 0, .5);
-  }
-}
-:root[data-tema="noturno"] .moldura-video video {
-  box-shadow: 0 24px 50px rgba(0, 0, 0, .5);
-}
-
 /* ═══════════════════════ A simulação, igual à extensão de verdade ══
  *
  * As medidas daqui para baixo não são "parecidas" com as do painel: são as
