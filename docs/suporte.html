@@ -7,6 +7,46 @@
 <meta name="description" content="Suporte do Validador de DOI &amp; PMID: como instalar, o que cada cor significa, por que um DOI real pode aparecer em vermelho, o que a extensão não faz e como relatar um problema.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="estilo.css">
+<script>
+/* Menu sanduíche da barra superior.
+ *
+ * Vai inline, e repetido nas três páginas, porque suporte.html e
+ * privacidade.html não carregam script nenhum — e não vale puxar o site.js
+ * inteiro, que espera o DOM da página inicial, só por causa de um botão.
+ *
+ * A marca `com-js` entra antes da primeira pintura: é ela que autoriza o CSS
+ * a esconder o painel. Sem JS a classe nunca aparece, o painel continua no
+ * fluxo e a barra volta a quebrar em linhas — feio, mas navegável. */
+document.documentElement.classList.add("com-js");
+document.addEventListener("DOMContentLoaded", function () {
+  var b = document.getElementById("btn-menu");
+  var m = document.getElementById("menu-topo");
+  if (!b || !m) return;
+  function fechar() {
+    m.classList.remove("aberto");
+    b.setAttribute("aria-expanded", "false");
+  }
+  b.addEventListener("click", function (ev) {
+    ev.stopPropagation();
+    var abrir = !m.classList.contains("aberto");
+    m.classList.toggle("aberto", abrir);
+    b.setAttribute("aria-expanded", abrir ? "true" : "false");
+  });
+  /* Clique fora e Esc fecham; o <select> aberto desenha fora do painel, por
+   * isso o teste é pelo alvo e não pela posição. */
+  document.addEventListener("click", function (ev) {
+    if (m.classList.contains("aberto") && !m.contains(ev.target) && !b.contains(ev.target)) fechar();
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && m.classList.contains("aberto")) { fechar(); b.focus(); }
+  });
+  /* Ao passar de volta para tela larga o painel não pode ficar "aberto":
+   * ali ele é parte da barra, e a classe só confundiria o aria-expanded. */
+  window.addEventListener("resize", function () {
+    if (window.innerWidth >= 880) fechar();
+  });
+});
+</script>
 </head>
 <body>
 
@@ -19,11 +59,22 @@
         <span>IA para Pesquisa Acadêmica</span>
       </div>
     </a>
-    <nav class="abas-topo" aria-label="Páginas">
-      <a class="aba-topo" href="index.html">Extensão</a>
-      <a class="aba-topo ativa" href="suporte.html" aria-current="page">Suporte</a>
-      <a class="aba-topo" href="privacidade.html">Privacidade</a>
-    </nav>
+    <!-- Abre o painel do menu abaixo de 880 px; escondido acima disso. -->
+    <button type="button" class="btn-sanduiche" id="btn-menu"
+            aria-controls="menu-topo" aria-expanded="false" aria-label="Menu">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              d="M4 7h16M4 12h16M4 17h16"/>
+      </svg>
+    </button>
+
+    <div class="menu-topo" id="menu-topo">
+      <nav class="abas-topo" aria-label="Páginas">
+        <a class="aba-topo" href="index.html">Extensão</a>
+        <a class="aba-topo ativa" href="suporte.html" aria-current="page">Suporte</a>
+        <a class="aba-topo" href="privacidade.html">Privacidade</a>
+      </nav>
+    </div>
   </div>
 </header>
 
